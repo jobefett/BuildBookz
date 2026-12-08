@@ -95,10 +95,11 @@ design/             HTML prototipovi iz faze 1 (nisu deo build-a)
 | 2026-12-08 | Vercel se povezuje već u fazi 2. Supabase je zasad **samo lokalni** (Docker); cloud projekat kasnije, uz deploy sa pravom bazom. |
 | 2026-12-08 | i18n: izvorni jezik `sr-Latn` (subPath `sr`), prevod `en`; build pravi obe verzije, SSR server ih služi na `/sr/` i `/en/`. Dev server radi jedan jezik (`start` / `start:en`). |
 | 2026-12-08 | Ikone: `@lucide/angular` (direktiva po ikoni, npr. `<svg lucideBookMarked>`). Markdown dokumenti nisu pod Prettier-om. |
+| 2026-12-08 | Vercel: bez framework preset-a (`vercel.json`); statika iz `dist/bookz/browser`, sve ostalo ide na `api/ssr.mjs` (Angular SSR Express handler, radi i preusmeravanje `/` → `/sr` ili `/en`). Preview linkovi su iza Vercel prijave. `main` deploy je production. |
 
 ## Status faza
 
 - [x] Faza 0 — CLAUDE.md (odobreno 2026-12-08)
 - [x] Faza 1 — Dizajn: izabran pravac **F** (`design/f-koncept/`), odobreno 2026-12-08; A–E ostaju u `design/` za poređenje
-- [ ] Faza 2 — Setup
+- [x] Faza 2 — Setup (PR #1; CI zelen, Vercel preview radi na `/sr/` i `/en/`) — čeka merge
 - [ ] Faze 3–10 — vidi PLAN.md
