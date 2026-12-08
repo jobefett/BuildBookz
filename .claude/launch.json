@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "design",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--yes", "http-server", "design", "-p", "4310", "-c-1", "--silent"],
+      "port": 4310
+    }
+  ]
+}

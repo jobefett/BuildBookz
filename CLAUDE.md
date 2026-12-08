@@ -1,0 +1,101 @@
+# CLAUDE.md — BuildBookz
+
+Javni sajt na kom korisnik vodi kolekciju fizičkih knjiga, ocenjuje ih i piše recenzije, pretražuje knjige i druge čitaoce ("ko poseduje X", sličan ukus). Gost može sve da čita; za pisanje mora prijava.
+
+- **Brend u UI-ju:** `BuildBookz`. GitHub repo: `jobefett/BuildBookz` (javni). Folder i Angular projekat: `bookz`.
+- **Izvor istine za plan:** [PLAN.md](PLAN.md) (faze, stack, model). Idejni dokument: [Concept Idea/plan_platforme_knjige.md](Concept%20Idea/plan_platforme_knjige.md). Vizuelne skice: `Concept Idea/`, `AssetsIdeas/`.
+- Ovaj fajl se ažurira čim se donese odluka (sekcija "Odluke").
+
+## Način rada (obavezno)
+
+1. Radi se **faza po faza** po PLAN.md. Na kraju svake faze: sam testiraj rezultat, pa **traži odobrenje korisnika** pre sledeće faze.
+2. Pitaj za sve što nije jasno ili nije odlučeno; ne pretpostavljaj ćutke.
+3. Komunikacija sa korisnikom je na **srpskom** (latinica). Kod, identifikatori, commit poruke i komentari na **engleskom**.
+4. **Nema produkcije:** svi korisnici, knjige, recenzije su mock podaci (`src/mocks/` dok ne postoji Supabase; posle toga `supabase/seed.sql`). Mock i seed moraju imati iste ID-jeve i oblik kao pravi model.
+5. Jedna grana po fazi (`phase-N-kratak-opis`), PR ka `main`. Commit tek kad korisnik odobri.
+6. Pre završetka faze: lint + typecheck + testovi + build moraju biti zeleni; za UI promene proveri u browseru.
+
+## Stack
+
+Angular (najnovija stabilna, trenutno 22.x) — standalone komponente, signali, zoneless, SSR · TypeScript strict · Tailwind CSS v4 + sopstvene UI komponente · Angular CDK (dialog, menu, overlay, a11y) · `lucide-angular` · typed Reactive Forms + Zod · `@angular/localize` (sr, en) · Supabase (Postgres, Auth, Storage, RLS, Edge Functions) · Open Library (primarno) + Google Books (fallback) · Vitest + Playwright · angular-eslint + Prettier + Husky/lint-staged · GitHub Actions · Vercel Hobby.
+
+Okruženje: Node 24, npm 12, Docker (za lokalni Supabase), `gh`. Supabase CLI nije instaliran globalno: koristi `npx supabase`.
+
+## Struktura
+
+```
+src/app/core/       auth, supabase klijent, guard-ovi, interceptor, error handler
+src/app/shared/     UI komponente (button, input, card, rating, dialog, toast), pipe-ovi, direktive
+src/app/features/   home, auth, books, library, reviews, profile, search, stats
+src/locale/         messages.sr.xlf, messages.en.xlf
+src/mocks/          mock podaci do faze 3
+src/styles.css      Tailwind + design tokeni (CSS varijable)
+server.ts           Angular SSR (Express) + Supabase server klijent
+supabase/           migrations/, functions/, tests/, seed.sql
+e2e/                Playwright
+design/             HTML prototipovi iz faze 1 (nisu deo build-a)
+```
+
+## Konvencije
+
+- **Komponente:** standalone, `ChangeDetectionStrategy.OnPush`, `input()`/`output()`/`model()`, `inject()`; kontrolni tok `@if/@for/@switch`. Bez NgModule-a.
+- **Stanje:** signali u servisima (`signal`, `computed`, `resource`/`httpResource`). Bez NgRx-a.
+- **Feature folderi** ne uvoze jedan drugog; zajedničko ide u `shared/` ili `core/`.
+- **Rute:** lazy (`loadComponent`/`loadChildren`); zaštićene rute kroz `CanActivateFn`. Gost vidi sve javne stranice; akcija pisanja vodi na prijavu.
+- **Stilovi:** samo Tailwind klase i tokeni iz `styles.css`. Boje, razmaci, radijusi, senke isključivo kroz CSS varijable (light + dark mode od početka). Razmaci na 4 px mreži.
+- **Pristupačnost:** sve interaktivno radi tastaturom, vidljiv fokus, WCAG AA kontrast, `prefers-reduced-motion` gasi animacije.
+- **Forme:** Zod šema je jedini izvor validacije (deli se sa Edge Functions gde ima smisla).
+- **Imena:** fajlovi `kebab-case`, klase `PascalCase`, bez sufiksa `.component` ako ga Angular CLI ne generiše.
+
+## i18n
+
+- Jezici `sr` (podrazumevani) i `en`; jezik je u URL-u: `/sr/...`, `/en/...`.
+- **Svaki** string vidljiv korisniku ide kroz `i18n` atribut ili `$localize` sa smislenim ID-jem (`@@home.hero.title`). Nema hardkodovanog teksta u šablonima.
+- Posle promene stringova: `ng extract-i18n` i popuniti oba `.xlf` fajla.
+
+## Supabase i bezbednost
+
+- **RLS uključen na svakoj tabeli.** Čitanje profila, kolekcija, recenzija i knjiga je javno (`anon`); pisanje samo kad je `auth.uid() = user_id`. `books` piše samo Edge Function (service role).
+- Svaka promena politike dobija SQL test u `supabase/tests/`.
+- Šema se menja **samo** kroz migracije (`npx supabase migration new ...`), nikad ručno u dashboard-u.
+- Tajne (`service_role`, Google Books ključ) nikad u frontend kodu ni u git-u; `.env.local` je u `.gitignore`.
+
+## Model podataka (MVP)
+
+`profiles`, `books` (jedna kanonska tabela, bez razdvajanja delo/izdanje), `user_books` (status `owned` | `wishlist`, `available_for_trade`), `reviews` (ocena 1–5, jedna po korisniku po knjizi), `book_stats` pogled; `friendships` u fazi 10. Detalji u PLAN.md.
+
+## Komande
+
+Popunjava se u fazi 2, kad projekat postoji.
+
+| Svrha | Komanda |
+|---|---|
+| Dev server | _faza 2_ |
+| Lint / typecheck | _faza 2_ |
+| Unit testovi | _faza 2_ |
+| E2E | _faza 2_ |
+| Build (sr + en) | _faza 2_ |
+| Lokalni Supabase | `npx supabase start` / `npx supabase db reset` |
+| Prototipovi dizajna | `npx http-server design -p 4310 -c-1` → http://localhost:4310 (ili konfiguracija `design` u `.claude/launch.json`) |
+
+## Odluke
+
+| Datum | Odluka |
+|---|---|
+| 2026-12-08 | Brend u UI-ju je **BuildBookz**; kod/repo `bookz`. |
+| 2026-12-08 | Model podataka: **jedna tabela `books`** (kao PLAN.md); delo/izdanje/primerak se ne razdvaja u MVP-u. |
+| 2026-12-08 | Dizajn (faza 1) kao HTML prototipovi u `design/`, ne Figma. 2–3 pravca, svaki sa svojom tipografijom; korisnik bira. |
+| 2026-12-08 | Polazna vizuelna ideja: "papirni" minimalizam, topla bela pozadina, jedna narandžasta akcentna boja (skice u `Concept Idea/`). |
+| 2026-12-08 | Posle pregleda A/B/C: korisniku se najviše sviđa B (preciznost) i informacije iz A, ali su svi pretrpani. Dodat pravac **D (Koncept)**, što bliži skicama; **svaka stavka menija je posebna stranica sa jednom namenom** (profil = spisak knjiga + malo filtera, prijatelji = spisak + osnovne akcije). Pravci A–C ostaju u `design/` za poređenje. |
+| 2026-12-08 | Posle pregleda D: dodat pravac **E (Koncept+)** = D + korisnikovi asseti (`bck.jpg` pozadina glavne površine, `strip.png` redovi knjiga, `search.png` pretraga), sivkastije/belje boje, sans-serif za informacije o knjigama, hover korica kao u A, čitaoci/prijatelji kao numerisana lista iz B, nova stranica „Sličan ukus“. |
+| 2026-12-08 | Posle pregleda E: pravac **F** = E + redovi knjiga klize udesno na hover (12 px, kao lista čitalaca), procenat poklapanja uvek vidljiv na „Sličan ukus“, utisnuti natpis „BuildBookz“ umesto „BB“ na početnoj, bez korica na hover u listama čitalaca/prijatelja. |
+| 2026-12-08 | **Izabran pravac F** (`design/f-koncept/`) kao osnova za aplikaciju; pravci A–E se ne brišu. |
+| 2026-12-08 | GitHub repo **`BuildBookz`**, javni. U git idu samo CLAUDE.md, PLAN.md, `.claude/launch.json` i Angular aplikacija; `design/`, `Concept Idea/`, `AssetsIdeas/`, `ProposedPlan*.md` ostaju lokalno (`.gitignore`). |
+| 2026-12-08 | Vercel se povezuje već u fazi 2. Supabase je zasad **samo lokalni** (Docker); cloud projekat kasnije, uz deploy sa pravom bazom. |
+
+## Status faza
+
+- [x] Faza 0 — CLAUDE.md (odobreno 2026-12-08)
+- [x] Faza 1 — Dizajn: izabran pravac **F** (`design/f-koncept/`), odobreno 2026-12-08; A–E ostaju u `design/` za poređenje
+- [ ] Faza 2 — Setup
+- [ ] Faze 3–10 — vidi PLAN.md

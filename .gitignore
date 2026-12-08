@@ -1,0 +1,14 @@
+# Design prototypes and sketches stay local (phase 1 only)
+/design/
+/Concept Idea/
+/AssetsIdeas/
+/ProposedPlan*.md
+/bck.jpg
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.local
+.env.*.local
