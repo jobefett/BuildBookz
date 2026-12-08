@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "app",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start"],
+      "port": 4200
+    },
+    {
       "name": "design",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--yes", "http-server", "design", "-p", "4310", "-c-1", "--silent"],
