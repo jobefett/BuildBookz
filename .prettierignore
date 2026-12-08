@@ -1,0 +1,11 @@
+dist
+coverage
+.angular
+node_modules
+package-lock.json
+playwright-report
+test-results
+src/locale/*.xlf
+supabase/.temp
+*.md
+supabase/config.jsonc

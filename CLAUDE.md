@@ -17,7 +17,7 @@ Javni sajt na kom korisnik vodi kolekciju fizičkih knjiga, ocenjuje ih i piše 
 
 ## Stack
 
-Angular (najnovija stabilna, trenutno 22.x) — standalone komponente, signali, zoneless, SSR · TypeScript strict · Tailwind CSS v4 + sopstvene UI komponente · Angular CDK (dialog, menu, overlay, a11y) · `lucide-angular` · typed Reactive Forms + Zod · `@angular/localize` (sr, en) · Supabase (Postgres, Auth, Storage, RLS, Edge Functions) · Open Library (primarno) + Google Books (fallback) · Vitest + Playwright · angular-eslint + Prettier + Husky/lint-staged · GitHub Actions · Vercel Hobby.
+Angular (najnovija stabilna, trenutno 22.x) — standalone komponente, signali, zoneless, SSR · TypeScript strict · Tailwind CSS v4 + sopstvene UI komponente · Angular CDK (dialog, menu, overlay, a11y) · `@lucide/angular` (stari `lucide-angular` ne podržava Angular 22) · typed Reactive Forms + Zod · `@angular/localize` (sr, en) · Supabase (Postgres, Auth, Storage, RLS, Edge Functions) · Open Library (primarno) + Google Books (fallback) · Vitest + Playwright · angular-eslint + Prettier + Husky/lint-staged · GitHub Actions · Vercel Hobby.
 
 Okruženje: Node 24, npm 12, Docker (za lokalni Supabase), `gh`. Supabase CLI nije instaliran globalno: koristi `npx supabase`.
 
@@ -66,16 +66,17 @@ design/             HTML prototipovi iz faze 1 (nisu deo build-a)
 
 ## Komande
 
-Popunjava se u fazi 2, kad projekat postoji.
-
 | Svrha | Komanda |
 |---|---|
-| Dev server | _faza 2_ |
-| Lint / typecheck | _faza 2_ |
-| Unit testovi | _faza 2_ |
-| E2E | _faza 2_ |
-| Build (sr + en) | _faza 2_ |
-| Lokalni Supabase | `npx supabase start` / `npx supabase db reset` |
+| Dev server (sr) | `npm start` → http://localhost:4200 (konfiguracija `app` u `.claude/launch.json`) |
+| Dev server (en) | `npm run start:en` |
+| Lint / format | `npm run lint` · `npm run format:check` (`npm run format` popravlja) |
+| Typecheck | `npm run typecheck` |
+| Unit testovi (Vitest) | `npm test` (`npm run test:watch` za watch) |
+| E2E (Playwright, SSR build) | `npm run build` pa `npm run e2e` (server na :4000, `/sr/` i `/en/`) |
+| Build (sr + en) | `npm run build` → `dist/bookz/browser/{sr,en}` + `dist/bookz/server` |
+| i18n | `npm run extract-i18n` → `src/locale/messages.sr.xlf`; prevod ručno u `messages.en.xlf` |
+| Lokalni Supabase | `npx supabase start` / `npx supabase status` / `npx supabase db reset` / `npx supabase stop` (Studio: http://127.0.0.1:54323) |
 | Prototipovi dizajna | `npx http-server design -p 4310 -c-1` → http://localhost:4310 (ili konfiguracija `design` u `.claude/launch.json`) |
 
 ## Odluke
@@ -92,10 +93,13 @@ Popunjava se u fazi 2, kad projekat postoji.
 | 2026-12-08 | **Izabran pravac F** (`design/f-koncept/`) kao osnova za aplikaciju; pravci A–E se ne brišu. |
 | 2026-12-08 | GitHub repo **`BuildBookz`**, javni. U git idu samo CLAUDE.md, PLAN.md, `.claude/launch.json` i Angular aplikacija; `design/`, `Concept Idea/`, `AssetsIdeas/`, `ProposedPlan*.md` ostaju lokalno (`.gitignore`). |
 | 2026-12-08 | Vercel se povezuje već u fazi 2. Supabase je zasad **samo lokalni** (Docker); cloud projekat kasnije, uz deploy sa pravom bazom. |
+| 2026-12-08 | i18n: izvorni jezik `sr-Latn` (subPath `sr`), prevod `en`; build pravi obe verzije, SSR server ih služi na `/sr/` i `/en/`. Dev server radi jedan jezik (`start` / `start:en`). |
+| 2026-12-08 | Ikone: `@lucide/angular` (direktiva po ikoni, npr. `<svg lucideBookMarked>`). Markdown dokumenti nisu pod Prettier-om. |
+| 2026-12-08 | Vercel: bez framework preset-a (`vercel.json`); statika iz `dist/bookz/browser`, sve ostalo ide na `api/ssr.mjs` (Angular SSR Express handler, radi i preusmeravanje `/` → `/sr` ili `/en`). Preview linkovi su iza Vercel prijave. `main` deploy je production. |
 
 ## Status faza
 
 - [x] Faza 0 — CLAUDE.md (odobreno 2026-12-08)
 - [x] Faza 1 — Dizajn: izabran pravac **F** (`design/f-koncept/`), odobreno 2026-12-08; A–E ostaju u `design/` za poređenje
-- [ ] Faza 2 — Setup
+- [x] Faza 2 — Setup (PR #1; CI zelen, Vercel preview radi na `/sr/` i `/en/`) — čeka merge
 - [ ] Faze 3–10 — vidi PLAN.md
