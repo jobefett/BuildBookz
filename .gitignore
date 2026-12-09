@@ -66,3 +66,6 @@ Thumbs.db
 # Serbian copies of CLAUDE.md and PLAN.md (frozen, local only)
 /CLAUDE.sr.md
 /PLAN.sr.md
+
+# Personal question journal (local only)
+/journal.local.md

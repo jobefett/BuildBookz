@@ -78,6 +78,8 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | Local Supabase | `npx supabase start` / `npx supabase status` / `npx supabase db reset` (migrations + seed) / `npx supabase stop` (Studio: http://127.0.0.1:54323) |
 | Database tests (pgTAP) | `npx supabase test db` (files in `supabase/tests/`) · `npx supabase db lint` |
 | Local accounts from the seed | `<username without dot and _>@example.test` (e.g. `boban@example.test`), the password is in `supabase/seed.sql`; local only |
+| Supabase types | `npm run gen:types` (after every migration; writes `src/app/core/supabase/database.types.ts`) |
+| Local email (Mailpit) | http://127.0.0.1:54324 (sign-up confirmation emails); run `npx supabase db reset` before `npx supabase test db` if e2e or manual tests added users |
 | Design prototypes | `npx http-server design -p 4310 -c-1` → http://localhost:4310 (or configuration `design` in `.claude/launch.json`) |
 
 ## Decisions
@@ -102,6 +104,11 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | 2026-12-09 | Search: `search_vector` (title A, authors B, ISBN/publisher C) without diacritics (`immutable_unaccent`) + trigram indexes for title and username. `book_stats` is a plain view with `security_invoker`. |
 | 2026-12-09 | Privileges: besides RLS, client roles only have the column-level GRANTs they need (e.g. they cannot change `id`, `created_at`); `books` is read-only for clients. |
 | 2026-12-09 | CLAUDE.md and PLAN.md were translated to English. The frozen Serbian versions are kept locally as `CLAUDE.sr.md` and `PLAN.sr.md` (in `.gitignore`, not updated anymore). |
+| 2026-12-09 | Auth runs on the SSR server: `@supabase/ssr` keeps the session in cookies; `server.ts` checks it (`auth.getClaims()`) and passes config + user to Angular through the request context and TransferState. Every page renders per request (`RenderMode.Server`, `Cache-Control: private, no-store`). Without `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` the app still runs, without a database. |
+| 2026-12-09 | Sign-up needs email confirmation (PKCE link → `/auth/callback` on the Express server → back to the language home). Google OAuth comes later. Sign-up chooses the username; a reader without one is sent to `/welcome`. |
+| 2026-12-09 | Avatars live in the public Storage bucket `avatars` (`<user id>/<file>`, 1 MiB, images only); the browser resizes them to a 256 px WebP. Only avatar URLs from our own Storage are shown. `handle_new_user` no longer uses the email prefix as the display name. |
+| 2026-12-09 | UI: our components use the `bb-` selector prefix. Shared visual classes (`.bb-btn`, `.bb-field`, `.bb-menu`, …) are in `@layer components` in `styles.css`; component-specific CSS files are allowed next to Tailwind where utility classes would be unreadable. Images from `AssetsIdeas/` used by the app live in `src/assets/img/` (so they are public on the site). |
+| 2026-12-09 | Angular's `sr-Latn` locale data has no plural rules; `core/i18n/locale-data.ts` registers the `sr` rules for it. Initial bundle budget warning raised to 800 kB (Angular + CDK + Supabase client). |
 
 ## Phase status
 

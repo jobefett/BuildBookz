@@ -1,0 +1,184 @@
+<main class="sheet bb-paper">
+  <bb-logo />
+
+  @if (registered()) {
+    <h1 class="mt-8.5 font-serif text-[38px] font-normal" i18n="@@auth.checkEmail.title">
+      Proveri email
+    </h1>
+    <p class="mt-4 text-[15px]" i18n="@@auth.checkEmail.body">
+      Poslali smo link za potvrdu na <b>{{ pendingEmail() }}</b>. Klikni na link u poruci i nalog je
+      spreman.
+    </p>
+    <p class="mt-3 text-sm text-muted" i18n="@@auth.checkEmail.hint">
+      Ne vidiš poruku? Pogledaj i folder za neželjenu poštu.
+    </p>
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <button type="button" class="bb-btn" [disabled]="busy() || resent()" (click)="resend()">
+        @if (resent()) {
+          <ng-container i18n="@@auth.resent">Link je poslat ponovo</ng-container>
+        } @else {
+          <ng-container i18n="@@auth.resend">Pošalji link ponovo</ng-container>
+        }
+      </button>
+      <a class="bb-link text-sm" routerLink="/login" i18n="@@auth.toLogin">Na prijavu</a>
+    </div>
+  } @else {
+    <h1 class="mt-8.5 font-serif text-[38px] font-normal">{{ title() }}</h1>
+
+    <nav class="bb-tabs mt-5" i18n-aria-label="@@auth.tabs" aria-label="Prijava ili registracija">
+      <a
+        routerLink="/login"
+        [queryParams]="{ next: next() }"
+        [attr.aria-selected]="mode() === 'login'"
+        i18n="@@auth.tab.login"
+        >Prijava</a
+      >
+      <a
+        routerLink="/register"
+        [queryParams]="{ next: next() }"
+        [attr.aria-selected]="mode() === 'register'"
+        i18n="@@auth.tab.register"
+        >Registracija</a
+      >
+    </nav>
+
+    @switch (confirmed()) {
+      @case ('other-browser') {
+        <p class="bb-notice" i18n="@@auth.confirmed.otherBrowser">
+          Email adresa je potvrđena. Prijavi se ovde.
+        </p>
+      }
+      @case ('failed') {
+        <p class="bb-notice" data-tone="error" i18n="@@auth.confirmed.failed">
+          Link za potvrdu nije ispravan ili je istekao. Prijavi se ili zatraži novi link.
+        </p>
+      }
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (mode() === 'register') {
+        <label class="bb-field">
+          <span i18n="@@auth.username">Korisničko ime</span>
+          <input
+            id="auth-username"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            i18n-placeholder="@@auth.username.placeholder"
+            placeholder="npr. boban"
+            [attr.aria-invalid]="!!errorOf(form.controls.username) || error() === 'taken'"
+            aria-describedby="auth-username-hint"
+          />
+          @if (error() === 'taken') {
+            <small id="auth-username-hint" class="bb-error" i18n="@@auth.usernameTaken.field">
+              Ovo korisničko ime je zauzeto.
+            </small>
+          } @else if (errorOf(form.controls.username); as message) {
+            <small id="auth-username-hint" class="bb-error">{{ message }}</small>
+          } @else {
+            <small id="auth-username-hint" i18n="@@auth.username.hint"
+              >Vidi se na tvom javnom profilu.</small
+            >
+          }
+        </label>
+      }
+
+      <label class="bb-field">
+        <span i18n="@@auth.email">Email</span>
+        <input
+          id="auth-email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          i18n-placeholder="@@auth.email.placeholder"
+          placeholder="ime@primer.rs"
+          [attr.aria-invalid]="!!errorOf(form.controls.email)"
+          aria-describedby="auth-email-error"
+        />
+        @if (errorOf(form.controls.email); as message) {
+          <small id="auth-email-error" class="bb-error">{{ message }}</small>
+        }
+      </label>
+
+      <label class="bb-field">
+        <span i18n="@@auth.password">Lozinka</span>
+        <input
+          id="auth-password"
+          type="password"
+          formControlName="password"
+          [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+          i18n-placeholder="@@auth.password.placeholder"
+          placeholder="najmanje 8 znakova"
+          [attr.aria-invalid]="!!passwordError()"
+          aria-describedby="auth-password-error"
+        />
+        @if (passwordError(); as message) {
+          <small id="auth-password-error" class="bb-error">{{ message }}</small>
+        }
+      </label>
+
+      @if (error(); as code) {
+        <div class="bb-notice" data-tone="error" role="alert">
+          @switch (code) {
+            @case ('invalid_credentials') {
+              <ng-container i18n="@@auth.error.credentials"
+                >Pogrešan email ili lozinka.</ng-container
+              >
+            }
+            @case ('email_not_confirmed') {
+              <ng-container i18n="@@auth.error.notConfirmed"
+                >Prvo potvrdi email adresu preko linka iz poruke.</ng-container
+              >
+              <button
+                type="button"
+                class="bb-link ml-1 underline"
+                [disabled]="busy() || resent()"
+                (click)="resend()"
+              >
+                @if (resent()) {
+                  <ng-container i18n="@@auth.resent">Link je poslat ponovo</ng-container>
+                } @else {
+                  <ng-container i18n="@@auth.resend">Pošalji link ponovo</ng-container>
+                }
+              </button>
+            }
+            @case ('weak_password') {
+              <ng-container i18n="@@auth.error.weak"
+                >Lozinka je preslaba. Izaberi dužu ili manje očiglednu.</ng-container
+              >
+            }
+            @case ('rate_limited') {
+              <ng-container i18n="@@auth.error.rateLimited"
+                >Previše pokušaja. Sačekaj malo pa probaj ponovo.</ng-container
+              >
+            }
+            @case ('taken') {
+              <ng-container i18n="@@auth.usernameTaken"
+                >Ovo korisničko ime je zauzeto.</ng-container
+              >
+            }
+            @default {
+              <ng-container i18n="@@auth.error.unknown"
+                >Nešto nije u redu. Probaj ponovo za koji trenutak.</ng-container
+              >
+            }
+          }
+        </div>
+      }
+
+      <button class="bb-btn bb-btn-primary mt-6 w-full py-3" type="submit" [disabled]="busy()">
+        @if (mode() === 'login') {
+          <ng-container i18n="@@auth.login.submit">Prijavi se</ng-container>
+        } @else {
+          <ng-container i18n="@@auth.register.submit">Napravi nalog</ng-container>
+        }
+      </button>
+    </form>
+  }
+
+  <p class="mt-6.5 text-center text-[13px] text-muted">
+    <ng-container i18n="@@auth.guestNote">Bez naloga možeš sve da pregledaš.</ng-container>
+    <a class="bb-link ml-1" routerLink="/" i18n="@@auth.continueAsGuest">Nastavi kao gost</a>
+  </p>
+</main>

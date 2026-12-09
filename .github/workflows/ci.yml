@@ -20,6 +20,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # E2E signs in, signs up (email via Mailpit) and uploads to Storage, so it needs the local stack.
+      - name: Start local Supabase
+        run: npx supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Point the SSR server at local Supabase
+        run: |
+          eval "$(npx supabase status -o env)"
+          echo "SUPABASE_URL=$API_URL" > .env.local
+          echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> .env.local
       - name: Lint
         run: npm run lint
       - name: Format
@@ -51,8 +59,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Start local Supabase (database + auth only)
-        run: npx supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      # Storage stays on: migrations create the avatars bucket and its policies.
+      - name: Start local Supabase (database, auth, storage)
+        run: npx supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Lint schema
         run: npx supabase db lint --fail-on error
       - name: Database tests (RLS, constraints, triggers)

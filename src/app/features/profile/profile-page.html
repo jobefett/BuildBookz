@@ -1,0 +1,139 @@
+@if (notFound()) {
+  <h1 class="bb-title" i18n="@@profile.notFound">Čitalac nije pronađen</h1>
+  <p class="bb-sub">
+    <a class="bb-link" routerLink="/people" i18n="@@profile.backToPeople">Nazad na čitaoce</a>
+  </p>
+} @else if (profile(); as profile) {
+  <section class="flex items-center gap-4 sm:gap-6.5">
+    <bb-avatar
+      class="shadow-[0_0_0_4px_var(--bb-paper),0_8px_20px_-6px_rgb(0_0_0/0.3)]"
+      [person]="profile"
+      [size]="88"
+    />
+    <div class="min-w-0 flex-1">
+      <h1 class="bb-title truncate">{{ profile.display_name || profile.username }}</h1>
+      <p class="mt-1 text-sm text-muted">{{ handleLine(profile) }}</p>
+    </div>
+    @if (isMe()) {
+      <button type="button" class="bb-btn max-sm:hidden" (click)="edit()" i18n="@@profile.edit">
+        Uredi profil
+      </button>
+    }
+  </section>
+
+  @if (profile.bio) {
+    <p class="mt-5.5 max-w-[560px] font-serif text-lg whitespace-pre-line">{{ profile.bio }}</p>
+  }
+  <p class="mt-4.5 flex flex-wrap gap-4 text-sm text-muted sm:gap-7">
+    <span i18n="@@profile.count.owned"
+      ><b class="mr-1 text-base font-semibold text-ink">{{ counts().owned }}</b
+      >na polici</span
+    >
+    <span i18n="@@profile.count.read"
+      ><b class="mr-1 text-base font-semibold text-ink">{{ counts().read }}</b
+      >pročitano</span
+    >
+    <span i18n="@@profile.count.reviews"
+      ><b class="mr-1 text-base font-semibold text-ink">{{ counts().reviews }}</b
+      >{counts().reviews, plural, one {recenzija} few {recenzije} other {recenzija}}</span
+    >
+  </p>
+  @if (isMe()) {
+    <button type="button" class="bb-btn mt-5 sm:hidden" (click)="edit()" i18n="@@profile.edit">
+      Uredi profil
+    </button>
+  }
+
+  <div class="bb-tabs" role="tablist" i18n-aria-label="@@profile.tabs" aria-label="Sadržaj profila">
+    <button
+      type="button"
+      role="tab"
+      id="tab-books"
+      aria-controls="panel"
+      [attr.aria-selected]="tab() === 'books'"
+      (click)="tab.set('books')"
+      i18n="@@profile.tab.books"
+    >
+      Knjige ({{ counts().books }})
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tab-reviews"
+      aria-controls="panel"
+      [attr.aria-selected]="tab() === 'reviews'"
+      (click)="tab.set('reviews')"
+      i18n="@@profile.tab.reviews"
+    >
+      Recenzije ({{ counts().reviews }})
+    </button>
+  </div>
+
+  <div
+    id="panel"
+    role="tabpanel"
+    [attr.aria-labelledby]="tab() === 'books' ? 'tab-books' : 'tab-reviews'"
+  >
+    @if (tab() === 'books') {
+      @if (shelf()?.entries; as entries) {
+        @if (entries.length) {
+          <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
+            @for (entry of entries; track entry.book.id; let i = $index) {
+              <bb-book-row [book]="entry.book" [index]="i">
+                @if (entry.status === 'wishlist') {
+                  <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@profile.wants"
+                    >želi</span
+                  >
+                } @else if (entry.available_for_trade) {
+                  <span class="text-xs whitespace-nowrap text-accent-text" i18n="@@profile.forTrade"
+                    >za razmenu</span
+                  >
+                } @else if (entry.rating) {
+                  <span class="inline-flex items-center gap-1.5 text-[15px] whitespace-nowrap">
+                    <i class="text-accent not-italic" aria-hidden="true">★</i>
+                    <span class="sr-only" i18n="@@profile.rating">Ocena</span>
+                    {{ entry.rating }}
+                  </span>
+                }
+              </bb-book-row>
+            }
+          </div>
+        } @else {
+          <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noBooks">
+            Polica je još prazna.
+          </p>
+        }
+      }
+    } @else {
+      @for (review of shelf()?.reviews ?? []; track review.book.id) {
+        <article class="border-t border-line py-5 first:mt-3 first:border-t-0">
+          <header class="flex items-center gap-3">
+            <bb-book-cover class="w-7.5" [book]="review.book" decorative />
+            <span class="min-w-0 flex-1">
+              <a
+                class="font-medium text-ink no-underline hover:underline"
+                [routerLink]="['/books', review.book.slug]"
+                >{{ review.book.title }}</a
+              >
+              <small class="block text-xs text-muted">{{ review.book.authors[0] }}</small>
+            </span>
+            <span
+              class="shrink-0 text-accent"
+              role="img"
+              [attr.aria-label]="review.rating + ' / 5'"
+            >
+              @for (star of [1, 2, 3, 4, 5]; track star) {
+                <span [class.text-line]="star > review.rating" aria-hidden="true">★</span>
+              }
+            </span>
+          </header>
+          <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
+            {{ review.body }}
+          </p>
+        </article>
+      } @empty {
+        <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noReviews">Još nema recenzija.</p>
+      }
+    }
+  </div>
+}

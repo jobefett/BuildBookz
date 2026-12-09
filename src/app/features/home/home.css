@@ -1,0 +1,134 @@
+/* signed-in hero with the extruded paper wordmark "BuildBookz" (ribbon hanging from the second B) */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-height: 260px;
+}
+.mono {
+  position: relative;
+  order: -1;
+  justify-self: end;
+  display: flex;
+  perspective: 900px;
+  margin: 0 8px 18px 0;
+}
+.mono-in {
+  display: flex;
+  transform: rotateY(-14deg) rotateX(4deg);
+  transform-style: preserve-3d;
+  transition: transform 0.4s ease-out;
+}
+.mono span {
+  position: relative;
+  font:
+    800 clamp(44px, 6vw, 76px) / 1 var(--font-sans),
+    sans-serif;
+  color: var(--bb-letter);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  text-shadow:
+    1px 1px 0 var(--bb-letter-side),
+    2px 2px 0 var(--bb-letter-side),
+    3px 3px 0 var(--bb-letter-side),
+    4px 4px 0 var(--bb-letter-side),
+    5px 5px 0 var(--bb-letter-side),
+    7px 9px 12px rgb(40 40 40 / 0.22),
+    16px 22px 30px rgb(40 40 40 / 0.12);
+}
+.mono span + span {
+  font-weight: 500;
+}
+.mono .b {
+  font-weight: inherit;
+}
+.mono .rib {
+  position: absolute;
+  left: 30%;
+  top: 86%;
+  width: 14px;
+  height: 34px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bb-accent) 70%, white),
+    var(--bb-accent) 60%,
+    color-mix(in srgb, var(--bb-accent) 80%, black)
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  transition: height 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.mono:hover .rib {
+  height: 46px;
+}
+
+/* guest hero: paper books under a shelf with an orange bookmark */
+.guest-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: center;
+  gap: 24px;
+  min-height: 420px;
+}
+.rule {
+  width: 46px;
+  height: 2px;
+  margin-top: 34px;
+  background: var(--bb-ink);
+  opacity: 0.7;
+  transition: width 0.4s;
+}
+.guest-hero:hover .rule {
+  width: 90px;
+}
+.paper-books {
+  width: 300px;
+  height: 300px;
+}
+.paper-books .bk,
+.paper-books .mark {
+  transition: transform 0.35s var(--bb-ease-spring);
+}
+.guest-hero:hover .bk:nth-of-type(2) {
+  transform: translateY(-10px);
+}
+.guest-hero:hover .bk:nth-of-type(4) {
+  transform: translateY(-6px);
+}
+.guest-hero:hover .mark {
+  transform: translateY(14px);
+}
+.pb-face {
+  fill: var(--bb-surface);
+}
+.pb-side {
+  fill: var(--bb-surface-2);
+}
+.pb-dark {
+  fill: var(--bb-letter-side);
+}
+.pb-line {
+  stroke: var(--bb-line);
+}
+
+@media (max-width: 860px) {
+  .mono {
+    margin: 0 0 10px;
+  }
+  .guest-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 8px;
+  }
+  .paper-books {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto;
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mono-in {
+    transform: none !important;
+  }
+}

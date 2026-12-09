@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+/**
+ * The single source of validation for forms (and later Edge Functions).
+ * The limits mirror the database constraints in supabase/migrations.
+ */
+export const USERNAME_PATTERN = /^[a-z0-9._]{3,30}$/;
+export const PASSWORD_MIN = 8;
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(USERNAME_PATTERN, {
+    error: $localize`:@@validation.username:3–30 znakova: mala slova, brojevi, tačka ili donja crta.`,
+  });
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .pipe(z.email({ error: $localize`:@@validation.email:Unesi ispravnu email adresu.` }));
+
+export const passwordSchema = z.string().min(PASSWORD_MIN, {
+  error: $localize`:@@validation.password:Lozinka mora imati bar ${PASSWORD_MIN}:min: znakova.`,
+});
+
+/** Sign-in only checks that something was typed; the server decides whether it is right. */
+export const signInSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, { error: $localize`:@@validation.required:Obavezno polje.` }),
+});
+
+export const signUpSchema = z.object({
+  username: usernameSchema,
+  email: emailSchema,
+  password: passwordSchema,
+});
+
+export const profileSchema = z.object({
+  display_name: z
+    .string()
+    .trim()
+    .min(1, { error: $localize`:@@validation.required:Obavezno polje.` })
+    .max(60, { error: $localize`:@@validation.max60:Najviše 60 znakova.` }),
+  city: z
+    .string()
+    .trim()
+    .max(60, { error: $localize`:@@validation.max60:Najviše 60 znakova.` }),
+  bio: z
+    .string()
+    .trim()
+    .max(500, { error: $localize`:@@validation.max500:Najviše 500 znakova.` }),
+});
+
+export type SignIn = z.infer<typeof signInSchema>;
+export type SignUp = z.infer<typeof signUpSchema>;
+export type ProfileForm = z.infer<typeof profileSchema>;

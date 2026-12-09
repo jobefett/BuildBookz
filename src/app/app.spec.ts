@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+
 import { App } from './app';
 import { Home } from './features/home/home';
 
@@ -12,11 +13,15 @@ describe('App', () => {
     expect(TestBed.createComponent(App).componentInstance).toBeTruthy();
   });
 
-  it('renders the home hero title', async () => {
-    await TestBed.configureTestingModule({ imports: [Home] }).compileComponents();
+  it('shows the invitation to guests on the home page', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [provideRouter([])],
+    }).compileComponents();
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
-    const h1 = (fixture.nativeElement as HTMLElement).querySelector('h1');
-    expect(h1?.textContent).toContain('Podeli svoje knjige');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1')?.textContent).toContain('Podeli svoje knjige');
+    expect(el.querySelector('a[href="/register"]')).not.toBeNull();
   });
 });
