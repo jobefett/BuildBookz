@@ -77,6 +77,7 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | i18n | `npm run extract-i18n` → `src/locale/messages.sr.xlf`; translate by hand in `messages.en.xlf` |
 | Local Supabase | `npx supabase start` / `npx supabase status` / `npx supabase db reset` (migrations + seed) / `npx supabase stop` (Studio: http://127.0.0.1:54323) |
 | Database tests (pgTAP) | `npx supabase test db` (files in `supabase/tests/`) · `npx supabase db lint` |
+| Cloud Supabase (project `buildbookz`, linked) | The CLI targets the **local** stack by default; cloud needs `--remote`: `npx supabase migration list --remote` · `npx supabase db push --remote` · `npx supabase db query --remote --read-only "<sql>"` |
 | Local accounts from the seed | `<username without dot and _>@example.test` (e.g. `boban@example.test`), the password is in `supabase/seed.sql`; local only |
 | Supabase types | `npm run gen:types` (after every migration; writes `src/app/core/supabase/database.types.ts`) |
 | Local email (Mailpit) | http://127.0.0.1:54324 (sign-up confirmation emails); run `npx supabase db reset` before `npx supabase test db` if e2e or manual tests added users |
@@ -109,6 +110,10 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | 2026-12-09 | Avatars live in the public Storage bucket `avatars` (`<user id>/<file>`, 1 MiB, images only); the browser resizes them to a 256 px WebP. Only avatar URLs from our own Storage are shown. `handle_new_user` no longer uses the email prefix as the display name. |
 | 2026-12-09 | UI: our components use the `bb-` selector prefix. Shared visual classes (`.bb-btn`, `.bb-field`, `.bb-menu`, …) are in `@layer components` in `styles.css`; component-specific CSS files are allowed next to Tailwind where utility classes would be unreadable. Images from `AssetsIdeas/` used by the app live in `src/assets/img/` (so they are public on the site). |
 | 2026-12-09 | Angular's `sr-Latn` locale data has no plural rules; `core/i18n/locale-data.ts` registers the `sr` rules for it. Initial bundle budget warning raised to 800 kB (Angular + CDK + Supabase client). |
+| 2026-12-09 | Cloud Supabase project `buildbookz` (eu-central-1) is the production database. Vercel Production **and** Preview use it (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, both "config", not secret), so previews write real data until a staging project exists (planned for phase 9 or earlier). Auth: Site URL `https://buildbookz.vercel.app`, redirect URLs for production and `buildbookz-*.vercel.app` previews, email confirmation on, passwords ≥ 8. |
+| 2026-12-09 | Production gets **no seed**: the seed's passwords are in the public repo. Books arrive through `lookup-book` (phase 5); every reader signs up. Supabase's built-in email sender has strict limits; a custom SMTP provider comes before real users. |
+| 2026-12-09 | **Production data is never edited by hand** (lesson: deleting `profiles` rows left accounts without profiles). Data fixes go through migrations; test accounts are removed in Authentication → Users (the profile follows by cascade). Repeated sign-up testing happens locally with Mailpit. A migration a preview needs may be pushed (`db push --remote`) before its PR is merged. |
+| 2026-12-09 | The browser build output contains **no HTML**: `scripts/remove-csr-index.mjs` deletes `index.csr.html` after `ng build` and fails the build if any `.html` remains, because Vercel serves static files before the SSR function (it served `index.csr.html` for `/sr/`, skipping the session). |
 
 ## Phase status
 
@@ -116,4 +121,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 1 — Design: direction **F** chosen (`design/f-koncept/`), approved 2026-12-08; A–E stay in `design/` for comparison
 - [x] Phase 2 — Setup (PR #1, merged 2026-12-08; production: https://buildbookz.vercel.app)
 - [x] Phase 3 — Database and security: migrations, RLS, seed, pgTAP tests (PR #2, merged and approved 2026-12-09; no production database yet)
-- [ ] Phases 4–10 — see PLAN.md
+- [x] Phase 4 — Auth, SSR session, profile, avatars (PR #4, merged 2026-12-09); production fixes and the cloud database in PR #5; checked by the user on the preview 2026-12-09
+- [ ] Phases 5–10 — see PLAN.md

@@ -1,6 +1,6 @@
 -- Schema shape, constraints, triggers and the book_stats view.
 begin;
-select plan(23);
+select plan(24);
 
 -- every app table has RLS switched on
 select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass), 'RLS on profiles');
@@ -97,6 +97,12 @@ select is(
   (select count(*)::int from public.book_stats),
   (select count(*)::int from public.books),
   'book_stats has one row per book, also for books nobody owns');
+
+-- every auth user has a profile (the trigger creates it; a backfill migration restored lost ones)
+select is(
+  (select count(*) from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id)),
+  0::bigint,
+  'every auth user has a profile');
 
 select * from finish();
 rollback;

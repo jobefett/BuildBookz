@@ -152,6 +152,10 @@
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
           <context context-type="linenumber">60,62</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">132</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="nav.signIn" datatype="html">
         <source>Prijavi se →</source>
@@ -226,7 +230,7 @@
         <source>Odjavljen si.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">167</context>
+          <context context-type="linenumber">172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.username" datatype="html">
@@ -824,7 +828,7 @@
         <source>Korica knjige <x id="title" equiv-text="this.book().title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/book-cover.ts</context>
-          <context context-type="linenumber">130</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="comingSoon.sub" datatype="html">
