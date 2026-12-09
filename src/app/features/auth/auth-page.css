@@ -1,0 +1,27 @@
+:host {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.sheet {
+  width: min(440px, 100%);
+  padding: 40px 44px 36px;
+  border-radius: 14px;
+  box-shadow: var(--bb-shadow-sheet);
+  animation: bb-fade 0.35s ease-out;
+}
+
+@media (max-width: 860px) {
+  :host {
+    padding: 0;
+    place-items: stretch;
+  }
+  .sheet {
+    width: 100%;
+    min-height: 100vh;
+    padding: 32px 24px;
+    border-radius: 0;
+  }
+}

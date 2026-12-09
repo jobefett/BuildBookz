@@ -1,6 +1,6 @@
 -- Schema shape, constraints, triggers and the book_stats view.
 begin;
-select plan(22);
+select plan(23);
 
 -- every app table has RLS switched on
 select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass), 'RLS on profiles');
@@ -59,8 +59,15 @@ insert into auth.users (id, email, raw_user_meta_data)
 values ('20000000-0000-4000-8000-000000000002', 'taken@example.test', '{"username":"boban"}');
 select results_eq(
   $$ select username, display_name from public.profiles where id = '20000000-0000-4000-8000-000000000002' $$,
-  $$ values (null::text, 'taken'::text) $$,
-  'a taken username is left empty and the name falls back to the e-mail');
+  $$ values (null::text, ''::text) $$,
+  'a taken username is left empty and the name never comes from the e-mail');
+
+insert into auth.users (id, email, raw_user_meta_data)
+values ('20000000-0000-4000-8000-000000000003', 'secret.name@example.test', '{"username":"free.name"}');
+select results_eq(
+  $$ select username, display_name from public.profiles where id = '20000000-0000-4000-8000-000000000003' $$,
+  $$ values ('free.name'::text, 'free.name'::text) $$,
+  'without a display name the profile shows the chosen username');
 
 -- timestamps
 select ok(

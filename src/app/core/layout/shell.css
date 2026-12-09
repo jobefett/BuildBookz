@@ -1,0 +1,221 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.sheet {
+  position: relative;
+  max-width: 1200px;
+  min-height: calc(100vh - 48px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  background: linear-gradient(
+    90deg,
+    var(--bb-side) 219px,
+    var(--bb-line) 219px 220px,
+    var(--bb-paper) 220px
+  );
+  border-radius: 14px;
+  overflow: clip;
+  box-shadow: var(--bb-shadow-sheet);
+}
+
+/* ---------- sidebar ---------- */
+.side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  padding: 30px 0 24px;
+  z-index: 2;
+}
+
+.nav {
+  position: relative;
+  margin-top: 56px;
+  display: flex;
+  flex-direction: column;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 28px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--bb-muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav a:hover,
+.nav a[aria-current='page'] {
+  color: var(--bb-ink);
+}
+.nav a:focus-visible {
+  outline-offset: -2px;
+}
+.marker {
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 2px 2px 0;
+  background: var(--bb-accent);
+  pointer-events: none;
+  transition:
+    top 0.3s var(--bb-ease-spring),
+    opacity 0.2s;
+}
+
+.drawer-settings {
+  display: none;
+}
+
+.me {
+  position: relative;
+  margin: auto 20px 0;
+}
+.me-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  transition: background 0.2s;
+}
+.me-button:hover {
+  background: var(--bb-surface-2);
+}
+.me-button .chev {
+  transition: transform 0.2s;
+}
+.me-button[aria-expanded='true'] .chev {
+  transform: rotate(180deg);
+}
+
+.login-link {
+  display: block;
+  margin: auto 28px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bb-accent-text);
+  text-decoration: none;
+}
+.login-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- main column ---------- */
+.main {
+  position: relative;
+  min-width: 0;
+  padding: 28px 56px 64px;
+  box-shadow: -10px 0 18px -16px rgb(40 40 40 / 0.25);
+}
+.top {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 44px;
+  margin-right: 24px;
+}
+.m-logo,
+.mobile-only {
+  display: none;
+}
+.page {
+  max-width: 760px;
+  padding-top: 28px;
+  animation: bb-fade 0.35s ease-out;
+}
+
+.scrim {
+  display: none;
+}
+
+/* ---------- narrow screens: the sidebar becomes a drawer ---------- */
+@media (max-width: 860px) {
+  :host {
+    padding: 0;
+  }
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 0;
+    min-height: 100vh;
+    background: var(--bb-paper);
+  }
+  .side {
+    position: fixed;
+    z-index: 50;
+    inset: 0 auto 0 0;
+    width: 260px;
+    height: auto;
+    align-self: stretch;
+    background: var(--bb-side);
+    box-shadow: var(--bb-shadow);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s 0.3s;
+  }
+  .side.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .drawer-settings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 24px 20px 0;
+  }
+  .main {
+    padding: 14px 20px 90px;
+    box-shadow: none;
+  }
+  .top {
+    margin-right: 0;
+  }
+  .m-logo {
+    display: inline-flex;
+    margin-right: auto;
+  }
+  .mobile-only {
+    display: grid;
+  }
+  .desktop-only {
+    display: none;
+  }
+  .page {
+    padding-top: 18px;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: var(--bb-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .scrim.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

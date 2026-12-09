@@ -1,0 +1,38 @@
+/**
+ * Data the SSR server (src/server.ts) hands to the Angular app for one request
+ * through the REQUEST_CONTEXT token. Never sent to the browser as a whole.
+ */
+export interface SupabaseConfig {
+  url: string;
+  publishableKey: string;
+}
+
+export interface SessionUser {
+  id: string;
+  email: string | null;
+}
+
+export interface AppRequestContext {
+  supabase: SupabaseConfig | null;
+  /** Supabase auth cookies after the server refreshed the session (if it had to). */
+  cookies: { name: string; value: string }[];
+  /** The user verified on the server from the auth cookie, or null for a guest. */
+  user: SessionUser | null;
+}
+
+export function isAppRequestContext(value: unknown): value is AppRequestContext {
+  return typeof value === 'object' && value !== null && 'cookies' in value && 'user' in value;
+}
+
+/**
+ * Only paths on this site are allowed as redirect targets (never "//host" or "/\host").
+ * Production paths start with the language ("/sr/…"); the dev server has none.
+ */
+export function safeRedirectPath(value: unknown, fallback: string): string {
+  return typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : fallback;
+}
+
+/** The language prefix of a path ("/sr", "/en"), or "" on the dev server. */
+export function langPrefix(path: string): string {
+  return /^\/(sr|en)(\/|$)/.exec(path)?.[0].replace(/\/$/, '') ?? '';
+}

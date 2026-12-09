@@ -1,0 +1,119 @@
+<div class="relative">
+  <h2 id="edit-profile-title" class="pr-8 text-[26px] font-medium" i18n="@@profile.edit">
+    Uredi profil
+  </h2>
+  <button
+    type="button"
+    class="bb-icon-btn absolute -top-2 -right-2 bg-surface-2 transition-transform hover:rotate-90"
+    (click)="close()"
+    i18n-aria-label="@@dialog.close"
+    aria-label="Zatvori"
+  >
+    <svg lucideX class="size-5" aria-hidden="true"></svg>
+  </button>
+
+  <div class="mt-5 flex items-center gap-4">
+    @if (auth.profile(); as profile) {
+      <bb-avatar [person]="profile" [size]="72" />
+    }
+    <div class="flex flex-wrap gap-2">
+      <label class="bb-btn bb-btn-sm cursor-pointer" [class.opacity-60]="uploading()">
+        @if (uploading()) {
+          <ng-container i18n="@@profile.photo.uploading">Čuvam sliku…</ng-container>
+        } @else {
+          <ng-container i18n="@@profile.photo.change">Promeni sliku</ng-container>
+        }
+        <input
+          type="file"
+          accept="image/*"
+          class="sr-only"
+          [disabled]="uploading()"
+          (change)="pickImage($event)"
+        />
+      </label>
+      @if (auth.profile()?.avatar_url) {
+        <button
+          type="button"
+          class="bb-btn bb-btn-ghost bb-btn-sm"
+          [disabled]="uploading()"
+          (click)="removeImage()"
+          i18n="@@profile.photo.remove"
+        >
+          Ukloni sliku
+        </button>
+      }
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <label class="bb-field">
+      <span i18n="@@profile.field.name">Ime</span>
+      <input
+        id="profile-name"
+        formControlName="display_name"
+        autocomplete="name"
+        maxlength="60"
+        [attr.aria-invalid]="!!errorOf(form.controls.display_name)"
+      />
+      @if (errorOf(form.controls.display_name); as message) {
+        <small class="bb-error">{{ message }}</small>
+      }
+    </label>
+    <label class="bb-field">
+      <span i18n="@@profile.field.city">Grad</span>
+      <input
+        id="profile-city"
+        formControlName="city"
+        autocomplete="address-level2"
+        maxlength="60"
+        [attr.aria-invalid]="!!errorOf(form.controls.city)"
+      />
+      @if (errorOf(form.controls.city); as message) {
+        <small class="bb-error">{{ message }}</small>
+      }
+    </label>
+    <label class="bb-field">
+      <span i18n="@@profile.field.bio">O meni</span>
+      <textarea
+        id="profile-bio"
+        formControlName="bio"
+        rows="3"
+        maxlength="500"
+        [attr.aria-invalid]="!!errorOf(form.controls.bio)"
+      ></textarea>
+      @if (errorOf(form.controls.bio); as message) {
+        <small class="bb-error">{{ message }}</small>
+      }
+    </label>
+
+    @switch (error()) {
+      @case ('save') {
+        <p class="bb-notice" data-tone="error" role="alert" i18n="@@profile.error">
+          Nešto nije u redu. Probaj ponovo za koji trenutak.
+        </p>
+      }
+      @case ('image') {
+        <p class="bb-notice" data-tone="error" role="alert" i18n="@@profile.photo.error">
+          Ovu sliku ne mogu da sačuvam. Izaberi JPG, PNG ili WebP sliku.
+        </p>
+      }
+      @case ('tooLarge') {
+        <p class="bb-notice" data-tone="error" role="alert" i18n="@@profile.photo.tooLarge">
+          Slika je veća od 10 MB.
+        </p>
+      }
+    }
+
+    <div class="mt-5 flex flex-wrap justify-end gap-2.5">
+      <button type="button" class="bb-btn" (click)="close()" i18n="@@dialog.cancel">Otkaži</button>
+      <button
+        type="submit"
+        class="bb-btn bb-btn-primary"
+        [disabled]="saving() || uploading()"
+        i18n="@@profile.save"
+      >
+        Sačuvaj
+      </button>
+    </div>
+  </form>
+</div>

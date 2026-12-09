@@ -4,8 +4,34 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
-import express from 'express';
+import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
+import express, { type Request, type Response } from 'express';
 import { join } from 'node:path';
+
+import {
+  type AppRequestContext,
+  type SessionUser,
+  type SupabaseConfig,
+  langPrefix,
+  safeRedirectPath,
+} from './app/core/supabase/request-context';
+
+// Local development reads .env.local; on Vercel the variables come from the project settings.
+try {
+  process.loadEnvFile('.env.local');
+} catch {
+  // no .env.local: use the real environment
+}
+
+const supabaseConfig: SupabaseConfig | null =
+  process.env['SUPABASE_URL'] && process.env['SUPABASE_PUBLISHABLE_KEY']
+    ? { url: process.env['SUPABASE_URL'], publishableKey: process.env['SUPABASE_PUBLISHABLE_KEY'] }
+    : null;
+if (!supabaseConfig) {
+  console.warn(
+    'SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY are not set: the app runs without a database.',
+  );
+}
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -13,16 +39,70 @@ const app = express();
 const angularApp = new AngularNodeAppEngine();
 
 /**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
+ * A Supabase client for one request: reads the auth cookies from the request and writes
+ * refreshed ones to the response. `jar` always holds the latest cookie values.
  */
+function supabaseFor(req: Request, res: Response, config: SupabaseConfig) {
+  const jar = new Map(
+    parseCookieHeader(req.headers.cookie ?? '')
+      .filter((c) => c.name.startsWith('sb-'))
+      .map((c) => [c.name, c.value ?? '']),
+  );
+  const supabase = createServerClient(config.url, config.publishableKey, {
+    cookies: {
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+      setAll: (cookies, headers) => {
+        for (const { name, value, options } of cookies) {
+          res.appendHeader('Set-Cookie', serializeCookieHeader(name, value, options));
+          if (value && options.maxAge !== 0) jar.set(name, value);
+          else jar.delete(name);
+        }
+        for (const [key, value] of Object.entries(headers ?? {})) res.setHeader(key, value);
+      },
+    },
+  });
+  return { supabase, jar };
+}
+
+/** Verifies the session from the auth cookie (refreshing it when needed). */
+async function resolveSession(req: Request, res: Response): Promise<AppRequestContext> {
+  const guest: AppRequestContext = { supabase: supabaseConfig, cookies: [], user: null };
+  if (!supabaseConfig || !req.headers.cookie?.includes('sb-')) return guest;
+
+  const { supabase, jar } = supabaseFor(req, res, supabaseConfig);
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = error ? null : data?.claims;
+  const user: SessionUser | null = claims?.sub
+    ? { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : null }
+    : null;
+  return {
+    supabase: supabaseConfig,
+    cookies: user ? [...jar].map(([name, value]) => ({ name, value })) : [],
+    user,
+  };
+}
+
+/**
+ * Email confirmation (PKCE): Supabase verifies the email address, then redirects here with
+ * `?code=`; the code is exchanged for a session (auth cookies) and the user continues to `next`.
+ */
+app.get('/auth/callback', async (req, res) => {
+  const next = safeRedirectPath(req.query['next'], '/');
+  const prefix = langPrefix(next);
+  const code = typeof req.query['code'] === 'string' ? req.query['code'] : null;
+
+  if (supabaseConfig && code) {
+    const { supabase } = supabaseFor(req, res, supabaseConfig);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      res.redirect(303, next);
+      return;
+    }
+  }
+  // The address is usually confirmed already (e.g. the link was opened in another browser),
+  // so the reader only needs to sign in.
+  res.redirect(303, `${prefix}/login?confirmed=${code ? 'other-browser' : 'failed'}`);
+});
 
 /**
  * Serve static files from /browser
@@ -36,13 +116,21 @@ app.use(
 );
 
 /**
- * Handle all other requests by rendering the Angular application.
+ * Render the Angular app. Pages depend on the signed-in user, so they are never cached.
  */
-app.use((req, res, next) => {
-  angularApp
-    .handle(req)
-    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
-    .catch(next);
+app.use(async (req, res, next) => {
+  try {
+    const context = await resolveSession(req, res);
+    const response = await angularApp.handle(req, context);
+    if (!response) {
+      next();
+      return;
+    }
+    res.setHeader('Cache-Control', 'private, no-store');
+    await writeResponseToNodeResponse(response, res);
+  } catch (error) {
+    next(error);
+  }
 });
 
 /**

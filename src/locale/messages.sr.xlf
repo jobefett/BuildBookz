@@ -2,18 +2,857 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="sr-Latn" datatype="plaintext" original="ng2.template">
     <body>
-      <trans-unit id="home.hero.title" datatype="html">
-        <source> Podeli svoje knjige. Pronađi svoje <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em class=&quot;text-accent-text not-italic&quot;&gt;"/>ljude.<x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/></source>
+      <trans-unit id="title.login" datatype="html">
+        <source>Prijava · BuildBookz</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/home/home.html</context>
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.register" datatype="html">
+        <source>Registracija · BuildBookz</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.welcome" datatype="html">
+        <source>Korisničko ime · BuildBookz</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.profile" datatype="html">
+        <source>Profil · BuildBookz</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.myProfile" datatype="html">
+        <source>Moj profil · BuildBookz</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.books" datatype="html">
+        <source>Knjige</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.people" datatype="html">
+        <source>Čitaoci</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.similar" datatype="html">
+        <source>Sličan ukus</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.friends" datatype="html">
+        <source>Prijatelji</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.library" datatype="html">
+        <source>Moja biblioteka</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">158,161</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.search" datatype="html">
+        <source>Pretraga</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">81,83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.notFound" datatype="html">
+        <source>Stranica nije pronađena · BuildBookz</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.sidebar" datatype="html">
+        <source>Glavni meni</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
           <context context-type="linenumber">7,9</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="home.hero.subtitle" datatype="html">
-        <source> Aplikacija je u izradi. Uskoro: tvoja polica, ocene i čitaoci sličnog ukusa. </source>
+      <trans-unit id="nav.main" datatype="html">
+        <source>Glavna navigacija</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">15,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="menu.lightTheme" datatype="html">
+        <source>Svetla tema</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">39,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="menu.darkTheme.short" datatype="html">
+        <source>Tamna tema</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">41,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="menu.account" datatype="html">
+        <source>Moj nalog</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">60,62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.signIn" datatype="html">
+        <source>Prijavi se →</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">70,74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="menu.open" datatype="html">
+        <source>Meni</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">93,94</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">105,106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="menu.darkTheme" datatype="html">
+        <source> Tamna tema </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">129,132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="menu.signOut" datatype="html">
+        <source> Odjavi se </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">146,148</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">167,169</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="menu.signIn" datatype="html">
+        <source>Prijavi se</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">149,152</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
+          <context context-type="linenumber">21,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.profile" datatype="html">
+        <source>Moj profil</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">156,157</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
+          <context context-type="linenumber">9,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.home" datatype="html">
+        <source>Početna</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.signedOut" datatype="html">
+        <source>Odjavljen si.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.username" datatype="html">
+        <source>3–30 znakova: mala slova, brojevi, tačka ili donja crta.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.email" datatype="html">
+        <source>Unesi ispravnu email adresu.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.password" datatype="html">
+        <source>Lozinka mora imati bar <x id="min" equiv-text="PASSWORD_MIN"/> znakova.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.required" datatype="html">
+        <source>Obavezno polje.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.max60" datatype="html">
+        <source>Najviše 60 znakova.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.max500" datatype="html">
+        <source>Najviše 500 znakova.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.checkEmail.title" datatype="html">
+        <source> Proveri email </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">6,8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.checkEmail.body" datatype="html">
+        <source> Poslali smo link za potvrdu na <x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b&gt;"/><x id="INTERPOLATION" equiv-text="{{ pendingEmail() }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/>. Klikni na link u poruci i nalog je spreman. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">9,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.checkEmail.hint" datatype="html">
+        <source> Ne vidiš poruku? Pogledaj i folder za neželjenu poštu. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">13,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.resent" datatype="html">
+        <source>Link je poslat ponovo</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">18,19</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">140,141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.resend" datatype="html">
+        <source>Pošalji link ponovo</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">20,22</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">142,143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.toLogin" datatype="html">
+        <source>Na prijavu</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">23,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.tabs" datatype="html">
+        <source>Prijava ili registracija</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">28,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.tab.login" datatype="html">
+        <source>Prijava</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">34,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.tab.register" datatype="html">
+        <source>Registracija</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">41,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.confirmed.otherBrowser" datatype="html">
+        <source> Email adresa je potvrđena. Prijavi se ovde. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">48,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.confirmed.failed" datatype="html">
+        <source> Link za potvrdu nije ispravan ili je istekao. Prijavi se ili zatraži novi link. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">53,56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.username" datatype="html">
+        <source>Korisničko ime</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">61,63</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">26,28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.username.placeholder" datatype="html">
+        <source>npr. boban</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">69,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.usernameTaken.field" datatype="html">
+        <source> Ovo korisničko ime je zauzeto. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">75,77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.username.hint" datatype="html">
+        <source>Vidi se na tvom javnom profilu.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">81,83</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">44,46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.email" datatype="html">
+        <source>Email</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">88,90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.email.placeholder" datatype="html">
+        <source>ime@primer.rs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">95,96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.password" datatype="html">
+        <source>Lozinka</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">105,107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.password.placeholder" datatype="html">
+        <source>najmanje 8 znakova</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">112,113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.credentials" datatype="html">
+        <source>Pogrešan email ili lozinka.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">126,128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.notConfirmed" datatype="html">
+        <source>Prvo potvrdi email adresu preko linka iz poruke.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">131,133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.weak" datatype="html">
+        <source>Lozinka je preslaba. Izaberi dužu ili manje očiglednu.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">148,149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.rateLimited" datatype="html">
+        <source>Previše pokušaja. Sačekaj malo pa probaj ponovo.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">153,155</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.usernameTaken" datatype="html">
+        <source>Ovo korisničko ime je zauzeto.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">158,160</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.unknown" datatype="html">
+        <source>Nešto nije u redu. Probaj ponovo za koji trenutak.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">163,165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.login.submit" datatype="html">
+        <source>Prijavi se</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">172,173</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.register.submit" datatype="html">
+        <source>Napravi nalog</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">174,176</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.guestNote" datatype="html">
+        <source>Bez naloga možeš sve da pregledaš.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">181,182</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.continueAsGuest" datatype="html">
+        <source>Nastavi kao gost</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">182,185</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.login.title" datatype="html">
+        <source>Dobro došao nazad</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.register.title" datatype="html">
+        <source>Napravi nalog</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.signedIn" datatype="html">
+        <source>Prijavljen si.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="welcome.title" datatype="html">
+        <source> Izaberi korisničko ime </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">19,21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="welcome.body" datatype="html">
+        <source> Po njemu te drugi čitaoci pronalaze, a čini i adresu tvog profila. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">22,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="welcome.usernameTaken" datatype="html">
+        <source> Ovo korisničko ime je zauzeto. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">38,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="welcome.error" datatype="html">
+        <source> Nešto nije u redu. Probaj ponovo za koji trenutak. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">50,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="welcome.submit" datatype="html">
+        <source> Sačuvaj </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">59,61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="welcome.saved" datatype="html">
+        <source>Korisničko ime je sačuvano.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.welcomeBack" datatype="html">
+        <source>Dobro došao nazad</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.html</context>
-          <context context-type="linenumber">10,13</context>
+          <context context-type="linenumber">7,8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.welcomeSub" datatype="html">
+        <source> Pronađi svoju sledeću knjigu<x id="LINE_BREAK" ctype="lb" equiv-text="&lt;br /&gt;"/>ili nekog ko je takođe voli. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/home/home.html</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.hero.title" datatype="html">
+        <source> Podeli svoje knjige.<x id="LINE_BREAK" ctype="lb" equiv-text="&lt;br /&gt;"/>Pronađi svoje<x id="LINE_BREAK" ctype="lb" equiv-text="&lt;br /&gt;"/><x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em
+          class=&quot;text-accent-text not-italic dark:text-accent&quot;
+          &gt;"/>ljude.<x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em
+        &gt;"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/home/home.html</context>
+          <context context-type="linenumber">33,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.hero.subtitle" datatype="html">
+        <source> Vodi svoju policu, ocenjuj knjige i pronađi čitaoce sličnog ukusa. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/home/home.html</context>
+          <context context-type="linenumber">40,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="home.hero.cta" datatype="html">
+        <source>Napravi nalog</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/home/home.html</context>
+          <context context-type="linenumber">43,46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.edit" datatype="html">
+        <source> Uredi profil </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">3,6</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">19,21</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">43,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dialog.close" datatype="html">
+        <source>Zatvori</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">11,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.photo.uploading" datatype="html">
+        <source>Čuvam sliku…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">22,24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.photo.change" datatype="html">
+        <source>Promeni sliku</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">24,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.photo.remove" datatype="html">
+        <source> Ukloni sliku </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">42,44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.field.name" datatype="html">
+        <source>Ime</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">50,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.field.city" datatype="html">
+        <source>Grad</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.field.bio" datatype="html">
+        <source>O meni</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">76,78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.error" datatype="html">
+        <source> Nešto nije u redu. Probaj ponovo za koji trenutak. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">92,94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.photo.error" datatype="html">
+        <source> Ovu sliku ne mogu da sačuvam. Izaberi JPG, PNG ili WebP sliku. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">97,100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.photo.tooLarge" datatype="html">
+        <source> Slika je veća od 10 MB. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">102,106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dialog.cancel" datatype="html">
+        <source>Otkaži</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">108,110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.save" datatype="html">
+        <source> Sačuvaj </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">115,117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.saved" datatype="html">
+        <source>Profil je sačuvan.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.mine.sub" datatype="html">
+        <source>Ko si i šta čitaš.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
+          <context context-type="linenumber">10,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.mine.guest" datatype="html">
+        <source> Ovde vidiš svoj profil kad se prijaviš. Kao gost i dalje možeš da pregledaš knjige i čitaoce. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
+          <context context-type="linenumber">13,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.notFound" datatype="html">
+        <source>Čitalac nije pronađen</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.backToPeople" datatype="html">
+        <source>Nazad na čitaoce</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">4,6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.count.owned" datatype="html">
+        <source><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;mr-1 text-base font-semibold text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ counts().owned }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b
+      &gt;"/>na polici</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">29,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.count.read" datatype="html">
+        <source><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;mr-1 text-base font-semibold text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ counts().read }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b
+      &gt;"/>pročitano</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">33,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.count.reviews" datatype="html">
+        <source><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;mr-1 text-base font-semibold text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ counts().reviews }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b
+      &gt;"/><x id="ICU" equiv-text="{counts().reviews, plural, one {recenzija} few {recenzije} other {recenzija}}" xid="5864832840294206903"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">37,41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="5864832840294206903" datatype="html">
+        <source>{VAR_PLURAL, plural, one {recenzija} few {recenzije} other {recenzija}}</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.tabs" datatype="html">
+        <source>Sadržaj profila</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">47,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.tab.books" datatype="html">
+        <source> Knjige (<x id="INTERPOLATION" equiv-text="{{ counts().books }}"/>) </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">57,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.tab.reviews" datatype="html">
+        <source> Recenzije (<x id="INTERPOLATION" equiv-text="{{ counts().reviews }}"/>) </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">68,70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.wants" datatype="html">
+        <source>želi</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">85,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.forTrade" datatype="html">
+        <source>za razmenu</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">89,91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.rating" datatype="html">
+        <source>Ocena</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">94,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.noBooks" datatype="html">
+        <source> Polica je još prazna. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">103,105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.noReviews" datatype="html">
+        <source>Još nema recenzija.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">135,140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="cover.label" datatype="html">
+        <source>Korica knjige <x id="title" equiv-text="this.book().title"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/book-cover.ts</context>
+          <context context-type="linenumber">130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="comingSoon.sub" datatype="html">
+        <source>Ova stranica stiže uskoro.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/coming-soon.ts</context>
+          <context context-type="linenumber">8,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="logo.label" datatype="html">
+        <source>BuildBookz, početna</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/logo.ts</context>
+          <context context-type="linenumber">13,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="notFound.title" datatype="html">
+        <source>Stranica nije pronađena</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/not-found.ts</context>
+          <context context-type="linenumber">9,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="notFound.home" datatype="html">
+        <source>Nazad na početnu</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/not-found.ts</context>
+          <context context-type="linenumber">11,14</context>
         </context-group>
       </trans-unit>
     </body>

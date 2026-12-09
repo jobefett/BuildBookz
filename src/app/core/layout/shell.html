@@ -1,0 +1,170 @@
+<div class="sheet">
+  <aside
+    id="sidebar"
+    class="side"
+    [class.open]="drawerOpen()"
+    i18n-aria-label="@@nav.sidebar"
+    aria-label="Glavni meni"
+  >
+    <bb-logo class="mx-7" />
+
+    <nav
+      #navEl
+      class="nav"
+      i18n-aria-label="@@nav.main"
+      aria-label="Glavna navigacija"
+      (mouseleave)="resetMarker()"
+    >
+      <span
+        class="marker"
+        aria-hidden="true"
+        [style.top.px]="markerTop() ?? 0"
+        [style.opacity]="markerTop() === null ? 0 : 1"
+      ></span>
+      @for (item of nav; track item.path) {
+        <a
+          [routerLink]="item.path"
+          [attr.aria-current]="activePath() === item.path ? 'page' : null"
+          (mouseenter)="moveMarker($event.target)"
+          (focus)="moveMarker($event.target)"
+          >{{ item.label }}</a
+        >
+      }
+    </nav>
+
+    <!-- narrow screens: the drawer also holds the settings of the top menu -->
+    <div class="drawer-settings">
+      <button type="button" class="bb-btn bb-btn-ghost bb-btn-sm" (click)="theme.toggle()">
+        @if (theme.theme() === 'dark') {
+          <ng-container i18n="@@menu.lightTheme">Svetla tema</ng-container>
+        } @else {
+          <ng-container i18n="@@menu.darkTheme.short">Tamna tema</ng-container>
+        }
+      </button>
+      <a
+        class="bb-btn bb-btn-ghost bb-btn-sm"
+        [href]="otherLang().href"
+        [attr.hreflang]="otherLang().code"
+        >{{ otherLang().label }}</a
+      >
+    </div>
+
+    @if (auth.signedIn()) {
+      <div class="me">
+        <button
+          type="button"
+          class="me-button"
+          [cdkMenuTriggerFor]="meMenu"
+          [cdkMenuPosition]="above"
+          i18n-aria-label="@@menu.account"
+          aria-label="Moj nalog"
+        >
+          @if (auth.profile(); as profile) {
+            <bb-avatar [person]="profile" [size]="32" />
+          }
+          <span class="flex-1 truncate">{{ firstName() }}</span>
+          <svg lucideChevronDown class="chev size-3.5 text-muted" aria-hidden="true"></svg>
+        </button>
+      </div>
+    } @else {
+      <a class="login-link" routerLink="/login" i18n="@@nav.signIn">Prijavi se →</a>
+    }
+  </aside>
+
+  <main class="main bb-paper">
+    <header class="top">
+      <bb-logo class="m-logo" />
+      <a
+        class="bb-icon-btn"
+        routerLink="/search"
+        i18n-aria-label="@@nav.search"
+        aria-label="Pretraga"
+      >
+        <svg lucideSearch class="size-[21px]" aria-hidden="true"></svg>
+      </a>
+      <!-- wide screens: settings menu; narrow screens: opens the drawer -->
+      <button
+        type="button"
+        class="bb-icon-btn desktop-only"
+        [cdkMenuTriggerFor]="topMenu"
+        [cdkMenuPosition]="belowEnd"
+        i18n-aria-label="@@menu.open"
+        aria-label="Meni"
+      >
+        <svg lucideMenu class="size-[21px]" aria-hidden="true"></svg>
+      </button>
+      <button
+        id="menu-button"
+        type="button"
+        class="bb-icon-btn mobile-only"
+        aria-controls="sidebar"
+        [attr.aria-expanded]="drawerOpen()"
+        (click)="openDrawer()"
+        i18n-aria-label="@@menu.open"
+        aria-label="Meni"
+      >
+        <svg lucideMenu class="size-[21px]" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <div class="page">
+      <router-outlet />
+    </div>
+  </main>
+</div>
+
+<div class="scrim" [class.open]="drawerOpen()" (click)="closeDrawer()" aria-hidden="true"></div>
+<bb-toasts />
+
+<ng-template #topMenu>
+  <div class="bb-menu" cdkMenu>
+    <button
+      type="button"
+      class="bb-menu-item"
+      cdkMenuItemCheckbox
+      [cdkMenuItemChecked]="theme.theme() === 'dark'"
+      (cdkMenuItemTriggered)="theme.toggle()"
+      i18n="@@menu.darkTheme"
+    >
+      Tamna tema
+    </button>
+    <a
+      class="bb-menu-item"
+      cdkMenuItem
+      [href]="otherLang().href"
+      [attr.hreflang]="otherLang().code"
+      >{{ otherLang().label }}</a
+    >
+    @if (auth.signedIn()) {
+      <button
+        type="button"
+        class="bb-menu-item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="signOut()"
+        i18n="@@menu.signOut"
+      >
+        Odjavi se
+      </button>
+    } @else {
+      <a class="bb-menu-item" cdkMenuItem routerLink="/login" i18n="@@menu.signIn">Prijavi se</a>
+    }
+  </div>
+</ng-template>
+
+<ng-template #meMenu>
+  <div class="bb-menu" cdkMenu>
+    <a class="bb-menu-item" cdkMenuItem routerLink="/profile" i18n="@@nav.profile">Moj profil</a>
+    <a class="bb-menu-item" cdkMenuItem routerLink="/library" i18n="@@nav.library"
+      >Moja biblioteka</a
+    >
+    <button
+      type="button"
+      class="bb-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="signOut()"
+      i18n="@@menu.signOut"
+    >
+      Odjavi se
+    </button>
+  </div>
+</ng-template>
