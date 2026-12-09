@@ -76,7 +76,9 @@ design/             HTML prototipovi iz faze 1 (nisu deo build-a)
 | E2E (Playwright, SSR build) | `npm run build` pa `npm run e2e` (server na :4000, `/sr/` i `/en/`) |
 | Build (sr + en) | `npm run build` → `dist/bookz/browser/{sr,en}` + `dist/bookz/server` |
 | i18n | `npm run extract-i18n` → `src/locale/messages.sr.xlf`; prevod ručno u `messages.en.xlf` |
-| Lokalni Supabase | `npx supabase start` / `npx supabase status` / `npx supabase db reset` / `npx supabase stop` (Studio: http://127.0.0.1:54323) |
+| Lokalni Supabase | `npx supabase start` / `npx supabase status` / `npx supabase db reset` (migracije + seed) / `npx supabase stop` (Studio: http://127.0.0.1:54323) |
+| Testovi baze (pgTAP) | `npx supabase test db` (fajlovi u `supabase/tests/`) · `npx supabase db lint` |
+| Lokalni nalozi iz seed-a | `<username bez tačke i _>@example.test` (npr. `boban@example.test`), lozinka je zapisana u `supabase/seed.sql`; samo lokalno |
 | Prototipovi dizajna | `npx http-server design -p 4310 -c-1` → http://localhost:4310 (ili konfiguracija `design` u `.claude/launch.json`) |
 
 ## Odluke
@@ -96,10 +98,15 @@ design/             HTML prototipovi iz faze 1 (nisu deo build-a)
 | 2026-12-08 | i18n: izvorni jezik `sr-Latn` (subPath `sr`), prevod `en`; build pravi obe verzije, SSR server ih služi na `/sr/` i `/en/`. Dev server radi jedan jezik (`start` / `start:en`). |
 | 2026-12-08 | Ikone: `@lucide/angular` (direktiva po ikoni, npr. `<svg lucideBookMarked>`). Markdown dokumenti nisu pod Prettier-om. |
 | 2026-12-08 | Vercel: bez framework preset-a (`vercel.json`); statika iz `dist/bookz/browser`, sve ostalo ide na `api/ssr.mjs` (Angular SSR Express handler, radi i preusmeravanje `/` → `/sr` ili `/en`). Preview linkovi su iza Vercel prijave. `main` deploy je production. |
+| 2026-12-09 | Šema (faza 3) prati PLAN.md, plus ono što izabrani dizajn F koristi: `profiles.city`, `books.slug` (URL ključ, npr. `/sr/books/dune`), `user_books.read` (tab „Pročitano“). `user_books` i `reviews` imaju složeni ključ `(user_id, book_id)`. `friendships` ostaje za fazu 10. |
+| 2026-12-09 | `profiles.username` je prazan dok ga korisnik ne izabere; trigger ga uzima iz sign-up metapodataka ako je ispravan i slobodan. Format: `^[a-z0-9._]{3,30}$`. |
+| 2026-12-09 | Pretraga: `search_vector` (naslov A, autori B, ISBN/izdavač C) bez kvačica (`immutable_unaccent`) + trigram indeksi za naslov i username. `book_stats` je običan pogled sa `security_invoker`. |
+| 2026-12-09 | Prava: pored RLS-a, klijentske uloge imaju samo potrebne GRANT-ove po kolonama (npr. ne mogu da menjaju `id`, `created_at`); `books` je za klijente samo za čitanje. |
 
 ## Status faza
 
 - [x] Faza 0 — CLAUDE.md (odobreno 2026-12-08)
 - [x] Faza 1 — Dizajn: izabran pravac **F** (`design/f-koncept/`), odobreno 2026-12-08; A–E ostaju u `design/` za poređenje
-- [x] Faza 2 — Setup (PR #1; CI zelen, Vercel preview radi na `/sr/` i `/en/`) — čeka merge
-- [ ] Faze 3–10 — vidi PLAN.md
+- [x] Faza 2 — Setup (PR #1, merge-ovan 2026-12-08; production: https://buildbookz.vercel.app)
+- [x] Faza 3 — Baza i bezbednost: migracije, RLS, seed, pgTAP testovi — čeka odobrenje
+- [ ] Faze 4–10 — vidi PLAN.md
