@@ -53,10 +53,9 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 
-# Secrets
-.env
-.env.local
-.env.*.local
+# Secrets: every .env file stays local; only the empty template is committed
+.env*
+!.env.example
 
 # Playwright
 /playwright-report/
