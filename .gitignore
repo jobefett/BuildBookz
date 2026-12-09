@@ -62,3 +62,7 @@ Thumbs.db
 /test-results/
 /blob-report/
 /playwright/.cache/
+
+# Serbian copies of CLAUDE.md and PLAN.md (frozen, local only)
+/CLAUDE.sr.md
+/PLAN.sr.md

@@ -1,166 +1,166 @@
-# Bookz — plan izrade sajta za kolekciju knjiga (Angular verzija)
+# Bookz — plan for building a book collection website (Angular version)
 
 ## Context
 
-Projekat `D:\Practice\Claude Code Projects\Bookz` je prazan (nema koda, nije git repozitorijum). Cilj: minimalistički, pedantno urađen javni sajt na kom korisnik vodi sopstvenu kolekciju knjiga, piše recenzije i ocene, pretražuje knjige i druge korisnike (da nađe ko poseduje neku knjigu ili ima sličan ukus). Neulogovani posetilac može da pregleda sajt, pretražuje, vidi statistiku i ocene, ali bez interakcije (dodavanje, ocenjivanje, slanje zahteva) dok se ne prijavi. Funkcionalnosti kao što su prijatelji i razmena dolaze kasnije, pa arhitektura mora da ih podnese od početka.
+The project `D:\Practice\Claude Code Projects\Bookz` is empty (no code, not a git repository). Goal: a minimalist, meticulously built public website where a user keeps their own book collection, writes reviews and ratings, and searches for books and other users (to find who owns a book or has similar taste). A visitor who is not signed in can browse the site, search, and see statistics and ratings, but cannot interact (add, rate, send requests) until they sign in. Features such as friends and trading come later, so the architecture must support them from the start.
 
-**Odluka:** frontend je **Angular** (umesto React/Next). Backend i baza ostaju **Supabase**.
+**Decision:** the frontend is **Angular** (instead of React/Next). The backend and database stay **Supabase**.
 
-## Potvrđeni zahtevi
-- **Jezik:** srpski i engleski, od početka (i18n).
-- **Ocene:** 1–5 zvezdica.
-- **Dostupnost:** javan sajt, registracija otvorena.
-- **Iskustvo:** iskusan developer, plan je sažet, bez objašnjavanja osnova.
+## Confirmed requirements
+- **Language:** Serbian and English, from the start (i18n).
+- **Ratings:** 1–5 stars.
+- **Availability:** public website, open registration.
+- **Experience:** experienced developer; the plan is concise, without explaining the basics.
 
-## Preporučeni stack
+## Recommended stack
 
-| Sloj | Izbor | Zašto |
+| Layer | Choice | Why |
 |---|---|---|
-| Framework | **Angular** (najnovija stabilna verzija, standalone komponente, signali, zoneless gde je podržano) + **Angular SSR** | Sve ugrađeno (router, forme, HTTP, i18n); SSR za SEO javnih stranica |
-| Jezik | **TypeScript strict** | Sigurnost tipova |
-| Stilovi | **Tailwind CSS v4** + sopstvene UI komponente | Minimalan, pedantan izgled bez tuđeg "Material" stila |
-| Pristupačnost (a11y) | **Angular CDK** (dialog, menu, overlay, focus trap) | Zvanični, besplatan, a11y primitivi; komponente gradimo nad njim |
-| Tipografija / ikone | Geist ili Inter; Lucide ikone (`lucide-angular`) | Čist, neutralan izgled |
-| Forme | **Reactive Forms** (typed) + **Zod** validacija | Ista šema na klijentu i serveru |
-| Stanje / podaci | Servisi + **signali**; keširanje u servisu | Bez dodatnih biblioteka; dovoljno za ovaj obim |
-| i18n | **`@angular/localize`** (zvanični), jezik u URL-u: `/sr/...`, `/en/...` | Svaki jezik ima svoj build; SSR i SEO rade za oba jezika |
-| Baza + auth + storage | **Supabase** (PostgreSQL, Auth, Storage, RLS) | Relaciona baza za "ko poseduje X" i "sličan ukus"; RLS pravila u bazi |
-| Server-side logika | **Supabase Edge Functions** (Deno) | Pozivi ka Google Books ključu i keširanje, bez izlaganja ključa u browseru |
-| Metapodaci o knjigama | **Open Library API** (primarno, bez ključa), **Google Books API** (fallback) | Naslov, autor, izdavač, godina, korice po ISBN-u |
-| Pretraga | PostgreSQL `tsvector` + `pg_trgm` | Dovoljno za ovaj obim, bez dodatnog servisa |
-| Testovi | **Vitest** (unit, ili default Angular test runner ako je Vitest ugrađen u tvoju verziju), **Playwright** (e2e) | Brzo i pouzdano |
-| Kvalitet koda | **angular-eslint**, Prettier, Husky + lint-staged, Commitlint (opciono) | Dosledan kod kroz Claude Code sesije |
-| Git / CI | GitHub + GitHub Actions (lint, typecheck, test, build, e2e) | Standard; PR-ovi dobijaju preview |
-| Hosting | **Vercel Hobby** (Angular preset, SSR, preview po PR-u) | Najmanje podešavanja; Hobby je nekomercijalan |
-| Greške / analitika | Sentry (free) + Vercel Analytics (free) | Greške bez dodatne infrastrukture |
+| Framework | **Angular** (latest stable version, standalone components, signals, zoneless where supported) + **Angular SSR** | Everything built in (router, forms, HTTP, i18n); SSR for SEO of public pages |
+| Language | **TypeScript strict** | Type safety |
+| Styles | **Tailwind CSS v4** + our own UI components | Minimal, meticulous look without someone else's "Material" style |
+| Accessibility (a11y) | **Angular CDK** (dialog, menu, overlay, focus trap) | Official, free a11y primitives; we build our components on top of them |
+| Typography / icons | Geist or Inter; Lucide icons (`lucide-angular`) | Clean, neutral look |
+| Forms | **Reactive Forms** (typed) + **Zod** validation | The same schema on the client and the server |
+| State / data | Services + **signals**; caching in the service | No extra libraries; enough for this scope |
+| i18n | **`@angular/localize`** (official), language in the URL: `/sr/...`, `/en/...` | Each language has its own build; SSR and SEO work for both languages |
+| Database + auth + storage | **Supabase** (PostgreSQL, Auth, Storage, RLS) | Relational database for "who owns X" and "similar taste"; RLS rules in the database |
+| Server-side logic | **Supabase Edge Functions** (Deno) | Calls with the Google Books key and caching, without exposing the key in the browser |
+| Book metadata | **Open Library API** (primary, no key), **Google Books API** (fallback) | Title, author, publisher, year, covers by ISBN |
+| Search | PostgreSQL `tsvector` + `pg_trgm` | Enough for this scope, no extra service |
+| Tests | **Vitest** (unit, or the default Angular test runner if Vitest is built into your version), **Playwright** (e2e) | Fast and reliable |
+| Code quality | **angular-eslint**, Prettier, Husky + lint-staged, Commitlint (optional) | Consistent code across Claude Code sessions |
+| Git / CI | GitHub + GitHub Actions (lint, typecheck, test, build, e2e) | Standard; PRs get a preview |
+| Hosting | **Vercel Hobby** (Angular preset, SSR, preview per PR) | Least configuration; Hobby is non-commercial |
+| Errors / analytics | Sentry (free) + Vercel Analytics (free) | Error tracking without extra infrastructure |
 
-**Alternative:** Cloudflare Pages (hosting, ima Angular SSR podršku); Neon umesto Supabase baze (ali tada auth i storage moraju drugde).
+**Alternatives:** Cloudflare Pages (hosting, has Angular SSR support); Neon instead of the Supabase database (but then auth and storage must live elsewhere).
 
-### Rizici Angular + Supabase kombinacije (rešavaju se u fazi 4 spike-om)
-- **Supabase auth na serveru (SSR):** nema zvaničnog `@supabase/ssr` helpera za Angular. Plan: koristiti `@supabase/ssr` (framework-agnostic `createServerClient` sa `getAll`/`setAll` kolačićima), a u Angular SSR server (Express) proslediti zahtev/odgovor kroz `REQUEST` i `RESPONSE_INIT` tokene. Ako spike ne uspe, fallback: auth samo na klijentu, a javne stranice renderovati bez korisničkih podataka.
-- **Angular SSR na Vercel-u:** proveriti da SSR radi u prvom deployu; fallback je Cloudflare Pages.
+### Risks of the Angular + Supabase combination (resolved with a spike in phase 4)
+- **Supabase auth on the server (SSR):** there is no official `@supabase/ssr` helper for Angular. Plan: use `@supabase/ssr` (framework-agnostic `createServerClient` with `getAll`/`setAll` cookies), and pass the request/response into the Angular SSR server (Express) through the `REQUEST` and `RESPONSE_INIT` tokens. If the spike fails, fallback: auth on the client only, and public pages are rendered without user data.
+- **Angular SSR on Vercel:** verify that SSR works on the first deploy; the fallback is Cloudflare Pages.
 
-### Free servisi (stanje po pretrazi, proveriti pre početka)
-- **Supabase Free:** 2 aktivna projekta, 0.5 GB baze, 1 GB storage, 5 GB egress, 50k MAU, bez kartice. Pauzira se posle 7 dana neaktivnosti. Nema PITR ni backup-a (ručni `pg_dump`).
-- **Vercel Hobby:** besplatno, nekomercijalno; stari nekorišćeni deploy-i se brišu pri >10 GB.
-- **Open Library / Google Books:** besplatni API-ji (Google traži ključ, ima dnevnu kvotu).
-- **GitHub Free**, **Figma Free** (dizajn), **Sentry Developer** (free plan).
-- **Domen:** ~10–15 €/god (jedini stvarni trošak, opciono).
-- **Neplanirano:** Render Free (zaspi, ephemeral disk) i Firebase (NoSQL nije pogodan za relacione upite).
+### Free services (as found by search, verify before starting)
+- **Supabase Free:** 2 active projects, 0.5 GB database, 1 GB storage, 5 GB egress, 50k MAU, no card. Paused after 7 days of inactivity. No PITR or backups (manual `pg_dump`).
+- **Vercel Hobby:** free, non-commercial; old unused deployments are deleted above 10 GB.
+- **Open Library / Google Books:** free APIs (Google requires a key and has a daily quota).
+- **GitHub Free**, **Figma Free** (design), **Sentry Developer** (free plan).
+- **Domain:** ~10–15 €/year (the only real cost, optional).
+- **Not planned:** Render Free (sleeps, ephemeral disk) and Firebase (NoSQL is not a good fit for relational queries).
 
-> Napomena: brojke su iz sekundarnih izvora. Pre početka proveriti supabase.com/pricing, vercel.com/docs/plans/hobby i angular.dev.
+> Note: the figures come from secondary sources. Before starting, check supabase.com/pricing, vercel.com/docs/plans/hobby and angular.dev.
 
-## Struktura projekta (Angular)
+## Project structure (Angular)
 
 ```
 bookz/
 ├─ src/
 │  ├─ app/
-│  │  ├─ core/            # auth servis, supabase klijent, guard-ovi, HTTP interceptor, globalni error handler
-│  │  ├─ shared/          # UI komponente (button, input, card, rating, dialog, toast), pipe-ovi, directive-i
+│  │  ├─ core/            # auth service, Supabase client, guards, HTTP interceptor, global error handler
+│  │  ├─ shared/          # UI components (button, input, card, rating, dialog, toast), pipes, directives
 │  │  ├─ features/
 │  │  │  ├─ home/
-│  │  │  ├─ auth/         # login, register, izbor username-a
-│  │  │  ├─ books/        # katalog, detalj knjige, pretraga knjiga
-│  │  │  ├─ library/      # dodavanje/uklanjanje, owned/wishlist
-│  │  │  ├─ reviews/      # recenzije i ocene
-│  │  │  ├─ profile/      # javni profil, uređivanje
-│  │  │  ├─ search/       # globalna pretraga (knjige + korisnici)
-│  │  │  └─ stats/        # javna statistika
+│  │  │  ├─ auth/         # login, register, choosing a username
+│  │  │  ├─ books/        # catalogue, book detail, book search
+│  │  │  ├─ library/      # adding/removing, owned/wishlist
+│  │  │  ├─ reviews/      # reviews and ratings
+│  │  │  ├─ profile/      # public profile, editing
+│  │  │  ├─ search/       # global search (books + users)
+│  │  │  └─ stats/        # public statistics
 │  │  ├─ app.routes.ts
 │  │  └─ app.config.ts
 │  ├─ locale/             # messages.sr.xlf, messages.en.xlf
-│  └─ styles.css          # Tailwind + design tokens (CSS varijable)
-├─ server.ts              # Angular SSR (Express) + Supabase server klijent
+│  └─ styles.css          # Tailwind + design tokens (CSS variables)
+├─ server.ts              # Angular SSR (Express) + Supabase server client
 ├─ supabase/
-│  ├─ migrations/         # SQL migracije, RLS politike
+│  ├─ migrations/         # SQL migrations, RLS policies
 │  ├─ functions/          # Edge Functions (lookup-book)
-│  └─ tests/              # SQL/RLS testovi
+│  └─ tests/              # SQL/RLS tests
 ├─ e2e/                   # Playwright
-├─ CLAUDE.md              # konvencije za Claude Code
+├─ CLAUDE.md              # conventions for Claude Code
 └─ .github/workflows/     # CI
 ```
 
-## Model podataka
+## Data model
 
 - `profiles` — id (= auth.users.id), username (unique, lowercase), display_name, bio, avatar_url, created_at
-- `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[], external_source, external_id, search_vector; **kanonski katalog**, deljen među korisnicima
-- `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (opciono), notes, available_for_trade (bool, za kasnije); unique(user_id, book_id)
+- `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[], external_source, external_id, search_vector; **canonical catalogue**, shared between users
+- `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (optional), notes, available_for_trade (bool, for later); unique(user_id, book_id)
 - `reviews` — user_id, book_id, rating (1–5, check constraint), body, created_at, updated_at; unique(user_id, book_id)
-- `friendships` (faza 10) — requester_id, addressee_id, status (`pending` | `accepted` | `blocked`)
-- `book_stats` (view ili materijalizovan pogled) — broj vlasnika, prosečna ocena, broj recenzija
+- `friendships` (phase 10) — requester_id, addressee_id, status (`pending` | `accepted` | `blocked`)
+- `book_stats` (view or materialized view) — number of owners, average rating, number of reviews
 
-**RLS pravila:** čitanje profila, kolekcija, recenzija i knjiga je javno (i za `anon`); pisanje samo kad je `auth.uid() = user_id`. Knjige može da dodaje/menja samo Edge Function (service role), korisnici samo povezuju knjige sa svojom kolekcijom.
+**RLS rules:** reading profiles, collections, reviews and books is public (also for `anon`); writing only when `auth.uid() = user_id`. Books can be added/changed only by an Edge Function (service role); users only link books to their own collection.
 
-**Indeksi:** GIN nad `search_vector` i trigram indeks nad `profiles.username` i `books.title`; unique indeksi navedeni gore.
+**Indexes:** GIN on `search_vector` and trigram indexes on `profiles.username` and `books.title`; the unique indexes listed above.
 
-## Ključni tokovi
+## Key flows
 
-1. **Registracija/prijava:** email + lozinka, opciono Google OAuth. Trigger kreira red u `profiles`; korisnik bira username.
-2. **Dodavanje knjige:** pretraga po naslovu/autoru ili unos ISBN-a → Edge Function `lookup-book` (proverava `books`, zatim Open Library, zatim Google Books, kešira rezultat) → veza u `user_books`. Ručni unos kao fallback.
-3. **Profilna stranica:** avatar, bio, tabovi "Poseduje" / "Želi", recenzije, najčešći žanrovi.
-4. **Recenzija:** 1–5 zvezdica + tekst, jedna po knjizi po korisniku.
-5. **Pretraga:** knjige (naslov, autor, ISBN), korisnici (username), "ko poseduje knjigu X".
-6. **Gost:** sve čitanje dostupno; akcije za pisanje (dodaj, oceni, recenziraj) vode na prijavu.
-7. **Statistika:** najčešće posedovane knjige, prosečne ocene, najpopularniji žanrovi (`/stats`).
+1. **Registration/sign-in:** email + password, optionally Google OAuth. A trigger creates a row in `profiles`; the user chooses a username.
+2. **Adding a book:** search by title/author or enter an ISBN → Edge Function `lookup-book` (checks `books`, then Open Library, then Google Books, caches the result) → link in `user_books`. Manual entry as a fallback.
+3. **Profile page:** avatar, bio, tabs "Owns" / "Wants", reviews, most common genres.
+4. **Review:** 1–5 stars + text, one per book per user.
+5. **Search:** books (title, author, ISBN), users (username), "who owns book X".
+6. **Guest:** all reading is available; write actions (add, rate, review) lead to sign-in.
+7. **Statistics:** most owned books, average ratings, most popular genres (`/stats`).
 
-## Faze izrade (redosled za Claude Code)
+## Build phases (order for Claude Code)
 
-**Faza 0 — Odluke i dokumentacija**
-- Potvrditi plan; napisati `CLAUDE.md` (stack, struktura, konvencije, komande za test/build/lint, pravila za i18n i RLS).
+**Phase 0 — Decisions and documentation**
+- Confirm the plan; write `CLAUDE.md` (stack, structure, conventions, test/build/lint commands, rules for i18n and RLS).
 
-**Faza 1 — Dizajn**
-- Figma (free): 5 ključnih ekrana (početna, pretraga, profil, detalj knjige, prijava) za desktop i mobilni.
-- Design tokens: 2 nivoa sive, jedna akcentna boja, razmaci na 4 px mreži, jedna tipografska skala. Dark mode kroz CSS varijable od početka.
+**Phase 1 — Design**
+- Figma (free): 5 key screens (home, search, profile, book detail, sign-in) for desktop and mobile.
+- Design tokens: 2 levels of grey, one accent colour, spacing on a 4 px grid, one type scale. Dark mode through CSS variables from the start.
 
-**Faza 2 — Setup**
-- `ng new bookz --ssr --style=css` (najnovija verzija); TypeScript strict.
-- Tailwind v4, Angular CDK, Lucide ikone.
-- angular-eslint, Prettier, Husky + lint-staged; Vitest i Playwright.
-- `@angular/localize` i `messages.sr.xlf` / `messages.en.xlf`; od ove faze svi stringovi idu kroz `i18n` atribut.
-- GitHub repo; GitHub Actions (lint, typecheck, unit, build, e2e); Vercel projekat povezan sa repom.
-- Supabase CLI: `supabase init`, lokalni stack (`supabase start`), `.env.local` (nikad u git).
+**Phase 2 — Setup**
+- `ng new bookz --ssr --style=css` (latest version); TypeScript strict.
+- Tailwind v4, Angular CDK, Lucide icons.
+- angular-eslint, Prettier, Husky + lint-staged; Vitest and Playwright.
+- `@angular/localize` and `messages.sr.xlf` / `messages.en.xlf`; from this phase on, all strings go through the `i18n` attribute.
+- GitHub repo; GitHub Actions (lint, typecheck, unit, build, e2e); Vercel project connected to the repo.
+- Supabase CLI: `supabase init`, local stack (`supabase start`), `.env.local` (never in git).
 
-**Faza 3 — Baza i bezbednost**
-- Migracije: tabele, indeksi, `tsvector`/`pg_trgm`, RLS politike, trigger za `profiles`.
-- SQL testovi RLS politika (npr. korisnik B ne može da menja kolekciju korisnika A).
+**Phase 3 — Database and security**
+- Migrations: tables, indexes, `tsvector`/`pg_trgm`, RLS policies, trigger for `profiles`.
+- SQL tests for the RLS policies (e.g. user B cannot change user A's collection).
 
-**Faza 4 — Auth, SSR spike i profil**
-- **Spike (prvo):** dokazati da SSR može da pročita sesiju iz kolačića (`@supabase/ssr` + `REQUEST`/`RESPONSE_INIT`) i da javna stranica renderuje gost ili prijavljen prikaz. Ako ne uspe, primeniti fallback iz rizika.
-- Stranice: prijava, registracija, izbor username-a, uređivanje profila, upload avatara (Supabase Storage).
-- Guard-ovi (`CanActivateFn`) za zaštićene rute; gost režim za javne.
+**Phase 4 — Auth, SSR spike and profile**
+- **Spike (first):** prove that SSR can read the session from cookies (`@supabase/ssr` + `REQUEST`/`RESPONSE_INIT`) and that a public page renders the guest or the signed-in view. If it fails, apply the fallback from the risks section.
+- Pages: sign-in, registration, choosing a username, editing the profile, avatar upload (Supabase Storage).
+- Guards (`CanActivateFn`) for protected routes; guest mode for public ones.
 
-**Faza 5 — Katalog i kolekcija**
-- Edge Function `lookup-book` (Open Library → Google Books fallback, keširanje u `books`, zaštita ključa).
-- Detalj knjige, dodavanje/uklanjanje iz kolekcije, status owned/wishlist.
+**Phase 5 — Catalogue and collection**
+- Edge Function `lookup-book` (Open Library → Google Books fallback, caching in `books`, protecting the key).
+- Book detail, adding/removing from the collection, owned/wishlist status.
 
-**Faza 6 — Recenzije i ocene**
-- CRUD recenzija; komponenta za ocenu (pristupačna, tastatura); prosečna ocena na knjizi.
+**Phase 6 — Reviews and ratings**
+- Review CRUD; rating component (accessible, keyboard); average rating on the book.
 
-**Faza 7 — Pretraga i otkrivanje**
-- Globalna pretraga (knjige, korisnici), stranica "ko poseduje X", paginacija.
-- Javna statistika `/stats` sa `book_stats` pogledom.
+**Phase 7 — Search and discovery**
+- Global search (books, users), "who owns X" page, pagination.
+- Public statistics `/stats` with the `book_stats` view.
 
-**Faza 8 — UI polish, i18n i pristupačnost**
-- Prevodi sr/en (`ng extract-i18n`, popuna `.xlf`), jezik u URL-u sa prebacivanjem.
-- Empty state, skeleton loading, responzivnost (mobile first), fokus stanja, kontrast (WCAG AA), SEO meta i Open Graph po stranici.
+**Phase 8 — UI polish, i18n and accessibility**
+- sr/en translations (`ng extract-i18n`, filling in the `.xlf` files), language in the URL with a switcher.
+- Empty states, skeleton loading, responsiveness (mobile first), focus states, contrast (WCAG AA), SEO meta and Open Graph per page.
 
-**Faza 9 — Testiranje, bezbednost, deploy**
-- Playwright e2e: registracija → dodaj knjigu → oceni → pretraži kao gost.
-- Bezbednosni pregled (`/security-review`), `/code-review` pre merge-a.
-- Production deploy na Vercel; Sentry; ručni backup baze (`pg_dump` skripta).
+**Phase 9 — Testing, security, deploy**
+- Playwright e2e: register → add a book → rate it → search as a guest.
+- Security review (`/security-review`), `/code-review` before merging.
+- Production deploy on Vercel; Sentry; manual database backup (`pg_dump` script).
 
-**Faza 10 — Kasnije (van MVP-a)**
-- Prijatelji (`friendships`), zahtevi za razmenu, poruke (Supabase Realtime), preporuke po sličnom ukusu (sličnost žanrova i ocena), eventualno mobilna aplikacija.
+**Phase 10 — Later (outside the MVP)**
+- Friends (`friendships`), trade requests, messages (Supabase Realtime), recommendations by similar taste (similarity of genres and ratings), possibly a mobile app.
 
-### Kako raditi sa Claude Code
-- Jedna faza = jedan ili više zadataka; za svaku fazu prvo plan mode, pa implementacija.
-- Jedna grana po fazi, PR ka `main`, preview na Vercel-u pre merge-a.
-- Posle svake faze: testovi + `/code-review`; commit poruke dosledno.
-- `CLAUDE.md` se ažurira kad se donese odluka.
+### How to work with Claude Code
+- One phase = one or more tasks; for each phase first plan mode, then implementation.
+- One branch per phase, PR to `main`, Vercel preview before merging.
+- After each phase: tests + `/code-review`; consistent commit messages.
+- `CLAUDE.md` is updated whenever a decision is made.
 
-## Verifikacija plana
-- Svaka faza ima proverljiv rezultat: `supabase db reset` prolazi, `ng test` i `ng e2e` su zeleni, `ng build` prolazi za oba jezika, Vercel preview radi.
-- Posle faze 4: SSR spike dokazan (gost vidi javni prikaz, prijavljen vidi svoj).
-- Posle faze 9: ručni test kao gost, kao korisnik A i korisnik B (B ne sme da menja A-ovu kolekciju; gost ne sme da ocenjuje).
-- Lighthouse na javnoj stranici (SEO, a11y ≥ 90).
+## Plan verification
+- Every phase has a verifiable result: `supabase db reset` passes, `ng test` and `ng e2e` are green, `ng build` passes for both languages, the Vercel preview works.
+- After phase 4: SSR spike proven (a guest sees the public view, a signed-in user sees their own).
+- After phase 9: manual test as a guest, as user A and as user B (B must not be able to change A's collection; a guest must not be able to rate).
+- Lighthouse on a public page (SEO, a11y ≥ 90).
