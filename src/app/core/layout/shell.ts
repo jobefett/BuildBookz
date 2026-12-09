@@ -123,9 +123,14 @@ export class Shell {
     };
   });
 
+  /** The name on the account button; never empty, so the button is always visible. */
   protected readonly firstName = computed(() => {
     const profile = this.auth.profile();
-    return profile?.display_name.split(' ')[0] || profile?.username || '';
+    return (
+      profile?.display_name.split(' ')[0] ||
+      profile?.username ||
+      $localize`:@@menu.account:Moj nalog`
+    );
   });
 
   constructor() {
