@@ -7,8 +7,10 @@
 :root {
   --bb-bg: #dddcda;
   --bb-paper: #f0eeec;
-  /* multiplied with img/bck.jpg; white = the photo as it is */
+  /* multiplied with img/bck.webp; white = the photo as it is */
   --bb-paper-tint: #ffffff;
+  /* the flat paper tone at the photo's edges; fills the surface the photo does not cover */
+  --bb-paper-fill: #f5f3f0;
   --bb-side: #f7f6f5;
   --bb-surface: #fbfbfa;
   --bb-surface-2: #ebeae8;
@@ -143,10 +145,19 @@
  * these classes hold what utilities cannot express well (paper images, pseudo-elements).
  */
 @layer components {
-  /* the folded-paper photo, multiplied with the tint so dark mode keeps the folds */
+  /*
+   * The folded-paper photo at its natural size (1200 × 675), pinned to the top right corner:
+   * it never stretches or scales with the viewport. Where it does not reach (left of it on
+   * wide surfaces, below it on long pages) two flat layers in the photo's edge tone take over.
+   * Everything is multiplied with the tint, so dark mode keeps the folds.
+   */
   .bb-paper {
     background:
-      url('./assets/img/bck.jpg') 0 0 / 100% 100% no-repeat,
+      url('./assets/img/bck.webp') top right / 1200px 675px no-repeat,
+      linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)) left top /
+        max(0px, calc(100% - 1200px)) 100% no-repeat,
+      linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)) left 0 top 675px / 100% 100%
+        no-repeat,
       var(--bb-paper-tint);
     background-blend-mode: multiply;
   }
