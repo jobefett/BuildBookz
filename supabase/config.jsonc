@@ -465,6 +465,14 @@
     // },
   },
 
+  // lookup-book checks the reader's token itself (getClaims), so the gateway check is off:
+  // it does not understand the new publishable/secret API keys.
+  "functions": {
+    "lookup-book": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

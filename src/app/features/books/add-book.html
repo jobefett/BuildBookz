@@ -1,0 +1,86 @@
+<h1 class="bb-title" i18n="@@addBook.title">Dodaj knjigu</h1>
+<p class="bb-sub" i18n="@@addBook.sub">Potraži je po naslovu, autoru ili ISBN-u.</p>
+
+<form class="mt-8.5" role="search" (submit)="$event.preventDefault(); commit()">
+  <label class="bb-search">
+    <svg lucideSearch aria-hidden="true"></svg>
+    <span class="sr-only" i18n="@@addBook.label">Naslov, autor ili ISBN</span>
+    <input
+      type="search"
+      name="q"
+      autocomplete="off"
+      enterkeyhint="search"
+      i18n-placeholder="@@addBook.placeholder"
+      placeholder="Na primer: Na Drini ćuprija, Le Guin, 9780441172719"
+      [value]="text()"
+      (input)="onInput($any($event.target).value)"
+    />
+  </label>
+</form>
+
+<div aria-live="polite" [attr.aria-busy]="searching()">
+  @if (!searchable()) {
+    <p class="mt-10 max-w-[460px] text-muted" i18n="@@addBook.hint">
+      Prvo tražimo u našem katalogu, a zatim u Open Library. Knjigu koju izabereš dodajemo u
+      katalog, pa je možeš staviti na policu.
+    </p>
+  } @else {
+    @if (catalogue.value()?.length) {
+      <h2 class="bb-group-label" i18n="@@addBook.inCatalogue">U katalogu</h2>
+      <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
+        @for (book of catalogue.value(); track book.id; let i = $index) {
+          <bb-book-row [book]="book" [index]="i" />
+        }
+      </div>
+    }
+
+    @if (hits().length) {
+      <h2 class="bb-group-label" i18n="@@addBook.outside">Iz Open Library i Google Books</h2>
+      <ul class="mt-4 max-w-[640px]">
+        @for (hit of hits(); track hit.source + hit.id; let i = $index) {
+          <li>
+            <button
+              type="button"
+              class="flex w-full animate-up items-center gap-4 border-b border-line py-3.5 text-left transition-[padding] hover:pl-3 focus-visible:pl-3 disabled:opacity-60"
+              [style.animation-delay.ms]="i * 30"
+              [disabled]="importing() !== null"
+              (click)="choose(hit)"
+            >
+              <bb-book-cover class="w-10 shadow-cover" [book]="coverOf(hit)" decorative />
+              <span class="min-w-0 flex-1">
+                <b class="block truncate font-semibold">{{ hit.title }}</b>
+                <small class="block truncate text-[13px] text-muted">{{ details(hit) }}</small>
+              </span>
+              <span class="shrink-0 text-[13px] whitespace-nowrap text-accent-text">
+                @if (importing() === hit.id) {
+                  <ng-container i18n="@@addBook.adding">Dodajem…</ng-container>
+                } @else if (hit.slug) {
+                  <ng-container i18n="@@addBook.open">Otvori →</ng-container>
+                } @else {
+                  <ng-container i18n="@@addBook.choose">Izaberi →</ng-container>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (searching()) {
+      <p class="mt-8 text-sm text-muted" i18n="@@addBook.searching">Tražim…</p>
+    } @else if (outsideFailed()) {
+      <p class="bb-notice max-w-[580px]" data-tone="error" i18n="@@addBook.error.search">
+        Open Library trenutno ne odgovara. Pokušaj ponovo za koji trenutak.
+      </p>
+    } @else if (nothingFound()) {
+      <p class="mt-10 max-w-[460px] text-muted" i18n="@@addBook.nothing">
+        Nismo našli ništa za „{{ term() }}“. Probaj drugačiji naslov, samo prezime autora ili ISBN
+        sa poleđine knjige.
+      </p>
+    }
+  }
+</div>
+
+<p class="mt-14 text-sm text-muted">
+  <a class="bb-link" routerLink="/library" i18n="@@addBook.toLibrary">← Moja biblioteka</a>
+</p>

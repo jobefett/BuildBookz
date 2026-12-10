@@ -42,20 +42,28 @@
           <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="nav.books" datatype="html">
-        <source>Knjige</source>
-        <target state="translated">Books</target>
+      <trans-unit id="title.books" datatype="html">
+        <source>Knjige · BuildBookz</source>
+        <target state="translated">Books · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">63</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="title.addBook" datatype="html">
+        <source>Dodaj knjigu · BuildBookz</source>
+        <target state="translated">Add a book · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">69</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="title.book" datatype="html">
+        <source>Knjiga · BuildBookz</source>
+        <target state="translated">Book · BuildBookz</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">81</context>
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.people" datatype="html">
@@ -63,7 +71,7 @@
         <target state="translated">Readers</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">76</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
@@ -75,7 +83,7 @@
         <target state="translated">Similar taste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">77</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
@@ -87,27 +95,19 @@
         <target state="translated">Friends</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">81</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
           <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="nav.library" datatype="html">
-        <source>Moja biblioteka</source>
-        <target state="translated">My library</target>
+      <trans-unit id="title.library" datatype="html">
+        <source>Moja biblioteka · BuildBookz</source>
+        <target state="translated">My library · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">158,161</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.search" datatype="html">
@@ -115,7 +115,7 @@
         <target state="translated">Search</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">89</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
@@ -127,7 +127,175 @@
         <target state="translated">Page not found · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.fiction" datatype="html">
+        <source>Roman</source>
+        <target state="translated">Fiction</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.classics" datatype="html">
+        <source>Klasici</source>
+        <target state="translated">Classics</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.scienceFiction" datatype="html">
+        <source>Naučna fantastika</source>
+        <target state="translated">Science fiction</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.fantasy" datatype="html">
+        <source>Fantastika</source>
+        <target state="translated">Fantasy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.crime" datatype="html">
+        <source>Krimi i triler</source>
+        <target state="translated">Crime & thriller</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.horror" datatype="html">
+        <source>Horor</source>
+        <target state="translated">Horror</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.romance" datatype="html">
+        <source>Ljubavni</source>
+        <target state="translated">Romance</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.adventure" datatype="html">
+        <source>Avantura</source>
+        <target state="translated">Adventure</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.historicalFiction" datatype="html">
+        <source>Istorijski roman</source>
+        <target state="translated">Historical fiction</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.drama" datatype="html">
+        <source>Drama</source>
+        <target state="translated">Drama</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.poetry" datatype="html">
+        <source>Poezija</source>
+        <target state="translated">Poetry</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.humor" datatype="html">
+        <source>Humor</source>
+        <target state="translated">Humor</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.children" datatype="html">
+        <source>Za decu</source>
+        <target state="translated">Children</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.youngAdult" datatype="html">
+        <source>Za mlade</source>
+        <target state="translated">Young adult</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.nonFiction" datatype="html">
+        <source>Publicistika</source>
+        <target state="translated">Non-fiction</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.history" datatype="html">
+        <source>Istorija</source>
+        <target state="translated">History</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.biography" datatype="html">
+        <source>Biografije</source>
+        <target state="translated">Biography</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.philosophy" datatype="html">
+        <source>Filozofija</source>
+        <target state="translated">Philosophy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.science" datatype="html">
+        <source>Nauka</source>
+        <target state="translated">Science</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.psychology" datatype="html">
+        <source>Psihologija</source>
+        <target state="translated">Psychology</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="genre.selfHelp" datatype="html">
+        <source>Samopomoć</source>
+        <target state="translated">Self-help</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/genres.ts</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.sidebar" datatype="html">
@@ -168,6 +336,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
           <context context-type="linenumber">60,62</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.signIn" datatype="html">
@@ -238,6 +410,18 @@
           <context context-type="linenumber">9,10</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.library" datatype="html">
+        <source>Moja biblioteka</source>
+        <target state="translated">My library</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">158,161</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="nav.home" datatype="html">
         <source>Početna</source>
         <target state="translated">Home</target>
@@ -246,12 +430,20 @@
           <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.books" datatype="html">
+        <source>Knjige</source>
+        <target state="translated">Books</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="auth.signedOut" datatype="html">
         <source>Odjavljen si.</source>
         <target state="translated">You are signed out.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">167</context>
+          <context context-type="linenumber">172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.username" datatype="html">
@@ -630,6 +822,506 @@
           <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="addBook.title" datatype="html">
+        <source>Dodaj knjigu</source>
+        <target state="translated">Add a book</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">1,2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.sub" datatype="html">
+        <source>Potraži je po naslovu, autoru ili ISBN-u.</source>
+        <target state="translated">Search by title, author or ISBN.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.label" datatype="html">
+        <source>Naslov, autor ili ISBN</source>
+        <target state="translated">Title, author or ISBN</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">7,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.placeholder" datatype="html">
+        <source>Na primer: Na Drini ćuprija, Le Guin, 9780441172719</source>
+        <target state="translated">For example: The Bridge on the Drina, Le Guin, 9780441172719</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.hint" datatype="html">
+        <source> Prvo tražimo u našem katalogu, a zatim u Open Library. Knjigu koju izabereš dodajemo u katalog, pa je možeš staviti na policu. </source>
+        <target state="translated"> We search our catalogue first, then Open Library. The book you choose is added to the catalogue, so you can put it on your shelf. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">24,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.inCatalogue" datatype="html">
+        <source>U katalogu</source>
+        <target state="translated">In the catalogue</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">29,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.outside" datatype="html">
+        <source>Iz Open Library i Google Books</source>
+        <target state="translated">From Open Library and Google Books</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">38,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.adding" datatype="html">
+        <source>Dodajem…</source>
+        <target state="translated">Adding…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">56,57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.open" datatype="html">
+        <source>Otvori →</source>
+        <target state="translated">Open →</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">58,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.choose" datatype="html">
+        <source>Izaberi →</source>
+        <target state="translated">Choose →</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">60,61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.searching" datatype="html">
+        <source>Tražim…</source>
+        <target state="translated">Searching…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">70,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.error.search" datatype="html">
+        <source> Open Library trenutno ne odgovara. Pokušaj ponovo za koji trenutak. </source>
+        <target state="translated"> Open Library is not answering right now. Try again in a moment. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">73,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.nothing" datatype="html">
+        <source> Nismo našli ništa za „<x id="INTERPOLATION" equiv-text="{{ term() }}"/>“. Probaj drugačiji naslov, samo prezime autora ili ISBN sa poleđine knjige. </source>
+        <target state="translated"> Nothing found for “<x id="INTERPOLATION" equiv-text="{{ term() }}"/>”. Try a different title, just the author’s surname, or the ISBN from the back of the book. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">77,79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.toLibrary" datatype="html">
+        <source>← Moja biblioteka</source>
+        <target state="translated">← My library</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">85,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.error.unavailable" datatype="html">
+        <source>Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.</source>
+        <target state="translated">The book source is not answering right now. Try again later.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.error.failed" datatype="html">
+        <source>Knjigu nije moguće dodati. Pokušaj ponovo.</source>
+        <target state="translated">The book could not be added. Try again.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.back" datatype="html">
+        <source>Sve knjige</source>
+        <target state="translated">All books</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">4,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.notFound" datatype="html">
+        <source>Knjiga nije pronađena</source>
+        <target state="translated">Book not found</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">8,9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.notFound.sub" datatype="html">
+        <source>Možda je adresa pogrešna. Probaj da je dodaš.</source>
+        <target state="translated">The address may be wrong. Try adding the book.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">9,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.addNew" datatype="html">
+        <source> + Dodaj knjigu </source>
+        <target state="translated"> + Add a book </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">12,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.ratingCount" datatype="html">
+        <source>· <x id="INTERPOLATION" equiv-text="{{ page.stats.review_count }}"/> <x id="ICU" equiv-text="{page.stats.review_count, plural, one {ocena} few {ocene} other {ocena}}" xid="1325372045840173934"/></source>
+        <target state="translated">· <x id="INTERPOLATION" equiv-text="{{ page.stats.review_count }}"/> <x id="ICU" equiv-text="{page.stats.review_count, plural, one {ocena} few {ocene} other {ocena}}" xid="1325372045840173934"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">40,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="1325372045840173934" datatype="html">
+        <source>{VAR_PLURAL, plural, one {ocena} few {ocene} other {ocena}}</source>
+        <target state="translated">{VAR_PLURAL, plural, one {rating} other {ratings}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.noRatings" datatype="html">
+        <source>Još nema ocena.</source>
+        <target state="translated">No ratings yet.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">44,47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.onShelf" datatype="html">
+        <source>Na tvojoj polici ✓</source>
+        <target state="translated">On your shelf ✓</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">72,73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.onWishlist" datatype="html">
+        <source>Na listi želja ✓</source>
+        <target state="translated">On your wishlist ✓</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">74,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.haveIt" datatype="html">
+        <source> Imam je </source>
+        <target state="translated"> I have it </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">85,86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.read" datatype="html">
+        <source>Pročitana ✓</source>
+        <target state="translated">Read ✓</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">96,97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.markRead" datatype="html">
+        <source>Označi kao pročitanu</source>
+        <target state="translated">Mark as read</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">98,99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.tradeOff" datatype="html">
+        <source>Skloni iz razmene</source>
+        <target state="translated">Withdraw from trade</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">110,111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.tradeOn" datatype="html">
+        <source>Ponudi za razmenu</source>
+        <target state="translated">Offer for trade</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">112,113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.remove" datatype="html">
+        <source> Ukloni </source>
+        <target state="translated"> Remove </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">123,124</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.tabs" datatype="html">
+        <source>O knjizi</source>
+        <target state="translated">About the book</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">147,149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.tab.reviews" datatype="html">
+        <source> Recenzije (<x id="INTERPOLATION" equiv-text="{{ page.reviews.length }}"/>) </source>
+        <target state="translated"> Reviews (<x id="INTERPOLATION" equiv-text="{{ page.reviews.length }}"/>) </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">157,159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.tab.owners" datatype="html">
+        <source> Ko je ima (<x id="INTERPOLATION" equiv-text="{{ page.owners.length }}"/>) </source>
+        <target state="translated"> Who has it (<x id="INTERPOLATION" equiv-text="{{ page.owners.length }}"/>) </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">168,170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.noReviews" datatype="html">
+        <source>Još nema recenzija.</source>
+        <target state="translated">No reviews yet.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">203,206</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.offersTrade" datatype="html">
+        <source>nudi za razmenu</source>
+        <target state="translated">offers for trade</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">228,230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.noOwners" datatype="html">
+        <source> Još niko nema ovu knjigu. </source>
+        <target state="translated"> Nobody has this book yet. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">239,241</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.addOwned" datatype="html">
+        <source>+ Dodaj na policu</source>
+        <target state="translated">+ Add to shelf</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.addWish" datatype="html">
+        <source>Želim je</source>
+        <target state="translated">I want it</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.pages" datatype="html">
+        <source><x id="count" equiv-text="book.pages"/> str.</source>
+        <target state="translated"><x id="count" equiv-text="book.pages"/> pp.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.owned" datatype="html">
+        <source>„<x id="title" equiv-text="book.title"/>“ je na tvojoj polici</source>
+        <target state="translated">“<x id="title" equiv-text="book.title"/>” is on your shelf</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">110</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.wished" datatype="html">
+        <source>Dodato na listu želja</source>
+        <target state="translated">Added to your wishlist</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.unread" datatype="html">
+        <source>Označeno kao nepročitano</source>
+        <target state="translated">Marked as unread</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.read" datatype="html">
+        <source>Označeno kao pročitano</source>
+        <target state="translated">Marked as read</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.tradeOff" datatype="html">
+        <source>Sklonjeno iz razmene</source>
+        <target state="translated">Withdrawn from trade</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.tradeOn" datatype="html">
+        <source>Ponuđeno za razmenu</source>
+        <target state="translated">Offered for trade</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.remove.title" datatype="html">
+        <source>Ukloniti knjigu sa police?</source>
+        <target state="translated">Remove the book from your shelf?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">157</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.remove.message" datatype="html">
+        <source>„<x id="title" equiv-text="book.title"/>“ više neće biti u tvojoj biblioteci. Tvoja recenzija ostaje.</source>
+        <target state="translated">“<x id="title" equiv-text="book.title"/>” will no longer be in your library. Your review stays.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.remove.confirm" datatype="html">
+        <source>Ukloni</source>
+        <target state="translated">Remove</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.removed" datatype="html">
+        <source>Uklonjeno sa police</source>
+        <target state="translated">Removed from your shelf</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="book.toast.failed" datatype="html">
+        <source>Nije uspelo. Pokušaj ponovo.</source>
+        <target state="translated">That did not work. Try again.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
+          <context context-type="linenumber">189</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.title" datatype="html">
+        <source>Knjige</source>
+        <target state="translated">Books</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">3,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.sub" datatype="html">
+        <source>Sve što čitaoci drže na policama.</source>
+        <target state="translated">Everything readers keep on their shelves.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">4,6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.add" datatype="html">
+        <source>+ Dodaj knjigu</source>
+        <target state="translated">+ Add a book</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">7,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.genres" datatype="html">
+        <source>Žanrovi</source>
+        <target state="translated">Genres</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">11,13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.all" datatype="html">
+        <source>Sve</source>
+        <target state="translated">All</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">18,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.avg" datatype="html">
+        <source>Prosečna ocena</source>
+        <target state="translated">Average rating</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">42,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.owners" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ book.owner_count }}"/> <x id="ICU" equiv-text="{book.owner_count, plural,
+                  one {vlasnik}
+                  few {vlasnika}
+                  other {vlasnika}
+                }" xid="8254161504712130578"/></source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ book.owner_count }}"/> <x id="ICU" equiv-text="{book.owner_count, plural,
+                  one {vlasnik}
+                  few {vlasnika}
+                  other {vlasnika}
+                }" xid="8254161504712130578"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">46,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="8254161504712130578" datatype="html">
+        <source>{VAR_PLURAL, plural, one {vlasnik} few {vlasnika} other {vlasnika}}</source>
+        <target state="translated">{VAR_PLURAL, plural, one {owner} other {owners}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">47,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.more" datatype="html">
+        <source> Prikaži još </source>
+        <target state="translated"> Show more </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">66,68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalogue.empty" datatype="html">
+        <source>Ovde još nema knjiga.</source>
+        <target state="translated">No books here yet.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
+          <context context-type="linenumber">70,73</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="home.welcomeBack" datatype="html">
         <source>Dobro došao nazad</source>
         <target state="translated">Welcome back</target>
@@ -671,6 +1363,166 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/home.html</context>
           <context context-type="linenumber">43,46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.title" datatype="html">
+        <source>Moja biblioteka</source>
+        <target state="translated">My library</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">1,2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.sub" datatype="html">
+        <source>Tvoje knjige, tvoje priče.</source>
+        <target state="translated">Your books, your stories.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">2,5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.tabs" datatype="html">
+        <source>Grupe knjiga</source>
+        <target state="translated">Book groups</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">11,13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.add" datatype="html">
+        <source>+ Dodaj knjigu</source>
+        <target state="translated">+ Add a book</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">26,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.filter" datatype="html">
+        <source>Filtriraj biblioteku</source>
+        <target state="translated">Filter the library</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">32,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.filter.placeholder" datatype="html">
+        <source>Filtriraj po naslovu ili autoru…</source>
+        <target state="translated">Filter by title or author…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">37,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.sort" datatype="html">
+        <source>Sortiraj</source>
+        <target state="translated">Sort</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">48,50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.wants" datatype="html">
+        <source>želim</source>
+        <target state="translated">want</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">61,63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.myRating" datatype="html">
+        <source>Moja ocena</source>
+        <target state="translated">My rating</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">66,67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.unrated" datatype="html">
+        <source>neocenjeno</source>
+        <target state="translated">unrated</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">71,73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.noMatch" datatype="html">
+        <source> Ništa ne odgovara filteru. </source>
+        <target state="translated"> Nothing matches the filter. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">79,81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.empty" datatype="html">
+        <source> Polica je još prazna. Dodaj knjige koje imaš ili one koje želiš da pročitaš. </source>
+        <target state="translated"> Your shelf is still empty. Add the books you have or the ones you want to read. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">86,88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.addFirst" datatype="html">
+        <source>+ Dodaj prvu knjigu</source>
+        <target state="translated">+ Add your first book</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.html</context>
+          <context context-type="linenumber">89,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.tab.all" datatype="html">
+        <source>Sve</source>
+        <target state="translated">All</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.tab.read" datatype="html">
+        <source>Pročitano</source>
+        <target state="translated">Read</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.tab.wish" datatype="html">
+        <source>Želim</source>
+        <target state="translated">Want</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.tab.trade" datatype="html">
+        <source>Za razmenu</source>
+        <target state="translated">For trade</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.sort.added" datatype="html">
+        <source>Poslednje dodate</source>
+        <target state="translated">Recently added</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.sort.title" datatype="html">
+        <source>Naslov A–Ž</source>
+        <target state="translated">Title A–Z</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="library.sort.rating" datatype="html">
+        <source>Moja ocena</source>
+        <target state="translated">My rating</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/library/library.ts</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.edit" datatype="html">
@@ -929,7 +1781,7 @@
         <target state="translated">Cover of <x id="title" equiv-text="this.book().title"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/book-cover.ts</context>
-          <context context-type="linenumber">130</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="comingSoon.sub" datatype="html">
@@ -938,6 +1790,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/coming-soon.ts</context>
           <context context-type="linenumber">8,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirm.cancel" datatype="html">
+        <source> Odustani </source>
+        <target state="translated"> Cancel </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/confirm-dialog.ts</context>
+          <context context-type="linenumber">23,25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="logo.label" datatype="html">
@@ -962,6 +1822,22 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/not-found.ts</context>
           <context context-type="linenumber">11,14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="stars.none" datatype="html">
+        <source>Bez ocene</source>
+        <target state="translated">No rating</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/stars.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="stars.label" datatype="html">
+        <source>Ocena <x id="rating" equiv-text="formatNumber(value, this.locale, &apos;1.0-1&apos;)"/> od 5</source>
+        <target state="translated">Rated <x id="rating" equiv-text="formatNumber(value, this.locale, &apos;1.0-1&apos;)"/> out of 5</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/stars.ts</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
     </body>

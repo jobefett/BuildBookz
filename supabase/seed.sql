@@ -56,22 +56,22 @@ alter table public.profiles enable trigger profiles_touch;
 -- catalogue
 insert into public.books (id, slug, isbn13, title, authors, publisher, published_year, pages, genres, external_source)
 values
-  ('10000000-0000-4000-8000-000000000001', 'dune', '9788610000000', 'Dina', array['Frank Herbert']::text[], 'Laguna', 1965, 712, array['naučna fantastika', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000002', 'foundation', '9788610007919', 'Zadužbina', array['Isaac Asimov']::text[], 'Laguna', 1951, 296, array['naučna fantastika']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000003', '1984', '9788610015838', '1984', array['George Orwell']::text[], 'Vulkan', 1949, 352, array['distopija', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000004', 'martian', '9788610023757', 'Marsovac', array['Andy Weir']::text[], 'Laguna', 2011, 384, array['naučna fantastika']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000005', 'hailmary', '9788610031676', 'Projekat Zdravo Marijo', array['Andy Weir']::text[], 'Laguna', 2021, 496, array['naučna fantastika']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000006', 'drina', '9788610039595', 'Na Drini ćuprija', array['Ivo Andrić']::text[], 'Prosveta', 1945, 408, array['roman', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000007', 'dervis', '9788610047514', 'Derviš i smrt', array['Meša Selimović']::text[], 'Svjetlost', 1966, 456, array['roman', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000008', 'margarita', '9788610055433', 'Majstor i Margarita', array['Mihail Bulgakov']::text[], 'Paideia', 1967, 480, array['roman', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000009', 'hazari', '9788610063352', 'Hazarski rečnik', array['Milorad Pavić']::text[], 'Dereta', 1984, 336, array['roman', 'postmodernizam']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000010', 'solitude', '9788610071271', 'Sto godina samoće', array['Gabriel García Márquez']::text[], 'Laguna', 1967, 432, array['roman', 'magijski realizam']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000011', 'hobbit', '9788610079190', 'Hobit', array['J. R. R. Tolkien']::text[], 'Čarobna knjiga', 1937, 320, array['fantastika', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000012', 'neuromancer', '9788610087109', 'Neuromanser', array['William Gibson']::text[], 'Laguna', 1984, 304, array['naučna fantastika', 'sajberpank']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000013', 'solaris', '9788610095028', 'Solaris', array['Stanisław Lem']::text[], 'Polaris', 1961, 264, array['naučna fantastika']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000014', 'prince', '9788610102947', 'Mali princ', array['Antoine de Saint-Exupéry']::text[], 'Vulkan', 1943, 112, array['bajka', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000015', 'crime', '9788610110866', 'Zločin i kazna', array['Fjodor Dostojevski']::text[], 'Laguna', 1866, 560, array['roman', 'klasik']::text[], 'openlibrary'),
-  ('10000000-0000-4000-8000-000000000016', 'lefthand', '9788610118785', 'Leva ruka tame', array['Ursula K. Le Guin']::text[], 'Kontrast', 1969, 320, array['naučna fantastika']::text[], 'openlibrary');
+  ('10000000-0000-4000-8000-000000000001', 'dune', '9788610000000', 'Dina', array['Frank Herbert']::text[], 'Laguna', 1965, 712, array['science_fiction', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000002', 'foundation', '9788610007919', 'Zadužbina', array['Isaac Asimov']::text[], 'Laguna', 1951, 296, array['science_fiction']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000003', '1984', '9788610015838', '1984', array['George Orwell']::text[], 'Vulkan', 1949, 352, array['science_fiction', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000004', 'martian', '9788610023757', 'Marsovac', array['Andy Weir']::text[], 'Laguna', 2011, 384, array['science_fiction']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000005', 'hailmary', '9788610031676', 'Projekat Zdravo Marijo', array['Andy Weir']::text[], 'Laguna', 2021, 496, array['science_fiction']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000006', 'drina', '9788610039595', 'Na Drini ćuprija', array['Ivo Andrić']::text[], 'Prosveta', 1945, 408, array['fiction', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000007', 'dervis', '9788610047514', 'Derviš i smrt', array['Meša Selimović']::text[], 'Svjetlost', 1966, 456, array['fiction', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000008', 'margarita', '9788610055433', 'Majstor i Margarita', array['Mihail Bulgakov']::text[], 'Paideia', 1967, 480, array['fiction', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000009', 'hazari', '9788610063352', 'Hazarski rečnik', array['Milorad Pavić']::text[], 'Dereta', 1984, 336, array['fiction']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000010', 'solitude', '9788610071271', 'Sto godina samoće', array['Gabriel García Márquez']::text[], 'Laguna', 1967, 432, array['fiction', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000011', 'hobbit', '9788610079190', 'Hobit', array['J. R. R. Tolkien']::text[], 'Čarobna knjiga', 1937, 320, array['fantasy', 'children', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000012', 'neuromancer', '9788610087109', 'Neuromanser', array['William Gibson']::text[], 'Laguna', 1984, 304, array['science_fiction']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000013', 'solaris', '9788610095028', 'Solaris', array['Stanisław Lem']::text[], 'Polaris', 1961, 264, array['science_fiction']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000014', 'prince', '9788610102947', 'Mali princ', array['Antoine de Saint-Exupéry']::text[], 'Vulkan', 1943, 112, array['children', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000015', 'crime', '9788610110866', 'Zločin i kazna', array['Fjodor Dostojevski']::text[], 'Laguna', 1866, 560, array['fiction', 'classics']::text[], 'openlibrary'),
+  ('10000000-0000-4000-8000-000000000016', 'lefthand', '9788610118785', 'Leva ruka tame', array['Ursula K. Le Guin']::text[], 'Kontrast', 1969, 320, array['science_fiction']::text[], 'openlibrary');
 
 -- shelves
 insert into public.user_books (user_id, book_id, status, read, available_for_trade, notes, created_at)

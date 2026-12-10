@@ -389,6 +389,155 @@
     transform: none;
   }
 
+  /* covers in grids and on the book page: the book turns like on a shelf (direction A) */
+  .bb-cover-turn {
+    box-shadow: 3px 4px 10px rgb(0 0 0 / 0.22);
+    transform: perspective(600px);
+    transform-origin: left center;
+    transition:
+      transform 0.45s var(--bb-ease-spring),
+      box-shadow 0.45s;
+  }
+  a:hover > .bb-cover-turn,
+  a:focus-visible > .bb-cover-turn,
+  .bb-cover-turn:is(:hover) {
+    transform: perspective(600px) translateY(-8px) rotateY(-14deg);
+    box-shadow: 10px 18px 26px -6px rgb(0 0 0 / 0.3);
+  }
+
+  /* numbered reader list (owners, people, friends): direction B, no paper strips */
+  .bb-index {
+    max-width: 720px;
+    margin-top: 30px;
+    border-top: 1px solid var(--bb-ink);
+    counter-reset: bb-index;
+  }
+  .bb-index > li > a {
+    counter-increment: bb-index;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1.5fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--bb-line);
+    color: var(--bb-ink);
+    text-decoration: none;
+    animation: bb-up 0.45s var(--bb-ease) backwards;
+    transition:
+      padding-left 0.5s var(--bb-ease),
+      color 0.3s;
+  }
+  .bb-index > li > a::before {
+    content: counter(bb-index, decimal-leading-zero);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--bb-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .bb-index > li > a:hover,
+  .bb-index > li > a:focus-visible {
+    padding-left: 12px;
+    color: var(--bb-accent-text);
+  }
+  @media (max-width: 640px) {
+    .bb-index > li > a {
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+    }
+    .bb-index .bb-index-col {
+      display: none;
+    }
+  }
+
+  /*
+   * Search box: img/search.png (paper strip with a lifted end, the icon is part of the photo).
+   * border-image keeps the icon and the folded end unscaled; in dark mode the same shape is
+   * drawn in CSS because the photo is light.
+   */
+  .bb-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    max-width: 580px;
+    height: 58px;
+    padding: 0 64px 0 72px;
+    border-radius: 8px;
+    transition: transform 0.4s var(--bb-ease);
+  }
+  .bb-search::before {
+    content: '';
+    position: absolute;
+    inset: -7px 0 -18px 0;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    border-image: url('./assets/img/search.png') 10 70 25 100 fill / 7px 51px 18px 72px stretch;
+  }
+  .bb-search > svg {
+    display: none;
+  }
+  .bb-search:focus-within {
+    transform: translateY(-1px);
+  }
+  .bb-search:focus-within::after {
+    content: '';
+    position: absolute;
+    left: 72px;
+    right: 64px;
+    bottom: 12px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--bb-accent);
+  }
+  .bb-search input {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 16px;
+    color: var(--bb-ink);
+  }
+  .bb-search input:focus {
+    outline: none;
+  }
+  .bb-search input::placeholder {
+    color: var(--bb-muted);
+  }
+  .bb-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  [data-theme='dark'] .bb-search {
+    gap: 12px;
+    padding-left: 18px;
+    background: var(--bb-surface);
+    border: 1px solid var(--bb-line);
+    border-radius: 8px 2px 2px 8px;
+    box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.6);
+  }
+  [data-theme='dark'] .bb-search::before {
+    display: none;
+  }
+  [data-theme='dark'] .bb-search > svg {
+    display: block;
+    flex: none;
+    width: 19px;
+    height: 19px;
+    color: var(--bb-muted);
+  }
+  [data-theme='dark'] .bb-search:focus-within::after {
+    left: 48px;
+  }
+
+  /* a small uppercase heading above a group of results */
+  .bb-group-label {
+    margin-top: 40px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--bb-muted);
+  }
+
   /* CDK overlay: dialog backdrop */
   .bb-backdrop {
     background: var(--bb-scrim);
