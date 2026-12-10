@@ -1,0 +1,109 @@
+<h1 class="bb-title" i18n="@@library.title">Moja biblioteka</h1>
+<p class="bb-sub" i18n="@@library.sub">Tvoje knjige, tvoje priče.</p>
+
+@if (ready()) {
+  @if (entries().length) {
+    <div class="flex flex-wrap items-end justify-between gap-x-6">
+      <div
+        class="bb-tabs"
+        role="tablist"
+        i18n-aria-label="@@library.tabs"
+        aria-label="Grupe knjiga"
+      >
+        @for (g of groups; track g.id) {
+          <button
+            type="button"
+            role="tab"
+            aria-controls="library-panel"
+            [attr.aria-selected]="group() === g.id"
+            (click)="group.set(g.id)"
+          >
+            {{ g.label }} ({{ counts()[g.id] }})
+          </button>
+        }
+      </div>
+      <a class="bb-link mb-2.5 text-sm no-underline" routerLink="/books/add" i18n="@@library.add"
+        >+ Dodaj knjigu</a
+      >
+    </div>
+
+    <div class="mt-5 flex max-w-[640px] items-center gap-2">
+      <label class="bb-field mt-0 flex-1">
+        <span class="sr-only" i18n="@@library.filter">Filtriraj biblioteku</span>
+        <input
+          type="search"
+          autocomplete="off"
+          i18n-placeholder="@@library.filter.placeholder"
+          placeholder="Filtriraj po naslovu ili autoru…"
+          [value]="filter()"
+          (input)="filter.set($any($event.target).value)"
+        />
+      </label>
+      <button
+        type="button"
+        class="bb-icon-btn"
+        [cdkMenuTriggerFor]="sortMenu"
+        [cdkMenuPosition]="belowEnd"
+        i18n-aria-label="@@library.sort"
+        aria-label="Sortiraj"
+      >
+        <svg lucideArrowUpDown class="size-5" aria-hidden="true"></svg>
+      </button>
+    </div>
+
+    <div id="library-panel" role="tabpanel">
+      @if (visible().length) {
+        <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
+          @for (entry of visible(); track entry.book.id; let i = $index) {
+            <bb-book-row [book]="entry.book" [index]="i">
+              @if (entry.status === 'wishlist') {
+                <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@library.wants"
+                  >želim</span
+                >
+              } @else if (entry.rating) {
+                <span class="inline-flex items-center gap-1.5 text-[15px] whitespace-nowrap">
+                  <i class="text-accent not-italic" aria-hidden="true">★</i>
+                  <span class="sr-only" i18n="@@library.myRating">Moja ocena</span>
+                  {{ entry.rating }}
+                </span>
+              } @else {
+                <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@library.unrated"
+                  >neocenjeno</span
+                >
+              }
+            </bb-book-row>
+          }
+        </div>
+      } @else {
+        <p class="mt-10 max-w-[460px] text-muted" i18n="@@library.noMatch">
+          Ništa ne odgovara filteru.
+        </p>
+      }
+    </div>
+  } @else {
+    <div class="mt-10 max-w-[460px]">
+      <p class="text-muted" i18n="@@library.empty">
+        Polica je još prazna. Dodaj knjige koje imaš ili one koje želiš da pročitaš.
+      </p>
+      <a class="bb-btn bb-btn-primary mt-4" routerLink="/books/add" i18n="@@library.addFirst"
+        >+ Dodaj prvu knjigu</a
+      >
+    </div>
+  }
+}
+
+<ng-template #sortMenu>
+  <div class="bb-menu" cdkMenu>
+    @for (s of sorts; track s.id) {
+      <button
+        type="button"
+        class="bb-menu-item"
+        cdkMenuItemRadio
+        [cdkMenuItemChecked]="sort() === s.id"
+        (cdkMenuItemTriggered)="sort.set(s.id)"
+      >
+        {{ s.label }}
+      </button>
+    }
+  </div>
+</ng-template>

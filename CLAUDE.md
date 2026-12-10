@@ -71,11 +71,12 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | Dev server (en) | `npm run start:en` |
 | Lint / format | `npm run lint` · `npm run format:check` (`npm run format` fixes) |
 | Typecheck | `npm run typecheck` |
-| Unit tests (Vitest) | `npm test` (`npm run test:watch` for watch mode) |
+| Unit tests (Vitest) | `npm test` = Angular tests + `npm run test:functions` (pure Edge Function modules on Node; `npm run test:watch` for Angular watch mode) |
 | E2E (Playwright, SSR build) | `npm run build`, then `npm run e2e` (server on :4000, `/sr/` and `/en/`) |
 | Build (sr + en) | `npm run build` → `dist/bookz/browser/{sr,en}` + `dist/bookz/server` |
 | i18n | `npm run extract-i18n` → `src/locale/messages.sr.xlf`; translate by hand in `messages.en.xlf` |
 | Local Supabase | `npx supabase start` / `npx supabase status` / `npx supabase db reset` (migrations + seed) / `npx supabase stop` (Studio: http://127.0.0.1:54323) |
+| Edge Functions (local) | `npx supabase functions serve` (needs the local stack; `lookup-book` at http://127.0.0.1:54321/functions/v1/lookup-book, signed-in readers only). Optional secret: `GOOGLE_BOOKS_API_KEY` in `supabase/functions/.env` locally, `npx supabase secrets set` on cloud |
 | Database tests (pgTAP) | `npx supabase test db` (files in `supabase/tests/`) · `npx supabase db lint` |
 | Cloud Supabase (project `buildbookz`, linked) | The CLI targets the **local** stack by default; cloud needs `--remote`: `npx supabase migration list --remote` · `npx supabase db push --remote` · `npx supabase db query --remote --read-only "<sql>"` |
 | Local accounts from the seed | `<username without dot and _>@example.test` (e.g. `boban@example.test`), the password is in `supabase/seed.sql`; local only |
@@ -114,6 +115,11 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | 2026-12-09 | Production gets **no seed**: the seed's passwords are in the public repo. Books arrive through `lookup-book` (phase 5); every reader signs up. Supabase's built-in email sender has strict limits; a custom SMTP provider comes before real users. |
 | 2026-12-09 | **Production data is never edited by hand** (lesson: deleting `profiles` rows left accounts without profiles). Data fixes go through migrations; test accounts are removed in Authentication → Users (the profile follows by cascade). Repeated sign-up testing happens locally with Mailpit. A migration a preview needs may be pushed (`db push --remote`) before its PR is merged. |
 | 2026-12-09 | The browser build output contains **no HTML**: `scripts/remove-csr-index.mjs` deletes `index.csr.html` after `ng build` and fails the build if any `.html` remains, because Vercel serves static files before the SSR function (it served `index.csr.html` for `/sr/`, skipping the session). |
+| 2026-12-10 | Phase 5 scope: Edge Function `lookup-book`, book page `/books/:slug`, catalogue `/books` (genre tabs, most owned first), "My library" `/library` (tabs, filter, sort) and a single-purpose page `/books/add`. Ratings/reviews stay for phase 6, global search for phase 7. **No manual book entry** for now (catalogue quality); it may come later with moderation. |
+| 2026-12-10 | `lookup-book` (Deno, `supabase/functions/lookup-book/`): only signed-in readers (`auth.getClaims` on the bearer token; gateway `verify_jwt` off because it does not understand the new API keys). `search` asks Open Library, then Google Books only when `GOOGLE_BOOKS_API_KEY` is set (without a key Google answers 429). `import` re-fetches the chosen record server-side (never trusts client data), returns an existing row by `(external_source, external_id)` or ISBN (the catalogue is the cache), and writes with the service role. Only Open Library edition/work ids and Google volume ids pass validation. Pure modules are tested with Vitest on Node (`vitest.functions.config.mts`). |
+| 2026-12-10 | Genres are a **fixed, general list of 21 ids** (`public.book_genres()`, `src/app/core/books/genre-ids.ts`, `lookup-book/genres.ts`; a test keeps them equal), at most 3 per book, translated in the app: fiction, classics, science_fiction, fantasy, crime (mystery + thriller), horror, romance, adventure, historical_fiction, drama, poetry, humor, children, young_adult, non_fiction, history, biography, philosophy, science, psychology, self_help. **Sub-genres get no id of their own** and map onto their parent (dystopia, time travel, space opera → science_fiction). `fiction` and `non_fiction` are fallbacks, dropped when a more specific genre was found; `young_adult` wins over `children`; `history` is dropped on novels (Open Library tags historical novels "History"). `lookup-book` maps Open Library subjects / Google categories onto them. Seed genres were mapped to the ids. |
+| 2026-12-10 | Book slugs: transliterated title (Serbian Latin and Cyrillic), then `-surname`, then numbered; `add`, `new`, `search` are reserved. Covers are hotlinked over https only (Open Library cover-id URLs, Google thumbnails), enforced by a check constraint. New views `book_cards` (list entries with counts) and `genre_counts`, both `security_invoker`, read-only for clients. |
+| 2026-12-10 | The cloud project gives API roles (`anon`, `authenticated`, **`service_role`**) no table privileges on tables migrations create; the local stack gave all (lesson: `lookup-book` failed on cloud with "permission denied for table books"). **Every migration grants explicitly, also to `service_role`** (today only `select, insert` on `books`). Local default privileges were made as strict as cloud (`service_role_grants` migration), so a missing grant fails locally too. Function logs on cloud: `npx supabase logs --remote --service functions`. |
 
 ## Phase status
 
@@ -122,4 +128,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 2 — Setup (PR #1, merged 2026-12-08; production: https://buildbookz.vercel.app)
 - [x] Phase 3 — Database and security: migrations, RLS, seed, pgTAP tests (PR #2, merged and approved 2026-12-09; no production database yet)
 - [x] Phase 4 — Auth, SSR session, profile, avatars (PR #4, merged 2026-12-09); production fixes and the cloud database in PR #5; checked by the user on the preview 2026-12-09
-- [ ] Phases 5–10 — see PLAN.md
+- [x] Phase 5 — Catalogue and collection: `lookup-book`, catalogue, book page, library, "Add a book" (PR #7, approved 2026-12-10)
+- [ ] Phases 6–10 — see PLAN.md

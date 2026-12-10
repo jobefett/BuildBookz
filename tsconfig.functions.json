@@ -1,0 +1,18 @@
+/* Typecheck for the Node-testable modules of the Edge Functions (index.ts needs Deno and is excluded). */
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "paths": { "npm:zod@4": ["./node_modules/zod"] }
+  },
+  "include": ["supabase/functions/**/*.ts", "vitest.functions.config.mts"],
+  "exclude": ["supabase/functions/**/index.ts"]
+}

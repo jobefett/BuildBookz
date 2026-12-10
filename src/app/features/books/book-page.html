@@ -1,0 +1,244 @@
+<a
+  class="inline-flex items-center gap-1.5 text-sm text-muted no-underline transition-[color,gap] hover:gap-2.5 hover:text-ink"
+  routerLink="/books"
+  ><span aria-hidden="true">←</span> <ng-container i18n="@@book.back">Sve knjige</ng-container></a
+>
+
+@if (notFound()) {
+  <h1 class="bb-title mt-6" i18n="@@book.notFound">Knjiga nije pronađena</h1>
+  <p class="bb-sub" i18n="@@book.notFound.sub">Možda je adresa pogrešna. Probaj da je dodaš.</p>
+  @if (auth.signedIn()) {
+    <a class="bb-btn bb-btn-primary mt-6" routerLink="/books/add" i18n="@@book.addNew">
+      + Dodaj knjigu
+    </a>
+  }
+} @else if (page(); as page) {
+  <section
+    class="mt-6 grid items-start gap-6 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-10"
+    aria-labelledby="book-title"
+  >
+    <bb-book-cover class="bb-cover-turn w-[140px] sm:w-[180px]" [book]="page.book" />
+    <div class="min-w-0">
+      <h1
+        id="book-title"
+        class="text-[30px] leading-[1.12] font-semibold tracking-[-0.015em] sm:text-[38px]"
+      >
+        {{ page.book.title }}
+      </h1>
+      @if (page.book.authors.length) {
+        <p class="mt-1.5 text-[17px]">{{ page.book.authors.join(', ') }}</p>
+      }
+      @if (meta(page.book); as meta) {
+        <p class="mt-3.5 text-[13px] text-muted">{{ meta }}</p>
+      }
+
+      <p class="mt-4.5 flex flex-wrap items-center gap-2.5 text-[15px]">
+        @if (page.stats.avg_rating !== null) {
+          <bb-stars class="text-lg" [value]="page.stats.avg_rating" />
+          <b>{{ page.stats.avg_rating | number: '1.1-1' }}</b>
+          <span class="text-muted" i18n="@@book.ratingCount"
+            >· {{ page.stats.review_count }}
+            {page.stats.review_count, plural, one {ocena} few {ocene} other {ocena}}</span
+          >
+        } @else {
+          <span class="text-muted" i18n="@@book.noRatings">Još nema ocena.</span>
+        }
+      </p>
+
+      @if (page.book.genres.length) {
+        <p class="mt-3 flex flex-wrap gap-2">
+          @for (genre of page.book.genres; track genre) {
+            <a
+              class="rounded-full border border-line px-3 py-1 text-xs text-muted no-underline transition-colors hover:border-ink hover:text-ink"
+              routerLink="/books"
+              [queryParams]="{ genre }"
+              >{{ genreLabel(genre) }}</a
+            >
+          }
+        </p>
+      }
+
+      <div class="mt-6.5 flex flex-wrap gap-2.5" [attr.aria-busy]="busy()">
+        @if (!auth.signedIn()) {
+          <a class="bb-btn bb-btn-primary" routerLink="/login" [queryParams]="loginLink()">{{
+            addOwnedLabel
+          }}</a>
+          <a class="bb-btn" routerLink="/login" [queryParams]="loginLink()">{{ addWishLabel }}</a>
+        } @else if (entry(); as entry) {
+          <span
+            class="inline-flex items-center gap-2 rounded-lg px-1 py-2.5 text-sm font-medium text-accent-text"
+          >
+            @if (entry.status === 'owned') {
+              <ng-container i18n="@@book.onShelf">Na tvojoj polici ✓</ng-container>
+            } @else {
+              <ng-container i18n="@@book.onWishlist">Na listi želja ✓</ng-container>
+            }
+          </span>
+          @if (entry.status === 'wishlist') {
+            <button
+              type="button"
+              class="bb-btn bb-btn-primary"
+              [disabled]="busy()"
+              (click)="own(page.book)"
+              i18n="@@book.haveIt"
+            >
+              Imam je
+            </button>
+          }
+          <button
+            type="button"
+            class="bb-btn"
+            [disabled]="busy()"
+            [attr.aria-pressed]="entry.read"
+            (click)="toggleRead(page.book, entry)"
+          >
+            @if (entry.read) {
+              <ng-container i18n="@@book.read">Pročitana ✓</ng-container>
+            } @else {
+              <ng-container i18n="@@book.markRead">Označi kao pročitanu</ng-container>
+            }
+          </button>
+          @if (entry.status === 'owned') {
+            <button
+              type="button"
+              class="bb-btn"
+              [disabled]="busy()"
+              [attr.aria-pressed]="entry.available_for_trade"
+              (click)="toggleTrade(page.book, entry)"
+            >
+              @if (entry.available_for_trade) {
+                <ng-container i18n="@@book.tradeOff">Skloni iz razmene</ng-container>
+              } @else {
+                <ng-container i18n="@@book.tradeOn">Ponudi za razmenu</ng-container>
+              }
+            </button>
+          }
+          <button
+            type="button"
+            class="bb-btn bb-btn-ghost"
+            [disabled]="busy()"
+            (click)="remove(page.book)"
+            i18n="@@book.remove"
+          >
+            Ukloni
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="bb-btn bb-btn-primary"
+            [disabled]="busy()"
+            (click)="add(page.book, 'owned')"
+          >
+            {{ addOwnedLabel }}
+          </button>
+          <button
+            type="button"
+            class="bb-btn"
+            [disabled]="busy()"
+            (click)="add(page.book, 'wishlist')"
+          >
+            {{ addWishLabel }}
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="bb-tabs" role="tablist" i18n-aria-label="@@book.tabs" aria-label="O knjizi">
+    <button
+      type="button"
+      role="tab"
+      id="tab-reviews"
+      aria-controls="book-panel"
+      [attr.aria-selected]="tab() === 'reviews'"
+      (click)="tab.set('reviews')"
+      i18n="@@book.tab.reviews"
+    >
+      Recenzije ({{ page.reviews.length }})
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tab-owners"
+      aria-controls="book-panel"
+      [attr.aria-selected]="tab() === 'owners'"
+      (click)="tab.set('owners')"
+      i18n="@@book.tab.owners"
+    >
+      Ko je ima ({{ page.owners.length }})
+    </button>
+  </div>
+
+  <div
+    id="book-panel"
+    role="tabpanel"
+    [attr.aria-labelledby]="tab() === 'reviews' ? 'tab-reviews' : 'tab-owners'"
+  >
+    @if (tab() === 'reviews') {
+      @for (review of page.reviews; track review.reader.id) {
+        <article class="max-w-[640px] border-t border-line py-5 first:mt-3 first:border-t-0">
+          <header class="flex items-center gap-3">
+            <bb-avatar [person]="review.reader" [size]="36" />
+            <span class="min-w-0 flex-1">
+              @if (review.reader.username; as username) {
+                <a
+                  class="font-semibold text-ink no-underline hover:underline"
+                  [routerLink]="['/u', username]"
+                  >{{ review.reader.display_name || username }}</a
+                >
+                <small class="block text-xs text-muted">&#64;{{ username }}</small>
+              } @else {
+                <b class="font-semibold">{{ review.reader.display_name }}</b>
+              }
+            </span>
+            <bb-stars [value]="review.rating" />
+          </header>
+          @if (review.body) {
+            <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
+              {{ review.body }}
+            </p>
+          }
+        </article>
+      } @empty {
+        <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noReviews">Još nema recenzija.</p>
+      }
+    } @else {
+      @if (page.owners.length) {
+        <ol class="bb-index">
+          @for (owner of page.owners; track owner.reader.id; let i = $index) {
+            <li>
+              <a [routerLink]="['/u', owner.reader.username]" [style.animation-delay.ms]="i * 40">
+                <span class="flex min-w-0 items-center gap-3">
+                  <bb-avatar [person]="owner.reader" [size]="36" />
+                  <span class="min-w-0">
+                    <b class="block truncate text-xl leading-tight font-medium">{{
+                      owner.reader.display_name || owner.reader.username
+                    }}</b>
+                    <small class="block truncate text-[13px] text-muted"
+                      >&#64;{{ owner.reader.username }}</small
+                    >
+                  </span>
+                </span>
+                <span
+                  class="bb-index-col truncate text-xs tracking-[0.12em] text-muted uppercase"
+                  >{{ owner.reader.city }}</span
+                >
+                @if (owner.available_for_trade) {
+                  <span class="text-xs whitespace-nowrap text-accent-text" i18n="@@book.offersTrade"
+                    >nudi za razmenu</span
+                  >
+                } @else {
+                  <span></span>
+                }
+              </a>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noOwners">
+          Još niko nema ovu knjigu.
+        </p>
+      }
+    }
+  </div>
+}

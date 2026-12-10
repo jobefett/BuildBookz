@@ -1,0 +1,287 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  type BookStore,
+  type LookupDeps,
+  type StoredBook,
+  LookupError,
+  importBook,
+  requestSchema,
+  search,
+} from './lookup.ts';
+import type { BookRecord, Fetch } from './sources.ts';
+
+/** Answers known URLs (by path prefix) with JSON, everything else with 404. */
+function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): Fetch {
+  return (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    calls.push(url.toString());
+    const key = Object.keys(routes).find((k) => `${url.host}${url.pathname}`.startsWith(k));
+    if (!key) return new Response('not found', { status: 404 });
+    const body = routes[key];
+    if (body instanceof Response) return body;
+    return new Response(JSON.stringify(body), { status: 200 });
+  }) as Fetch;
+}
+
+function memoryStore(initial: StoredBook[] = []) {
+  const books = [...initial];
+  const inserted: (BookRecord & { slug: string })[] = [];
+  const store: BookStore = {
+    findByExternal: async (source, ids) =>
+      books.filter((b) => b.external_source === source && ids.includes(b.external_id ?? '')),
+    findByIsbn: async (isbns) => books.filter((b) => b.isbn13 && isbns.includes(b.isbn13)),
+    takenSlugs: async (slugs) => new Set(books.map((b) => b.slug).filter((s) => slugs.includes(s))),
+    insert: async (book) => {
+      if (books.some((b) => b.slug === book.slug)) return null;
+      const row = {
+        id: `id-${books.length + 1}`,
+        slug: book.slug,
+        isbn13: book.isbn13,
+        external_source: book.external_source,
+        external_id: book.external_id,
+      };
+      books.push(row);
+      inserted.push(book);
+      return row;
+    },
+  };
+  return { store, books, inserted };
+}
+
+const OL_EDITION = {
+  key: '/books/OL22597282M',
+  title: 'Dune',
+  authors: [{ key: '/authors/OL79034A' }],
+  works: [{ key: '/works/OL893414W' }],
+  publishers: ['Ace Books'],
+  publish_date: '1987',
+  number_of_pages: 535,
+  isbn_10: ['0441172717'],
+  covers: [15166231],
+};
+const OL_WORK = {
+  key: '/works/OL893414W',
+  title: 'Dune',
+  subjects: ['Fiction', 'Science fiction'],
+  covers: [11481354],
+};
+const OL_ROUTES = {
+  'openlibrary.org/books/OL22597282M.json': OL_EDITION,
+  'openlibrary.org/works/OL893414W.json': OL_WORK,
+  'openlibrary.org/authors/OL79034A.json': { name: 'Frank Herbert' },
+};
+
+const deps = (fetch: Fetch, store: BookStore, googleKey: string | null = null): LookupDeps => ({
+  fetch,
+  store,
+  googleKey,
+});
+
+describe('request schema', () => {
+  it('accepts a search and an import', () => {
+    expect(requestSchema.safeParse({ action: 'search', query: 'dune' }).success).toBe(true);
+    expect(
+      requestSchema.safeParse({ action: 'import', source: 'openlibrary', id: 'OL1M' }).success,
+    ).toBe(true);
+  });
+  it('rejects ids that do not belong to the source', () => {
+    expect(
+      requestSchema.safeParse({ action: 'import', source: 'openlibrary', id: '../authors/x' })
+        .success,
+    ).toBe(false);
+    expect(
+      requestSchema.safeParse({ action: 'import', source: 'googlebooks', id: 'a/b?c=d' }).success,
+    ).toBe(false);
+    expect(requestSchema.safeParse({ action: 'search', query: 'x' }).success).toBe(false);
+  });
+});
+
+describe('importBook', () => {
+  it('fetches an Open Library edition and stores it with a free slug', async () => {
+    const { store, inserted } = memoryStore([
+      { id: 'x', slug: 'dune', isbn13: null, external_source: 'manual', external_id: null },
+    ]);
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
+    expect(book.slug).toBe('dune-herbert');
+    expect(inserted[0]).toMatchObject({
+      external_source: 'openlibrary',
+      external_id: 'OL22597282M',
+      title: 'Dune',
+      authors: ['Frank Herbert'],
+      publisher: 'Ace Books',
+      published_year: 1987,
+      pages: 535,
+      isbn13: '9780441172719',
+      cover_url: 'https://covers.openlibrary.org/b/id/15166231-L.jpg',
+      genres: ['science_fiction'],
+    });
+  });
+
+  it('returns a stored record without asking Open Library', async () => {
+    const calls: string[] = [];
+    const { store } = memoryStore([
+      {
+        id: 'b1',
+        slug: 'dune',
+        isbn13: null,
+        external_source: 'openlibrary',
+        external_id: 'OL22597282M',
+      },
+    ]);
+    const book = await importBook(
+      deps(fakeFetch(OL_ROUTES, calls), store),
+      'openlibrary',
+      'OL22597282M',
+    );
+    expect(book).toEqual({ id: 'b1', slug: 'dune' });
+    expect(calls).toEqual([]);
+  });
+
+  it('returns the stored book with the same ISBN instead of a duplicate', async () => {
+    const { store, inserted } = memoryStore([
+      {
+        id: 'b2',
+        slug: 'dina',
+        isbn13: '9780441172719',
+        external_source: 'manual',
+        external_id: null,
+      },
+    ]);
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
+    expect(book).toEqual({ id: 'b2', slug: 'dina' });
+    expect(inserted).toEqual([]);
+  });
+
+  it('reports a missing record and an unavailable source', async () => {
+    const { store } = memoryStore();
+    await expect(
+      importBook(deps(fakeFetch({}), store), 'openlibrary', 'OL1M'),
+    ).rejects.toMatchObject({ code: 'not_found' });
+    const down = fakeFetch({ 'openlibrary.org/books/': new Response('', { status: 503 }) });
+    await expect(importBook(deps(down, store), 'openlibrary', 'OL1M')).rejects.toBeInstanceOf(
+      LookupError,
+    );
+  });
+
+  it('does not use Google Books without a key', async () => {
+    const { store } = memoryStore();
+    await expect(
+      importBook(deps(fakeFetch({}), store), 'googlebooks', 'abcdEFGH12'),
+    ).rejects.toMatchObject({ code: 'not_found' });
+  });
+});
+
+describe('search', () => {
+  const searchDoc = {
+    docs: [
+      {
+        key: '/works/OL893414W',
+        title: 'Dune',
+        author_name: ['Frank Herbert'],
+        first_publish_year: 1965,
+        editions: {
+          docs: [
+            {
+              key: '/books/OL22597282M',
+              title: 'Dune',
+              cover_i: 15166231,
+              isbn: ['0441172717'],
+              publisher: ['Ace Books'],
+              publish_year: [1987],
+            },
+          ],
+        },
+      },
+      { key: '/works/OL1W', title: '', author_name: [] },
+    ],
+  };
+
+  it('returns Open Library editions and marks the ones already stored', async () => {
+    const { store } = memoryStore([
+      {
+        id: 'b1',
+        slug: 'dune',
+        isbn13: '9780441172719',
+        external_source: 'manual',
+        external_id: null,
+      },
+    ]);
+    const results = await search(
+      deps(fakeFetch({ 'openlibrary.org/search.json': searchDoc }), store),
+      'dune',
+      'sr',
+    );
+    expect(results).toEqual([
+      {
+        source: 'openlibrary',
+        id: 'OL22597282M',
+        title: 'Dune',
+        authors: ['Frank Herbert'],
+        year: 1987,
+        publisher: 'Ace Books',
+        isbn13: '9780441172719',
+        cover_url: 'https://covers.openlibrary.org/b/id/15166231-M.jpg',
+        slug: 'dune',
+      },
+    ]);
+  });
+
+  it('asks Google Books only with a key and when Open Library finds too little', async () => {
+    const calls: string[] = [];
+    const routes = {
+      'openlibrary.org/search.json': { docs: [] },
+      'www.googleapis.com/books/v1/volumes': {
+        items: [
+          {
+            id: 'abcdEFGH12',
+            volumeInfo: {
+              title: 'Na Drini ćuprija',
+              authors: ['Ivo Andrić'],
+              publishedDate: '2011-05-01',
+              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788652128632' }],
+              imageLinks: { thumbnail: 'http://books.google.com/books/content?id=x&edge=curl' },
+            },
+          },
+        ],
+      },
+    };
+    const { store } = memoryStore();
+    expect(await search(deps(fakeFetch(routes, calls), store), 'drina', 'sr')).toEqual([]);
+    expect(calls.some((c) => c.includes('googleapis'))).toBe(false);
+
+    const withKey = await search(deps(fakeFetch(routes), store, 'test-key'), 'drina', 'sr');
+    expect(withKey).toHaveLength(1);
+    expect(withKey[0]).toMatchObject({
+      source: 'googlebooks',
+      year: 2011,
+      cover_url: 'https://books.google.com/books/content?id=x',
+      slug: null,
+    });
+  });
+
+  it('looks up an ISBN directly and skips it when the catalogue has it', async () => {
+    const routes = { ...OL_ROUTES, 'openlibrary.org/isbn/9780441172719.json': OL_EDITION };
+    const empty = memoryStore();
+    const found = await search(deps(fakeFetch(routes), empty.store), '0-441-17271-7', 'en');
+    expect(found.map((r) => r.id)).toEqual(['OL22597282M']);
+
+    const stored = memoryStore([
+      {
+        id: 'b',
+        slug: 'dune',
+        isbn13: '9780441172719',
+        external_source: 'manual',
+        external_id: null,
+      },
+    ]);
+    expect(await search(deps(fakeFetch(routes), stored.store), '9780441172719', 'en')).toEqual([]);
+  });
+
+  it('fails when Open Library is down and nothing else answered', async () => {
+    const down = fakeFetch({ 'openlibrary.org/search.json': new Response('', { status: 500 }) });
+    await expect(search(deps(down, memoryStore().store), 'dune', 'sr')).rejects.toMatchObject({
+      code: 'upstream',
+    });
+  });
+});

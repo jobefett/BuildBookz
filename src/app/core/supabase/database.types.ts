@@ -143,6 +143,13 @@ export type Database = {
             foreignKeyName: 'reviews_book_id_fkey';
             columns: ['book_id'];
             isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reviews_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
             referencedRelation: 'book_stats';
             referencedColumns: ['book_id'];
           },
@@ -202,6 +209,13 @@ export type Database = {
             foreignKeyName: 'user_books_book_id_fkey';
             columns: ['book_id'];
             isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
             referencedRelation: 'book_stats';
             referencedColumns: ['book_id'];
           },
@@ -223,6 +237,24 @@ export type Database = {
       };
     };
     Views: {
+      book_cards: {
+        Row: {
+          authors: string[];
+          avg_rating: number | null;
+          cover_url: string | null;
+          created_at: string;
+          genres: string[];
+          id: string;
+          owner_count: number | null;
+          published_year: number | null;
+          review_count: number | null;
+          slug: string;
+          title: string;
+          wishlist_count: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       book_stats: {
         Row: {
           avg_rating: number | null;
@@ -235,8 +267,17 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      genre_counts: {
+        Row: {
+          book_count: number | null;
+          genre: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
+      book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
       immutable_unaccent: { Args: { value: string }; Returns: string };
     };
     Enums: {

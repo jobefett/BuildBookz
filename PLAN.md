@@ -84,7 +84,7 @@ bookz/
 ## Data model
 
 - `profiles` — id (= auth.users.id), username (unique, lowercase), display_name, bio, avatar_url, created_at
-- `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[], external_source, external_id, search_vector; **canonical catalogue**, shared between users
+- `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[] (ids from a fixed, general list of 21, at most 3; sub-genres map onto their parent), external_source, external_id, search_vector; **canonical catalogue**, shared between users
 - `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (optional), notes, available_for_trade (bool, for later); unique(user_id, book_id)
 - `reviews` — user_id, book_id, rating (1–5, check constraint), body, created_at, updated_at; unique(user_id, book_id)
 - `friendships` (phase 10) — requester_id, addressee_id, status (`pending` | `accepted` | `blocked`)
@@ -97,7 +97,7 @@ bookz/
 ## Key flows
 
 1. **Registration/sign-in:** email + password, optionally Google OAuth. A trigger creates a row in `profiles`; the user chooses a username.
-2. **Adding a book:** search by title/author or enter an ISBN → Edge Function `lookup-book` (checks `books`, then Open Library, then Google Books, caches the result) → link in `user_books`. Manual entry as a fallback.
+2. **Adding a book:** search by title/author or enter an ISBN → Edge Function `lookup-book` (checks `books`, then Open Library, then Google Books, caches the result) → link in `user_books`. Manual entry as a fallback later (not in phase 5, needs moderation).
 3. **Profile page:** avatar, bio, tabs "Owns" / "Wants", reviews, most common genres.
 4. **Review:** 1–5 stars + text, one per book per user.
 5. **Search:** books (title, author, ISBN), users (username), "who owns book X".
@@ -133,6 +133,7 @@ bookz/
 **Phase 5 — Catalogue and collection**
 - Edge Function `lookup-book` (Open Library → Google Books fallback, caching in `books`, protecting the key).
 - Book detail, adding/removing from the collection, owned/wishlist status.
+- Also delivered: catalogue `/books` with genre tabs, "My library" `/library`, the "Add a book" page `/books/add`.
 
 **Phase 6 — Reviews and ratings**
 - Review CRUD; rating component (accessible, keyboard); average rating on the book.

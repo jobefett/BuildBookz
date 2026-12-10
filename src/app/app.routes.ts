@@ -57,8 +57,22 @@ export const routes: Routes = [
         loadComponent: () => import('./features/profile/my-profile').then((m) => m.MyProfile),
         title: $localize`:@@title.myProfile:Moj profil · BuildBookz`,
       },
-      { path: 'books', ...comingSoon($localize`:@@nav.books:Knjige`) },
-      { path: 'books/:slug', ...comingSoon($localize`:@@nav.books:Knjige`) },
+      {
+        path: 'books',
+        loadComponent: () => import('./features/books/catalogue').then((m) => m.Catalogue),
+        title: $localize`:@@title.books:Knjige · BuildBookz`,
+      },
+      {
+        path: 'books/add',
+        canActivate: [requireAuth],
+        loadComponent: () => import('./features/books/add-book').then((m) => m.AddBook),
+        title: $localize`:@@title.addBook:Dodaj knjigu · BuildBookz`,
+      },
+      {
+        path: 'books/:slug',
+        loadComponent: () => import('./features/books/book-page').then((m) => m.BookPage),
+        title: $localize`:@@title.book:Knjiga · BuildBookz`,
+      },
       { path: 'people', ...comingSoon($localize`:@@nav.people:Čitaoci`) },
       { path: 'similar', ...comingSoon($localize`:@@nav.similar:Sličan ukus`) },
       {
@@ -69,7 +83,8 @@ export const routes: Routes = [
       {
         path: 'library',
         canActivate: [requireAuth],
-        ...comingSoon($localize`:@@nav.library:Moja biblioteka`),
+        loadComponent: () => import('./features/library/library').then((m) => m.Library),
+        title: $localize`:@@title.library:Moja biblioteka · BuildBookz`,
       },
       { path: 'search', ...comingSoon($localize`:@@nav.search:Pretraga`) },
       {
