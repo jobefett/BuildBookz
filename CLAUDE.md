@@ -127,5 +127,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 2 — Setup (PR #1, merged 2026-12-08; production: https://buildbookz.vercel.app)
 - [x] Phase 3 — Database and security: migrations, RLS, seed, pgTAP tests (PR #2, merged and approved 2026-12-09; no production database yet)
 - [x] Phase 4 — Auth, SSR session, profile, avatars (PR #4, merged 2026-12-09); production fixes and the cloud database in PR #5; checked by the user on the preview 2026-12-09
-- [x] Phase 5 — Catalogue and collection: `lookup-book`, catalogue, book page, library, "Add a book" (approved 2026-12-10)
+- [x] Phase 5 — Catalogue and collection: `lookup-book`, catalogue, book page, library, "Add a book" (PR #7, approved 2026-12-10)
 - [ ] Phases 6–10 — see PLAN.md
