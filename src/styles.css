@@ -7,10 +7,15 @@
 :root {
   --bb-bg: #dddcda;
   --bb-paper: #f0eeec;
-  /* multiplied with img/bck.webp; white = the photo as it is */
+  /* the main surface (.bb-paper): the paper tone, multiplied with the tint (white = as it is) */
   --bb-paper-tint: #ffffff;
-  /* the flat paper tone at the photo's edges; fills the surface the photo does not cover */
   --bb-paper-fill: #f5f3f0;
+  /* the two loose sheets in its top right corner (.bb-paper) */
+  --bb-fold-top-from: #f2f0ee;
+  --bb-fold-top-to: #fcfbf9;
+  --bb-fold-under: #f1efec;
+  --bb-fold-rim: #faf9f7;
+  --bb-fold-shade: rgb(44 36 28);
   --bb-side: #f7f6f5;
   --bb-surface: #fbfbfa;
   --bb-surface-2: #ebeae8;
@@ -23,7 +28,16 @@
   --bb-danger: #b3361f;
   --bb-letter: #fcfcfb;
   --bb-letter-side: #d3d1ce;
-  --bb-strip-filter: none;
+  /* the paper strip under each book row (book-row.css) */
+  --bb-strip: #ebeae8;
+  --bb-strip-edge: rgb(255 255 255 / 0.7);
+  /* the search box (.bb-search): its strip and the lifted corner */
+  --bb-search-paper: #dfddd9;
+  --bb-flap-from: #efeeec;
+  --bb-flap: #fcfcfb;
+  --bb-flap-to: #f6f6f5;
+  --bb-strip-shadow: drop-shadow(0 1px 1px rgb(40 32 24 / 0.35))
+    drop-shadow(-2px 4px 5px rgb(40 32 24 / 0.2));
   --bb-scrim: rgb(20 16 12 / 0.4);
   --bb-shadow: 0 10px 30px -12px rgb(40 40 40 / 0.25);
   --bb-shadow-sheet: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 30px 60px -32px rgb(40 40 40 / 0.4);
@@ -45,6 +59,11 @@
   --bb-bg: #0c0c0c;
   --bb-paper: #1a1a19;
   --bb-paper-tint: #262625;
+  --bb-fold-top-from: #2a2928;
+  --bb-fold-top-to: #31302e;
+  --bb-fold-under: #222120;
+  --bb-fold-rim: #383735;
+  --bb-fold-shade: #000000;
   --bb-side: #151514;
   --bb-surface: #232322;
   --bb-surface-2: #2d2d2c;
@@ -57,7 +76,14 @@
   --bb-danger: #f08a78;
   --bb-letter: #2a2a29;
   --bb-letter-side: #111111;
-  --bb-strip-filter: brightness(0.2) contrast(1.1);
+  --bb-strip: #2e2d2c;
+  --bb-strip-edge: rgb(255 255 255 / 0.07);
+  --bb-search-paper: #2e2d2c;
+  --bb-flap-from: #2f2e2d;
+  --bb-flap: #3a3937;
+  --bb-flap-to: #353432;
+  --bb-strip-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6))
+    drop-shadow(-2px 4px 6px rgb(0 0 0 / 0.45));
   --bb-scrim: rgb(0 0 0 / 0.55);
   --bb-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
   --bb-shadow-sheet: 0 30px 60px -32px rgb(0 0 0 / 0.8);
@@ -146,20 +172,69 @@
  */
 @layer components {
   /*
-   * The folded-paper photo at its natural size (1200 × 675), pinned to the top right corner:
-   * it never stretches or scales with the viewport. Where it does not reach (left of it on
-   * wide surfaces, below it on long pages) two flat layers in the photo's edge tone take over.
-   * Everything is multiplied with the tint, so dark mode keeps the folds.
+   * The main surface: flat paper with two loose sheets lying in the top right corner, drawn
+   * with gradients only (it replaced the photo img/bck.webp and copies its geometry). The
+   * corner is pinned to the top right and keeps its size; small screens scale it down.
+   *
+   * Each sheet is one conic-gradient centred where the sheet's edge leaves the top of the
+   * surface. Clockwise from "right" (90deg) it draws the sheet, its hard edge, then a shadow
+   * that fades out. A conic shadow widens away from that point, like a sheet that is pinned
+   * at the top and lifts more the further it goes.
+   *   top sheet:   starts 400px from the right, edge at 17.9deg (slope 1 : 3.1)
+   *   under sheet: starts 388px from the right, edge at 28.8deg (slope 1 : 1.82)
+   * The page tone is multiplied with the tint as before; the sheets and shadows use tokens.
    */
   .bb-paper {
+    --fold-scale: 1;
     background:
-      url('./assets/img/bck.webp') top right / 1200px 675px no-repeat,
-      linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)) left top /
-        max(0px, calc(100% - 1200px)) 100% no-repeat,
-      linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)) left 0 top 675px / 100% 100%
-        no-repeat,
+      /* top sheet + its shadow on the sheet underneath */
+      conic-gradient(
+        from 90deg at right calc(400px * var(--fold-scale)) top 0,
+        var(--bb-fold-top-from) 0deg,
+        var(--bb-fold-top-to) 17.8deg,
+        color-mix(in srgb, var(--bb-fold-shade) 35%, transparent) 18deg,
+        color-mix(in srgb, var(--bb-fold-shade) 25%, transparent) 19.4deg,
+        color-mix(in srgb, var(--bb-fold-shade) 17%, transparent) 21deg,
+        color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) 23deg,
+        color-mix(in srgb, var(--bb-fold-shade) 3%, transparent) 25.5deg,
+        transparent 28deg
+      ),
+      /* under sheet with a lit rim + its shadow on the page */
+        conic-gradient(
+          from 90deg at right calc(388px * var(--fold-scale)) top 0,
+          var(--bb-fold-under) 0deg 28.45deg,
+          var(--bb-fold-rim) 28.7deg,
+          color-mix(in srgb, var(--bb-fold-shade) 32%, transparent) 28.9deg,
+          color-mix(in srgb, var(--bb-fold-shade) 25%, transparent) 30.5deg,
+          color-mix(in srgb, var(--bb-fold-shade) 20%, transparent) 32.5deg,
+          color-mix(in srgb, var(--bb-fold-shade) 18%, transparent) 34.8deg,
+          color-mix(in srgb, var(--bb-fold-shade) 13%, transparent) 37.4deg,
+          color-mix(in srgb, var(--bb-fold-shade) 10%, transparent) 40.3deg,
+          color-mix(in srgb, var(--bb-fold-shade) 7%, transparent) 43.6deg,
+          color-mix(in srgb, var(--bb-fold-shade) 4%, transparent) 47.5deg,
+          color-mix(in srgb, var(--bb-fold-shade) 1.5%, transparent) 52deg,
+          transparent 57deg
+        ),
+      /* a soft shadow of fixed width along the under sheet's edge, so the shadow does not
+         taper to nothing where the sheet leaves the top. The layer is a 520 × 300 box in the
+         corner; 186.9px is where the edge crosses its gradient line. */
+        linear-gradient(
+          208.8deg,
+          transparent calc(186.9px * var(--fold-scale)),
+          color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) calc(186.9px * var(--fold-scale)),
+          color-mix(in srgb, var(--bb-fold-shade) 3%, transparent) calc(209px * var(--fold-scale)),
+          transparent calc(240px * var(--fold-scale))
+        )
+        top right / calc(520px * var(--fold-scale)) calc(300px * var(--fold-scale)) no-repeat,
+      /* the page itself */ linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)),
       var(--bb-paper-tint);
-    background-blend-mode: multiply;
+    background-blend-mode: normal, normal, normal, multiply;
+  }
+
+  @media (width <= 640px) {
+    .bb-paper {
+      --fold-scale: 0.6;
+    }
   }
 
   .bb-title {
@@ -449,47 +524,88 @@
   }
 
   /*
-   * Search box: img/search.png (paper strip with a lifted end, the icon is part of the photo).
-   * border-image keeps the icon and the folded end unscaled; in dark mode the same shape is
-   * drawn in CSS because the photo is light.
+   * Search box: a paper strip with a lifted end, drawn in CSS (it replaced img/search.png).
+   * ::before is the strip: rounded left end, the right end cut at 45deg (--cut wide),
+   * painted with gradients so drop-shadow follows the cut. ::after is the lifted corner inside
+   * that cut: one conic-gradient centred on the fold's inner point (58px 38.5px), masked to
+   * the strip's outline; it also shades the crease on its left and casts a soft shadow under
+   * its lower edge. The focus line is the input's own background, so ::after stays free.
    */
   .bb-search {
+    --cut: 56px;
+    --bb-strip: var(--bb-search-paper);
     position: relative;
     display: flex;
     align-items: center;
     max-width: 580px;
     height: 58px;
     padding: 0 64px 0 72px;
-    border-radius: 8px;
     transition: transform 0.4s var(--bb-ease);
   }
-  .bb-search::before {
+  .bb-search::before,
+  .bb-search::after {
     content: '';
     position: absolute;
-    inset: -7px 0 -18px 0;
     pointer-events: none;
-    mix-blend-mode: multiply;
-    border-image: url('./assets/img/search.png') 10 70 25 100 fill / 7px 51px 18px 72px stretch;
+  }
+  .bb-search::before {
+    inset: -1px 9px 0 7px;
+    border-radius: 16px 0 0 16px;
+    background:
+      /* lit top and bottom edges */
+      linear-gradient(var(--bb-strip-edge), transparent 1.5px) left top / calc(100% - var(--cut))
+        100% no-repeat,
+      linear-gradient(to top, var(--bb-strip-edge), transparent 1px) left bottom /
+        calc(100% - var(--cut)) 100% no-repeat,
+      /* body */ linear-gradient(var(--bb-strip), var(--bb-strip)) left top /
+        calc(100% - var(--cut) + 1px) 100% no-repeat,
+      /* the 45deg cut */
+        linear-gradient(
+          to top right,
+          var(--bb-strip) calc(50% - 0.5px),
+          transparent calc(50% + 0.5px)
+        )
+        right top / var(--cut) 100% no-repeat;
+    filter: var(--bb-strip-shadow);
+  }
+  .bb-search::after {
+    /* 40px left of the cut (room for the crease shade) + the cut itself */
+    top: -1px;
+    bottom: 0;
+    right: 9px;
+    width: calc(40px + var(--cut));
+    background: conic-gradient(
+      from 300deg at 58px 38.5px,
+      transparent 0deg,
+      color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) 34.9deg,
+      var(--bb-flap-from) 35.3deg,
+      var(--bb-flap) 70deg,
+      var(--bb-flap-to) 178deg,
+      color-mix(in srgb, var(--bb-fold-shade) 22%, transparent) 178.5deg,
+      color-mix(in srgb, var(--bb-fold-shade) 8%, transparent) 190deg,
+      transparent 205deg
+    );
+    mask:
+      linear-gradient(#000, #000) left / 40px 100% no-repeat,
+      linear-gradient(to top right, #000 calc(50% - 0.5px), transparent calc(50% + 0.5px)) right /
+        var(--cut) 100% no-repeat;
   }
   .bb-search > svg {
-    display: none;
+    position: absolute;
+    left: 31px;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    margin-top: -14px;
+    color: color-mix(in srgb, var(--bb-ink) 72%, transparent);
   }
   .bb-search:focus-within {
     transform: translateY(-1px);
   }
-  .bb-search:focus-within::after {
-    content: '';
-    position: absolute;
-    left: 72px;
-    right: 64px;
-    bottom: 12px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--bb-accent);
-  }
   .bb-search input {
     position: relative;
     flex: 1;
+    align-self: stretch;
     min-width: 0;
     border: 0;
     background: none;
@@ -499,33 +615,14 @@
   }
   .bb-search input:focus {
     outline: none;
+    background: linear-gradient(var(--bb-accent), var(--bb-accent)) left bottom 12px / 100% 2px
+      no-repeat;
   }
   .bb-search input::placeholder {
     color: var(--bb-muted);
   }
   .bb-search input::-webkit-search-cancel-button {
     display: none;
-  }
-  [data-theme='dark'] .bb-search {
-    gap: 12px;
-    padding-left: 18px;
-    background: var(--bb-surface);
-    border: 1px solid var(--bb-line);
-    border-radius: 8px 2px 2px 8px;
-    box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.6);
-  }
-  [data-theme='dark'] .bb-search::before {
-    display: none;
-  }
-  [data-theme='dark'] .bb-search > svg {
-    display: block;
-    flex: none;
-    width: 19px;
-    height: 19px;
-    color: var(--bb-muted);
-  }
-  [data-theme='dark'] .bb-search:focus-within::after {
-    left: 48px;
   }
 
   /* a small uppercase heading above a group of results */

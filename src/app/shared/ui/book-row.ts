@@ -8,7 +8,7 @@ export interface RowBook extends CoverBook {
 }
 
 /**
- * One book on a paper strip (img/strip.png): the cover sticks out above the strip,
+ * One book on a paper strip (drawn in CSS, see book-row.css): the cover sticks out above the strip,
  * on hover the strip glides right and the cover turns like a book on a shelf.
  * Extra content (rating, label) is projected to the right.
  */
