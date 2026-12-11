@@ -17,6 +17,7 @@ import { Profiles } from '../../core/profiles/profiles';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
 import { BookRow } from '../../shared/ui/book-row';
+import { Stars } from '../../shared/ui/stars';
 import { EditProfileDialog } from './edit-profile-dialog';
 import { ProfileData } from './profile-data';
 
@@ -25,7 +26,7 @@ type Tab = 'books' | 'reviews';
 /** A reader's public profile: who they are, their shelf and their reviews. */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, Avatar, BookCover, BookRow],
+  imports: [RouterLink, Avatar, BookCover, BookRow, Stars],
   templateUrl: './profile-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

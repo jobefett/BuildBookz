@@ -52,6 +52,28 @@ export const profileSchema = z.object({
     .max(500, { error: $localize`:@@validation.max500:Najviše 500 znakova.` }),
 });
 
+/** Mirrors reviews.body (at most 4000 characters, never blank: empty text means no text). */
+export const REVIEW_MAX = 4000;
+
+const ratingError = $localize`:@@validation.rating:Izaberi ocenu od 1 do 5.`;
+
+export const ratingSchema = z
+  .number({ error: ratingError })
+  .int({ error: ratingError })
+  .min(1, { error: ratingError })
+  .max(5, { error: ratingError });
+
+export const reviewSchema = z.object({
+  rating: ratingSchema,
+  body: z
+    .string()
+    .trim()
+    .max(REVIEW_MAX, {
+      error: $localize`:@@validation.reviewMax:Najviše ${REVIEW_MAX}:max: znakova.`,
+    }),
+});
+
 export type SignIn = z.infer<typeof signInSchema>;
 export type SignUp = z.infer<typeof signUpSchema>;
 export type ProfileForm = z.infer<typeof profileSchema>;
+export type ReviewForm = z.infer<typeof reviewSchema>;

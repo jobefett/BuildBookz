@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-import { signIn } from './support';
+import { openPage, signIn } from './support';
 
 test('a guest browses the catalogue and a book page', async ({ page }) => {
-  await page.goto('/sr/books');
+  await openPage(page, '/sr/books');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Knjige');
   await expect(page.getByRole('link', { name: /Hobit/ })).toBeVisible();
 
@@ -15,7 +15,7 @@ test('a guest browses the catalogue and a book page', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Mali princ/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /1984/ })).toHaveCount(0);
 
-  await page.goto('/sr/books/1984');
+  await openPage(page, '/sr/books/1984');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1984');
   await expect(page.getByText('George Orwell').first()).toBeVisible();
   await page.getByRole('tab', { name: /Ko je ima/ }).click();
@@ -53,7 +53,7 @@ test('a reader adds a book, marks it as read, finds it in the library and remove
     : { email: 'milica@example.test', slug: 'foundation', title: 'Zadužbina' };
   await signIn(page, email);
 
-  await page.goto(`/sr/books/${slug}`);
+  await openPage(page, `/sr/books/${slug}`);
   await page.getByRole('button', { name: '+ Dodaj na policu' }).click();
   await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Ko je ima (3)' })).toBeVisible();
@@ -65,13 +65,13 @@ test('a reader adds a book, marks it as read, finds it in the library and remove
     'true',
   );
 
-  await page.goto('/sr/library');
+  await openPage(page, '/sr/library');
   await page.getByRole('tab', { name: /Pročitano/ }).click();
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
   await page.getByRole('tab', { name: /Želim/ }).click();
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
 
-  await page.goto(`/sr/books/${slug}`);
+  await openPage(page, `/sr/books/${slug}`);
   await page.getByRole('button', { name: 'Ukloni', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ukloni' }).click();
   await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
@@ -80,7 +80,7 @@ test('a reader adds a book, marks it as read, finds it in the library and remove
 
 test('adding a book searches our own catalogue first', async ({ page, isMobile }) => {
   await signIn(page, isMobile ? 'jelena@example.test' : 'markosf@example.test');
-  await page.goto('/sr/books/add');
+  await openPage(page, '/sr/books/add');
   await page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' }).fill('andric');
   await expect(page).toHaveURL(/\/sr\/books\/add\?q=andric$/);
   await expect(page.getByRole('heading', { name: 'U katalogu' })).toBeVisible();

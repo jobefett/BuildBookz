@@ -10,7 +10,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
@@ -19,27 +19,32 @@ import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
 import { genreLabel } from '../../core/books/genres';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
+import { type MyReview, Reviews } from '../../core/reviews/reviews';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
+import { RatingInput } from '../../shared/ui/rating-input';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
+import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './review-dialog';
 
 type Tab = 'reviews' | 'owners';
 
 /**
- * One book: what it is, how readers rate it, who owns it, and the signed-in reader's own
- * copy (add as owned or wished, mark as read, offer for trade, remove).
+ * One book: what it is, how readers rate it, who owns it, the signed-in reader's own copy
+ * (add as owned or wished, mark as read, offer for trade, remove) and their own rating and
+ * review (stars save at once; the text is written in a dialog).
  */
 @Component({
   selector: 'app-book-page',
-  imports: [RouterLink, DecimalPipe, Avatar, BookCover, Stars],
+  imports: [RouterLink, DatePipe, DecimalPipe, Avatar, BookCover, RatingInput, Stars],
   templateUrl: './book-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookPage {
   private readonly books = inject(Books);
   private readonly shelf = inject(Shelf);
+  private readonly reviews = inject(Reviews);
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
@@ -54,6 +59,10 @@ export class BookPage {
   protected readonly genreLabel = genreLabel;
   protected readonly addOwnedLabel = $localize`:@@book.addOwned:+ Dodaj na policu`;
   protected readonly addWishLabel = $localize`:@@book.addWish:Želim je`;
+  protected readonly myRatingLabel = $localize`:@@book.myRating:Tvoja ocena`;
+  /** True while star ratings are being saved (several arrow presses save only the last). */
+  protected readonly rating = signal(false);
+  private wantedRating: number | null = null;
 
   private readonly loaded = resource({
     params: () => ({ slug: this.slug() }),
@@ -68,15 +77,22 @@ export class BookPage {
   });
 
   /**
-   * The reader's own copy; loaded again only when the book or the user changes (a string
-   * key, so refreshing the page data after a shelf action does not reload it).
+   * Book and reader as one string key: the reader's own copy and review load again only
+   * when it changes, so refreshing the page data after an action does not reload them.
    */
+  private readonly mineKey = computed(() => {
+    const bookId = this.page()?.book.id;
+    return bookId ? `${bookId}|${this.auth.user()?.id ?? ''}` : undefined;
+  });
+
   private readonly mine = resource({
-    params: () => {
-      const bookId = this.page()?.book.id;
-      return bookId ? `${bookId}|${this.auth.user()?.id ?? ''}` : undefined;
-    },
+    params: () => this.mineKey(),
     loader: ({ params }) => this.shelf.entry(params.split('|')[0]),
+  });
+
+  private readonly myReview = resource({
+    params: () => this.mineKey(),
+    loader: ({ params }) => this.reviews.mine(params.split('|')[0]),
   });
 
   protected readonly page = computed(() => this.loaded.value() ?? null);
@@ -84,6 +100,15 @@ export class BookPage {
     () => this.loaded.hasValue() && this.loaded.value() === null,
   );
   protected readonly entry = linkedSignal<MyEntry | null>(() => this.mine.value() ?? null);
+  protected readonly review = linkedSignal<MyReview | null>(() => this.myReview.value() ?? null);
+
+  /** Written reviews, the reader's own first. */
+  protected readonly writtenReviews = computed(() => {
+    const reviews = this.page()?.reviews ?? [];
+    const me = this.auth.user()?.id;
+    const own = reviews.filter((review) => review.reader.id === me);
+    return own.length ? [...own, ...reviews.filter((review) => review.reader.id !== me)] : reviews;
+  });
   protected readonly loginLink = computed(() => ({ next: `/books/${this.slug()}` }));
 
   constructor() {
@@ -91,6 +116,71 @@ export class BookPage {
     effect(() => {
       const book = this.page()?.book;
       if (book) title.setTitle(`${book.title} · BuildBookz`);
+    });
+  }
+
+  protected isMine(readerId: string): boolean {
+    return readerId === this.auth.user()?.id;
+  }
+
+  /**
+   * A star was chosen: shown at once, saved in the background. While a save runs, further
+   * choices only update the wanted value; the loop then saves the newest one.
+   */
+  protected async rate(book: Book, rating: number | null): Promise<void> {
+    if (rating === null) return;
+    if (!this.auth.signedIn()) {
+      await this.router.navigate(['/login'], { queryParams: this.loginLink() });
+      return;
+    }
+    let saved = this.review();
+    this.review.set({ rating, body: saved?.body ?? null });
+    this.wantedRating = rating;
+    if (this.rating()) return;
+
+    this.rating.set(true);
+    try {
+      while (saved?.rating !== this.wantedRating) {
+        const result = await this.reviews
+          .save(book.id, { rating: this.wantedRating })
+          .catch(() => null);
+        if (!result) {
+          this.review.set(saved);
+          this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
+          return;
+        }
+        saved = result;
+      }
+      this.review.set(saved);
+      this.loaded.reload();
+      this.toasts.show($localize`:@@review.ratingSaved:Ocena je sačuvana.`);
+    } finally {
+      this.rating.set(false);
+    }
+  }
+
+  /** Opens the review dialog (guests go to sign-in first). */
+  protected async writeReview(book: Book): Promise<void> {
+    if (!this.auth.signedIn()) {
+      await this.router.navigate(['/login'], { queryParams: this.loginLink() });
+      return;
+    }
+    const data: ReviewDialogData = {
+      book: { id: book.id, title: book.title },
+      review: this.review(),
+    };
+    const ref = this.dialog.open<ReviewDialogResult, ReviewDialogData>(ReviewDialog, {
+      data,
+      backdropClass: 'bb-backdrop',
+      panelClass: 'bb-dialog-panel',
+      ariaLabelledBy: 'review-title',
+      // with a rating the text comes next; without one, the chosen (or first) star
+      autoFocus: data.review ? '#review-body' : 'bb-rating-input [tabindex="0"]',
+    });
+    ref.closed.subscribe((result) => {
+      if (result === undefined) return;
+      this.review.set(result);
+      this.loaded.reload();
     });
   }
 
