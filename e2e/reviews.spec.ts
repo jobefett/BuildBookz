@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-import { openPage, signIn } from './support';
+import { signIn } from './support';
 
 test('a guest sees the average and written reviews; rating leads to sign-in', async ({ page }) => {
-  await openPage(page, '/sr/books/dune');
+  await page.goto('/sr/books/dune');
   // three ratings, but only Boban wrote text: the list shows written reviews only
   await expect(page.getByText('· 3 ocene')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Recenzije (1)' })).toBeVisible();
@@ -32,7 +32,7 @@ test('a reader rates a book, writes a review, changes and deletes it', async ({
   const ratings = (n: number) => `· ${n} ${n === 1 ? 'ocena' : 'ocene'}`;
 
   await signIn(page, book.email);
-  await openPage(page, `/sr/books/${book.slug}`);
+  await page.goto(`/sr/books/${book.slug}`);
   const mine = page.getByRole('radiogroup', { name: 'Tvoja ocena' });
   await expect(mine.getByRole('radio', { checked: true })).toHaveCount(0);
 
@@ -49,7 +49,6 @@ test('a reader rates a book, writes a review, changes and deletes it', async ({
   await expect(page.getByText(average(4), { exact: true })).toBeVisible();
 
   await page.reload();
-  await page.waitForLoadState('networkidle');
   await expect(mine.getByRole('radio', { name: '4 od 5' })).toHaveAttribute('aria-checked', 'true');
 
   // the text is written in a dialog that already knows the rating

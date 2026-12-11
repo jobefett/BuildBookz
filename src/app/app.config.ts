@@ -1,5 +1,9 @@
 import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import {
+  provideClientHydration,
+  withEventReplay,
+  withI18nSupport,
+} from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
 import { routes } from './app.routes';
@@ -15,6 +19,8 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
-    provideClientHydration(withEventReplay()),
+    // Without i18n support Angular skips hydration of every component that has i18n text
+    // (all of ours): they were rendered again in the browser and early input was lost.
+    provideClientHydration(withEventReplay(), withI18nSupport()),
   ],
 };

@@ -4,18 +4,8 @@ import { type Page, expect } from '@playwright/test';
 export const SEED_PASSWORD = 'buildbookz-dev';
 export const MAILPIT = 'http://127.0.0.1:54324';
 
-/**
- * Opens a page and waits until the browser app has taken it over. Today only the root
- * component is hydrated, so the page is rendered again in the browser once its lazy chunk
- * has loaded; a click or key press before that is lost.
- */
-export async function openPage(page: Page, url: string): Promise<void> {
-  await page.goto(url);
-  await page.waitForLoadState('networkidle');
-}
-
 export async function signIn(page: Page, email: string, password = SEED_PASSWORD): Promise<void> {
-  await openPage(page, '/sr/login');
+  await page.goto('/sr/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Lozinka', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Prijavi se' }).last().click();
