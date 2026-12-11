@@ -7,10 +7,15 @@
 :root {
   --bb-bg: #dddcda;
   --bb-paper: #f0eeec;
-  /* multiplied with img/bck.webp; white = the photo as it is */
+  /* the main surface (.bb-paper): the paper tone, multiplied with the tint (white = as it is) */
   --bb-paper-tint: #ffffff;
-  /* the flat paper tone at the photo's edges; fills the surface the photo does not cover */
   --bb-paper-fill: #f5f3f0;
+  /* the two loose sheets in its top right corner (.bb-paper) */
+  --bb-fold-top-from: #f2f0ee;
+  --bb-fold-top-to: #fcfbf9;
+  --bb-fold-under: #f1efec;
+  --bb-fold-rim: #faf9f7;
+  --bb-fold-shade: rgb(44 36 28);
   --bb-side: #f7f6f5;
   --bb-surface: #fbfbfa;
   --bb-surface-2: #ebeae8;
@@ -45,6 +50,11 @@
   --bb-bg: #0c0c0c;
   --bb-paper: #1a1a19;
   --bb-paper-tint: #262625;
+  --bb-fold-top-from: #2a2928;
+  --bb-fold-top-to: #31302e;
+  --bb-fold-under: #222120;
+  --bb-fold-rim: #383735;
+  --bb-fold-shade: #000000;
   --bb-side: #151514;
   --bb-surface: #232322;
   --bb-surface-2: #2d2d2c;
@@ -146,20 +156,69 @@
  */
 @layer components {
   /*
-   * The folded-paper photo at its natural size (1200 × 675), pinned to the top right corner:
-   * it never stretches or scales with the viewport. Where it does not reach (left of it on
-   * wide surfaces, below it on long pages) two flat layers in the photo's edge tone take over.
-   * Everything is multiplied with the tint, so dark mode keeps the folds.
+   * The main surface: flat paper with two loose sheets lying in the top right corner, drawn
+   * with gradients only (it replaced the photo img/bck.webp and copies its geometry). The
+   * corner is pinned to the top right and keeps its size; small screens scale it down.
+   *
+   * Each sheet is one conic-gradient centred where the sheet's edge leaves the top of the
+   * surface. Clockwise from "right" (90deg) it draws the sheet, its hard edge, then a shadow
+   * that fades out. A conic shadow widens away from that point, like a sheet that is pinned
+   * at the top and lifts more the further it goes.
+   *   top sheet:   starts 400px from the right, edge at 17.9deg (slope 1 : 3.1)
+   *   under sheet: starts 388px from the right, edge at 28.8deg (slope 1 : 1.82)
+   * The page tone is multiplied with the tint as before; the sheets and shadows use tokens.
    */
   .bb-paper {
+    --fold-scale: 1;
     background:
-      url('./assets/img/bck.webp') top right / 1200px 675px no-repeat,
-      linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)) left top /
-        max(0px, calc(100% - 1200px)) 100% no-repeat,
-      linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)) left 0 top 675px / 100% 100%
-        no-repeat,
+      /* top sheet + its shadow on the sheet underneath */
+      conic-gradient(
+        from 90deg at right calc(400px * var(--fold-scale)) top 0,
+        var(--bb-fold-top-from) 0deg,
+        var(--bb-fold-top-to) 17.8deg,
+        color-mix(in srgb, var(--bb-fold-shade) 35%, transparent) 18deg,
+        color-mix(in srgb, var(--bb-fold-shade) 25%, transparent) 19.4deg,
+        color-mix(in srgb, var(--bb-fold-shade) 17%, transparent) 21deg,
+        color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) 23deg,
+        color-mix(in srgb, var(--bb-fold-shade) 3%, transparent) 25.5deg,
+        transparent 28deg
+      ),
+      /* under sheet with a lit rim + its shadow on the page */
+        conic-gradient(
+          from 90deg at right calc(388px * var(--fold-scale)) top 0,
+          var(--bb-fold-under) 0deg 28.45deg,
+          var(--bb-fold-rim) 28.7deg,
+          color-mix(in srgb, var(--bb-fold-shade) 32%, transparent) 28.9deg,
+          color-mix(in srgb, var(--bb-fold-shade) 25%, transparent) 30.5deg,
+          color-mix(in srgb, var(--bb-fold-shade) 20%, transparent) 32.5deg,
+          color-mix(in srgb, var(--bb-fold-shade) 18%, transparent) 34.8deg,
+          color-mix(in srgb, var(--bb-fold-shade) 13%, transparent) 37.4deg,
+          color-mix(in srgb, var(--bb-fold-shade) 10%, transparent) 40.3deg,
+          color-mix(in srgb, var(--bb-fold-shade) 7%, transparent) 43.6deg,
+          color-mix(in srgb, var(--bb-fold-shade) 4%, transparent) 47.5deg,
+          color-mix(in srgb, var(--bb-fold-shade) 1.5%, transparent) 52deg,
+          transparent 57deg
+        ),
+      /* a soft shadow of fixed width along the under sheet's edge, so the shadow does not
+         taper to nothing where the sheet leaves the top. The layer is a 520 × 300 box in the
+         corner; 186.9px is where the edge crosses its gradient line. */
+        linear-gradient(
+          208.8deg,
+          transparent calc(186.9px * var(--fold-scale)),
+          color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) calc(186.9px * var(--fold-scale)),
+          color-mix(in srgb, var(--bb-fold-shade) 3%, transparent) calc(209px * var(--fold-scale)),
+          transparent calc(240px * var(--fold-scale))
+        )
+        top right / calc(520px * var(--fold-scale)) calc(300px * var(--fold-scale)) no-repeat,
+      /* the page itself */ linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)),
       var(--bb-paper-tint);
-    background-blend-mode: multiply;
+    background-blend-mode: normal, normal, normal, multiply;
+  }
+
+  @media (width <= 640px) {
+    .bb-paper {
+      --fold-scale: 0.6;
+    }
   }
 
   .bb-title {
