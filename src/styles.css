@@ -31,6 +31,11 @@
   /* the paper strip under each book row (book-row.css) */
   --bb-strip: #ebeae8;
   --bb-strip-edge: rgb(255 255 255 / 0.7);
+  /* the search box (.bb-search): its strip and the lifted corner */
+  --bb-search-paper: #dfddd9;
+  --bb-flap-from: #efeeec;
+  --bb-flap: #fcfcfb;
+  --bb-flap-to: #f6f6f5;
   --bb-strip-shadow: drop-shadow(0 1px 1px rgb(40 32 24 / 0.35))
     drop-shadow(-2px 4px 5px rgb(40 32 24 / 0.2));
   --bb-scrim: rgb(20 16 12 / 0.4);
@@ -73,6 +78,10 @@
   --bb-letter-side: #111111;
   --bb-strip: #2e2d2c;
   --bb-strip-edge: rgb(255 255 255 / 0.07);
+  --bb-search-paper: #2e2d2c;
+  --bb-flap-from: #2f2e2d;
+  --bb-flap: #3a3937;
+  --bb-flap-to: #353432;
   --bb-strip-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6))
     drop-shadow(-2px 4px 6px rgb(0 0 0 / 0.45));
   --bb-scrim: rgb(0 0 0 / 0.55);
@@ -515,47 +524,88 @@
   }
 
   /*
-   * Search box: img/search.png (paper strip with a lifted end, the icon is part of the photo).
-   * border-image keeps the icon and the folded end unscaled; in dark mode the same shape is
-   * drawn in CSS because the photo is light.
+   * Search box: a paper strip with a lifted end, drawn in CSS (it replaced img/search.png).
+   * ::before is the strip: rounded left end, the right end cut at 45deg (--cut wide),
+   * painted with gradients so drop-shadow follows the cut. ::after is the lifted corner inside
+   * that cut: one conic-gradient centred on the fold's inner point (58px 38.5px), masked to
+   * the strip's outline; it also shades the crease on its left and casts a soft shadow under
+   * its lower edge. The focus line is the input's own background, so ::after stays free.
    */
   .bb-search {
+    --cut: 56px;
+    --bb-strip: var(--bb-search-paper);
     position: relative;
     display: flex;
     align-items: center;
     max-width: 580px;
     height: 58px;
     padding: 0 64px 0 72px;
-    border-radius: 8px;
     transition: transform 0.4s var(--bb-ease);
   }
-  .bb-search::before {
+  .bb-search::before,
+  .bb-search::after {
     content: '';
     position: absolute;
-    inset: -7px 0 -18px 0;
     pointer-events: none;
-    mix-blend-mode: multiply;
-    border-image: url('./assets/img/search.png') 10 70 25 100 fill / 7px 51px 18px 72px stretch;
+  }
+  .bb-search::before {
+    inset: -1px 9px 0 7px;
+    border-radius: 16px 0 0 16px;
+    background:
+      /* lit top and bottom edges */
+      linear-gradient(var(--bb-strip-edge), transparent 1.5px) left top / calc(100% - var(--cut))
+        100% no-repeat,
+      linear-gradient(to top, var(--bb-strip-edge), transparent 1px) left bottom /
+        calc(100% - var(--cut)) 100% no-repeat,
+      /* body */ linear-gradient(var(--bb-strip), var(--bb-strip)) left top /
+        calc(100% - var(--cut) + 1px) 100% no-repeat,
+      /* the 45deg cut */
+        linear-gradient(
+          to top right,
+          var(--bb-strip) calc(50% - 0.5px),
+          transparent calc(50% + 0.5px)
+        )
+        right top / var(--cut) 100% no-repeat;
+    filter: var(--bb-strip-shadow);
+  }
+  .bb-search::after {
+    /* 40px left of the cut (room for the crease shade) + the cut itself */
+    top: -1px;
+    bottom: 0;
+    right: 9px;
+    width: calc(40px + var(--cut));
+    background: conic-gradient(
+      from 300deg at 58px 38.5px,
+      transparent 0deg,
+      color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) 34.9deg,
+      var(--bb-flap-from) 35.3deg,
+      var(--bb-flap) 70deg,
+      var(--bb-flap-to) 178deg,
+      color-mix(in srgb, var(--bb-fold-shade) 22%, transparent) 178.5deg,
+      color-mix(in srgb, var(--bb-fold-shade) 8%, transparent) 190deg,
+      transparent 205deg
+    );
+    mask:
+      linear-gradient(#000, #000) left / 40px 100% no-repeat,
+      linear-gradient(to top right, #000 calc(50% - 0.5px), transparent calc(50% + 0.5px)) right /
+        var(--cut) 100% no-repeat;
   }
   .bb-search > svg {
-    display: none;
+    position: absolute;
+    left: 31px;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    margin-top: -14px;
+    color: color-mix(in srgb, var(--bb-ink) 72%, transparent);
   }
   .bb-search:focus-within {
     transform: translateY(-1px);
   }
-  .bb-search:focus-within::after {
-    content: '';
-    position: absolute;
-    left: 72px;
-    right: 64px;
-    bottom: 12px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--bb-accent);
-  }
   .bb-search input {
     position: relative;
     flex: 1;
+    align-self: stretch;
     min-width: 0;
     border: 0;
     background: none;
@@ -565,33 +615,14 @@
   }
   .bb-search input:focus {
     outline: none;
+    background: linear-gradient(var(--bb-accent), var(--bb-accent)) left bottom 12px / 100% 2px
+      no-repeat;
   }
   .bb-search input::placeholder {
     color: var(--bb-muted);
   }
   .bb-search input::-webkit-search-cancel-button {
     display: none;
-  }
-  [data-theme='dark'] .bb-search {
-    gap: 12px;
-    padding-left: 18px;
-    background: var(--bb-surface);
-    border: 1px solid var(--bb-line);
-    border-radius: 8px 2px 2px 8px;
-    box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.6);
-  }
-  [data-theme='dark'] .bb-search::before {
-    display: none;
-  }
-  [data-theme='dark'] .bb-search > svg {
-    display: block;
-    flex: none;
-    width: 19px;
-    height: 19px;
-    color: var(--bb-muted);
-  }
-  [data-theme='dark'] .bb-search:focus-within::after {
-    left: 48px;
   }
 
   /* a small uppercase heading above a group of results */
