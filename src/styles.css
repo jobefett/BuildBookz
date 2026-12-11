@@ -22,6 +22,8 @@
   --bb-ink: #1c1c1b;
   --bb-muted: #72706d;
   --bb-line: #dcdad7;
+  /* an empty star of the editable rating: 3:1 against paper and surfaces (WCAG non-text) */
+  --bb-star-empty: #858380;
   --bb-accent: #e8692a;
   --bb-accent-text: #b44c17;
   --bb-accent-ink: #ffffff;
@@ -70,6 +72,7 @@
   --bb-ink: #efeeec;
   --bb-muted: #a3a09c;
   --bb-line: #353432;
+  --bb-star-empty: #7c7a77;
   --bb-accent: #f07a3a;
   --bb-accent-text: #f39a63;
   --bb-accent-ink: #1a1a19;
@@ -99,6 +102,7 @@
   --color-ink: var(--bb-ink);
   --color-muted: var(--bb-muted);
   --color-line: var(--bb-line);
+  --color-star-empty: var(--bb-star-empty);
   --color-accent: var(--bb-accent);
   --color-accent-text: var(--bb-accent-text);
   --color-accent-ink: var(--bb-accent-ink);

@@ -137,6 +137,7 @@ bookz/
 
 **Phase 6 — Reviews and ratings**
 - Review CRUD; rating component (accessible, keyboard); average rating on the book.
+- Decided: any signed-in reader rates any book; stars save at once, the text is written in a dialog; the book page lists written reviews only (ratings without text count in the average).
 
 **Phase 7 — Search and discovery**
 - Global search (books, users), "who owns X" page, pagination.

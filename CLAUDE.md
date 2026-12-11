@@ -124,6 +124,7 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | 2026-12-11 | The main surface (`.bb-paper`) no longer uses the photo `bck.webp`: the two loose sheets in its top right corner are drawn with CSS gradients only (conic gradients for the sheets and their shadows, tokens `--bb-fold-*` for light and dark mode), copying the photo's geometry. The paper texture was dropped. Prototype for comparison: `design/paper-corner/`. |
 | 2026-12-11 | The paper strip under each book row (`book-row.css`) is drawn with CSS instead of `strip.png`: gradients for the body and the arrow (so `drop-shadow` follows its outline), tokens `--bb-strip`, `--bb-strip-edge`, `--bb-strip-shadow` for light and dark mode. `strip.png` was removed. Prototype for comparison: `design/paper-strip/`. |
 | 2026-12-11 | The search box (`.bb-search`) is drawn with CSS instead of `search.png`, in light **and** dark mode (dark mode used to show a plain box): the strip with a 45° cut on `::before`, the lifted corner as a masked conic gradient on `::after`, the Lucide icon instead of the icon in the photo, the focus line as the input's background. Tokens `--bb-search-paper`, `--bb-flap-*`. `search.png` was removed; `src/assets/img/` is empty. Prototype: `design/paper-search/`. The corner, strip and search box changes are in PR #8 (`ui-css-paper`). |
+| 2026-12-11 | Phase 6 (reviews and ratings): **any signed-in reader rates any book** (no shelf needed); rating does **not** mark a book as read. On the book page the stars ("Your rating") save at once; the text is written in a dialog (`features/books/review-dialog.ts`) that also deletes the rating and text. The editable stars are `bb-rating-input` (WAI-ARIA radio group: arrows, Home/End; also a Reactive Forms control); empty stars use `--bb-star-empty` (3:1 contrast). A rating without text has `body` **null**, never blank (constraint `reviews_body_not_blank`); the book page's "Reviews" tab and the profile list only written reviews (the reader's own first on the book page), every rating counts in the average. |
 
 ## Phase status
 
@@ -133,4 +134,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 3 — Database and security: migrations, RLS, seed, pgTAP tests (PR #2, merged and approved 2026-12-09; no production database yet)
 - [x] Phase 4 — Auth, SSR session, profile, avatars (PR #4, merged 2026-12-09); production fixes and the cloud database in PR #5; checked by the user on the preview 2026-12-09
 - [x] Phase 5 — Catalogue and collection: `lookup-book`, catalogue, book page, library, "Add a book" (PR #7, approved 2026-12-10)
-- [ ] Phases 6–10 — see PLAN.md
+- [x] Phase 6 — Reviews and ratings: rating input, review dialog, written reviews on the book page (PR #9, approved 2026-12-11)
+- [ ] Phases 7–10 — see PLAN.md

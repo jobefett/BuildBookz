@@ -1,0 +1,79 @@
+<div class="relative">
+  <h2 id="review-title" class="pr-8 text-[26px] font-medium">
+    @if (data.review?.body) {
+      <ng-container i18n="@@review.title.edit">Tvoja recenzija</ng-container>
+    } @else {
+      <ng-container i18n="@@review.title.new">Napiši recenziju</ng-container>
+    }
+  </h2>
+  <p class="mt-1 truncate text-muted">{{ data.book.title }}</p>
+  <button
+    type="button"
+    class="bb-icon-btn absolute -top-2 -right-2 bg-surface-2 transition-transform hover:rotate-90"
+    (click)="close()"
+    i18n-aria-label="@@dialog.close"
+    aria-label="Zatvori"
+  >
+    <svg lucideX class="size-5" aria-hidden="true"></svg>
+  </button>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="bb-field">
+      <span aria-hidden="true">{{ ratingLabel }}</span>
+      <bb-rating-input
+        class="self-start"
+        formControlName="rating"
+        [label]="ratingLabel"
+        [attr.aria-invalid]="!!errorOf(form.controls.rating)"
+        [attr.aria-describedby]="errorOf(form.controls.rating) ? 'review-rating-error' : null"
+      />
+      @if (errorOf(form.controls.rating); as message) {
+        <small id="review-rating-error" class="bb-error">{{ message }}</small>
+      }
+    </div>
+    <label class="bb-field">
+      <span i18n="@@review.field.body">Tekst (nije obavezno)</span>
+      <textarea
+        id="review-body"
+        formControlName="body"
+        rows="7"
+        [attr.maxlength]="max"
+        aria-describedby="review-body-count"
+        [attr.aria-invalid]="!!errorOf(form.controls.body)"
+        i18n-placeholder="@@review.field.placeholder"
+        placeholder="Šta ti se dopalo, a šta nije?"
+      ></textarea>
+      <small id="review-body-count" class="mt-1 self-end text-xs text-muted tabular-nums"
+        >{{ form.controls.body.value.length }} / {{ max }}</small
+      >
+      @if (errorOf(form.controls.body); as message) {
+        <small class="bb-error">{{ message }}</small>
+      }
+    </label>
+
+    @if (failed()) {
+      <p class="bb-notice" data-tone="error" role="alert" i18n="@@review.error">
+        Nije uspelo. Pokušaj ponovo za koji trenutak.
+      </p>
+    }
+
+    <div class="mt-5 flex flex-wrap items-center gap-2.5">
+      @if (data.review) {
+        <button
+          type="button"
+          class="bb-btn bb-btn-ghost"
+          [disabled]="busy()"
+          (click)="remove()"
+          i18n="@@review.remove"
+        >
+          Obriši
+        </button>
+      }
+      <span class="flex-1"></span>
+      <button type="button" class="bb-btn" (click)="close()" i18n="@@dialog.cancel">Otkaži</button>
+      <button type="submit" class="bb-btn bb-btn-primary" [disabled]="busy()" i18n="@@review.save">
+        Sačuvaj
+      </button>
+    </div>
+  </form>
+</div>

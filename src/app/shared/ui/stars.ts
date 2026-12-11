@@ -10,7 +10,7 @@ import { formatNumber } from '@angular/common';
 
 /**
  * A read-only 1–5 star rating; an average fills the last star partly (3.6 → three and a
- * bit over half). Screen readers hear the number. The editable rating arrives with reviews.
+ * bit over half). Screen readers hear the number. The editable rating is `bb-rating-input`.
  */
 @Component({
   selector: 'bb-stars',

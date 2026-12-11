@@ -2,6 +2,7 @@ import {
   emailSchema,
   passwordSchema,
   profileSchema,
+  reviewSchema,
   signUpSchema,
   usernameSchema,
 } from './schemas';
@@ -38,5 +39,19 @@ describe('validation schemas', () => {
     expect(profileSchema.safeParse({ ...ok, display_name: '   ' }).success).toBe(false);
     expect(profileSchema.safeParse({ ...ok, city: 'x'.repeat(61) }).success).toBe(false);
     expect(profileSchema.safeParse({ ...ok, bio: 'x'.repeat(501) }).success).toBe(false);
+  });
+
+  it('takes a rating from 1 to 5 and trims the review text', () => {
+    expect(reviewSchema.parse({ rating: 4, body: '  Divna.  ' })).toEqual({
+      rating: 4,
+      body: 'Divna.',
+    });
+    for (const rating of [null, 0, 6, 3.5]) {
+      const result = reviewSchema.safeParse({ rating, body: '' });
+      expect(result.success, String(rating)).toBe(false);
+      expect(result.error?.issues[0]?.message).toBe('Izaberi ocenu od 1 do 5.');
+    }
+    expect(reviewSchema.safeParse({ rating: 5, body: 'a'.repeat(4001) }).success).toBe(false);
+    expect(reviewSchema.safeParse({ rating: 5, body: ` ${'a'.repeat(4000)} ` }).success).toBe(true);
   });
 });

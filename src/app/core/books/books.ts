@@ -89,7 +89,10 @@ const EMPTY_STATS: BookStats = {
 export class Books {
   private readonly supabase = inject(Supabase);
 
-  /** A book with its counts, owners and reviews; null when the slug is unknown. */
+  /**
+   * A book with its counts, owners and written reviews (ratings without text only count in
+   * the stats); null when the slug is unknown.
+   */
   async page(slug: string): Promise<BookPageData | null> {
     if (!this.supabase.client) return null;
     return this.supabase.cached(`book.${slug}`, async () => {
@@ -109,6 +112,7 @@ export class Books {
           .from('reviews')
           .select(`rating, body, created_at, reader:profiles!inner(${READER_COLUMNS})`)
           .eq('book_id', book.id)
+          .not('body', 'is', null)
           .order('created_at', { ascending: false }),
       ]);
       return {

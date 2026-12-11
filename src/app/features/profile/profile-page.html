@@ -117,15 +117,7 @@
               >
               <small class="block text-xs text-muted">{{ review.book.authors[0] }}</small>
             </span>
-            <span
-              class="shrink-0 text-accent"
-              role="img"
-              [attr.aria-label]="review.rating + ' / 5'"
-            >
-              @for (star of [1, 2, 3, 4, 5]; track star) {
-                <span [class.text-line]="star > review.rating" aria-hidden="true">★</span>
-              }
-            </span>
+            <bb-stars class="shrink-0" [value]="review.rating" />
           </header>
           <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
             {{ review.body }}
