@@ -28,7 +28,11 @@
   --bb-danger: #b3361f;
   --bb-letter: #fcfcfb;
   --bb-letter-side: #d3d1ce;
-  --bb-strip-filter: none;
+  /* the paper strip under each book row (book-row.css) */
+  --bb-strip: #ebeae8;
+  --bb-strip-edge: rgb(255 255 255 / 0.7);
+  --bb-strip-shadow: drop-shadow(0 1px 1px rgb(40 32 24 / 0.35))
+    drop-shadow(-2px 4px 5px rgb(40 32 24 / 0.2));
   --bb-scrim: rgb(20 16 12 / 0.4);
   --bb-shadow: 0 10px 30px -12px rgb(40 40 40 / 0.25);
   --bb-shadow-sheet: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 30px 60px -32px rgb(40 40 40 / 0.4);
@@ -67,7 +71,10 @@
   --bb-danger: #f08a78;
   --bb-letter: #2a2a29;
   --bb-letter-side: #111111;
-  --bb-strip-filter: brightness(0.2) contrast(1.1);
+  --bb-strip: #2e2d2c;
+  --bb-strip-edge: rgb(255 255 255 / 0.07);
+  --bb-strip-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6))
+    drop-shadow(-2px 4px 6px rgb(0 0 0 / 0.45));
   --bb-scrim: rgb(0 0 0 / 0.55);
   --bb-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
   --bb-shadow-sheet: 0 30px 60px -32px rgb(0 0 0 / 0.8);

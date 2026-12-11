@@ -11,14 +11,36 @@
   animation: bb-up 0.45s var(--bb-ease) backwards;
   transition: transform 0.5s var(--bb-ease);
 }
+/*
+ * The paper strip: the row's box (2px further left, ending 8px before its right edge) with
+ * an arrow of --tip on the right. The shape is painted with gradients instead of clipped,
+ * so drop-shadow follows the arrow.
+ */
 .row::before {
+  --tip: 31px;
   content: '';
   position: absolute;
-  inset: -7px 0 -10px -12px;
+  inset: 0 8px 0 -2px;
   z-index: -1;
   pointer-events: none;
-  filter: var(--bb-strip-filter);
-  border-image: url('../../../assets/img/strip.png') 12 75 17 20 fill / 7px 45px 10px 12px stretch;
+  background:
+    /* lit top and bottom edges */
+    linear-gradient(var(--bb-strip-edge), transparent 1.5px) left top / calc(100% - var(--tip)) 100%
+      no-repeat,
+    linear-gradient(to top, var(--bb-strip-edge), transparent 1px) left bottom /
+      calc(100% - var(--tip)) 100% no-repeat,
+    /* body */ linear-gradient(var(--bb-strip), var(--bb-strip)) left top /
+      calc(100% - var(--tip) + 1px) 100% no-repeat,
+    /* the arrow: two triangles */
+    linear-gradient(to top right, var(--bb-strip) calc(50% - 0.5px), transparent calc(50% + 0.5px))
+      right top / var(--tip) 50.5% no-repeat,
+    linear-gradient(
+        to bottom right,
+        var(--bb-strip) calc(50% - 0.5px),
+        transparent calc(50% + 0.5px)
+      )
+      right bottom / var(--tip) 50.5% no-repeat;
+  filter: var(--bb-strip-shadow);
 }
 .row:hover,
 .row:focus-visible {

@@ -122,6 +122,7 @@ design/             HTML prototypes from phase 1 (not part of the build)
 | 2026-12-10 | The cloud project gives API roles (`anon`, `authenticated`, **`service_role`**) no table privileges on tables migrations create; the local stack gave all (lesson: `lookup-book` failed on cloud with "permission denied for table books"). **Every migration grants explicitly, also to `service_role`** (today only `select, insert` on `books`). Local default privileges were made as strict as cloud (`service_role_grants` migration), so a missing grant fails locally too. Function logs on cloud: `npx supabase logs --remote --service functions`. |
 | 2026-12-10 | The question journal rules moved from the global `~/.claude/CLAUDE.md` into `CLAUDE.local.md` (personal, not committed), so they apply to this project only. |
 | 2026-12-11 | The main surface (`.bb-paper`) no longer uses the photo `bck.webp`: the two loose sheets in its top right corner are drawn with CSS gradients only (conic gradients for the sheets and their shadows, tokens `--bb-fold-*` for light and dark mode), copying the photo's geometry. The paper texture was dropped. Prototype for comparison: `design/paper-corner/`. |
+| 2026-12-11 | The paper strip under each book row (`book-row.css`) is drawn with CSS instead of `strip.png`: gradients for the body and the arrow (so `drop-shadow` follows its outline), tokens `--bb-strip`, `--bb-strip-edge`, `--bb-strip-shadow` for light and dark mode. `strip.png` was removed. Prototype for comparison: `design/paper-strip/`. |
 
 ## Phase status
 
