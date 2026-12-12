@@ -140,5 +140,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 4 — Auth, SSR session, profile, avatars (PR #4, merged 2026-12-09); production fixes and the cloud database in PR #5; checked by the user on the preview 2026-12-09
 - [x] Phase 5 — Catalogue and collection: `lookup-book`, catalogue, book page, library, "Add a book" (PR #7, approved 2026-12-10)
 - [x] Phase 6 — Reviews and ratings: rating input, review dialog, written reviews on the book page (PR #9, approved 2026-12-11)
-- [x] Phase 7 — Search and discovery: search, readers, similar taste, statistics, paging everywhere (approved 2026-12-13)
+- [x] Phase 7 — Search and discovery: search, readers, similar taste, statistics, paging everywhere (PR #11, approved 2026-12-13)
 - [ ] Phases 8–10 — see PLAN.md
