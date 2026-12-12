@@ -7,7 +7,6 @@ import {
   PLATFORM_ID,
   inject,
   input,
-  resource,
   signal,
   untracked,
 } from '@angular/core';
@@ -15,14 +14,18 @@ import { isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 
-import { Books, type LookupHit } from '../../core/books/books';
+import { Books, LOOKUP_PAGE_SIZE, type LookupHit } from '../../core/books/books';
+import { pagedResource } from '../../core/data/paged';
 import { injectLang } from '../../core/i18n/locale';
 import { BookCover } from '../../shared/ui/book-cover';
+import { InputValue } from '../../shared/forms/input-value';
 import { BookRow } from '../../shared/ui/book-row';
+import { LoadMore } from '../../shared/ui/load-more';
 import { Toasts } from '../../shared/ui/toast';
 
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 450;
+const CATALOGUE_PAGE = 8;
 
 /**
  * "Add a book": search our catalogue and Open Library / Google Books by title, author or
@@ -30,7 +33,7 @@ const DEBOUNCE_MS = 450;
  */
 @Component({
   selector: 'app-add-book',
-  imports: [RouterLink, LucideSearch, BookCover, BookRow],
+  imports: [RouterLink, LucideSearch, BookCover, BookRow, InputValue, LoadMore],
   templateUrl: './add-book.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -51,37 +54,43 @@ export class AddBook {
 
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly catalogue = resource({
+  protected readonly catalogue = pagedResource({
     params: () => this.searchable(),
-    loader: ({ params }) => this.books.searchCatalogue(params),
+    pageSize: CATALOGUE_PAGE,
+    load: (term, page) => this.books.searchCatalogue(term, page),
   });
 
   /** Outside sources only from the browser: the server page does not wait for them. */
-  protected readonly outside = resource({
+  protected readonly outside = pagedResource({
     params: () => (this.browser ? this.searchable() : undefined),
-    loader: ({ params }) => this.books.lookup(params, this.lang),
+    pageSize: LOOKUP_PAGE_SIZE,
+    load: async (term, page) => {
+      const result = await this.books.lookup(term, this.lang, page.offset / page.limit + 1);
+      if (!result.ok) throw new Error(result.code);
+      return { rows: result.value.results, hasMore: result.value.hasMore, total: null };
+    },
   });
 
-  /** Outside hits that are not already listed from our catalogue. */
+  /** Outside hits that are not already listed from our catalogue (each one once). */
   protected readonly hits = computed<LookupHit[]>(() => {
-    const result = this.outside.value();
-    if (!result?.ok) return [];
-    const local = new Set((this.catalogue.value() ?? []).map((b) => b.slug));
-    return result.value.filter((hit) => !hit.slug || !local.has(hit.slug));
+    const local = new Set(this.catalogue.items().map((b) => b.slug));
+    const seen = new Set<string>();
+    return this.outside.items().filter((hit) => {
+      const key = `${hit.source}:${hit.id}`;
+      if (seen.has(key) || (hit.slug && local.has(hit.slug))) return false;
+      seen.add(key);
+      return true;
+    });
   });
-  protected readonly outsideFailed = computed(() => {
-    const result = this.outside.value();
-    return this.outside.status() === 'error' || (!!result && !result.ok);
-  });
-  protected readonly searching = computed(
-    () => this.catalogue.isLoading() || this.outside.isLoading(),
-  );
+  /** The first page of outside results failed (later pages offer to try again). */
+  protected readonly outsideFailed = computed(() => this.outside.failed() && !this.outside.ready());
+  protected readonly searching = computed(() => this.catalogue.loading() || this.outside.loading());
   protected readonly nothingFound = computed(
     () =>
       !!this.searchable() &&
       !this.searching() &&
-      this.outside.value()?.ok === true &&
-      !(this.catalogue.value() ?? []).length &&
+      this.outside.ready() &&
+      !this.catalogue.items().length &&
       !this.hits().length,
   );
 

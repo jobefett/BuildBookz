@@ -5,6 +5,8 @@ import {
   type LookupDeps,
   type StoredBook,
   LookupError,
+  MAX_PAGE,
+  PAGE_SIZE,
   importBook,
   requestSchema,
   search,
@@ -94,6 +96,15 @@ describe('request schema', () => {
       requestSchema.safeParse({ action: 'import', source: 'googlebooks', id: 'a/b?c=d' }).success,
     ).toBe(false);
     expect(requestSchema.safeParse({ action: 'search', query: 'x' }).success).toBe(false);
+  });
+  it('accepts a page from 1 to MAX_PAGE and defaults to the first', () => {
+    const first = requestSchema.parse({ action: 'search', query: 'dune' });
+    expect(first).toMatchObject({ page: 1 });
+    for (const page of [0, MAX_PAGE + 1, 1.5, '2']) {
+      expect(requestSchema.safeParse({ action: 'search', query: 'dune', page }).success).toBe(
+        false,
+      );
+    }
   });
 });
 
@@ -207,11 +218,12 @@ describe('search', () => {
         external_id: null,
       },
     ]);
-    const results = await search(
+    const { results, hasMore } = await search(
       deps(fakeFetch({ 'openlibrary.org/search.json': searchDoc }), store),
       'dune',
       'sr',
     );
+    expect(hasMore).toBe(false);
     expect(results).toEqual([
       {
         source: 'openlibrary',
@@ -247,10 +259,13 @@ describe('search', () => {
       },
     };
     const { store } = memoryStore();
-    expect(await search(deps(fakeFetch(routes, calls), store), 'drina', 'sr')).toEqual([]);
+    expect((await search(deps(fakeFetch(routes, calls), store), 'drina', 'sr')).results).toEqual(
+      [],
+    );
     expect(calls.some((c) => c.includes('googleapis'))).toBe(false);
 
-    const withKey = await search(deps(fakeFetch(routes), store, 'test-key'), 'drina', 'sr');
+    const withKey = (await search(deps(fakeFetch(routes), store, 'test-key'), 'drina', 'sr'))
+      .results;
     expect(withKey).toHaveLength(1);
     expect(withKey[0]).toMatchObject({
       source: 'googlebooks',
@@ -264,7 +279,8 @@ describe('search', () => {
     const routes = { ...OL_ROUTES, 'openlibrary.org/isbn/9780441172719.json': OL_EDITION };
     const empty = memoryStore();
     const found = await search(deps(fakeFetch(routes), empty.store), '0-441-17271-7', 'en');
-    expect(found.map((r) => r.id)).toEqual(['OL22597282M']);
+    expect(found.results.map((r) => r.id)).toEqual(['OL22597282M']);
+    expect(found.hasMore).toBe(false);
 
     const stored = memoryStore([
       {
@@ -275,7 +291,39 @@ describe('search', () => {
         external_id: null,
       },
     ]);
-    expect(await search(deps(fakeFetch(routes), stored.store), '9780441172719', 'en')).toEqual([]);
+    expect(await search(deps(fakeFetch(routes), stored.store), '9780441172719', 'en')).toEqual({
+      results: [],
+      hasMore: false,
+    });
+  });
+
+  it('asks Open Library for the requested page and says when more pages exist', async () => {
+    const calls: string[] = [];
+    const routes = { 'openlibrary.org/search.json': { ...searchDoc, numFound: 25 } };
+    const { store } = memoryStore();
+
+    const second = await search(deps(fakeFetch(routes, calls), store), 'dune', 'sr', 2);
+    expect(second.hasMore).toBe(true);
+    expect(new URL(calls[0]).searchParams.get('page')).toBe('2');
+    expect(new URL(calls[0]).searchParams.get('limit')).toBe(String(PAGE_SIZE));
+
+    const third = await search(deps(fakeFetch(routes), store), 'dune', 'sr', 3);
+    expect(third.hasMore).toBe(false);
+
+    const capped = { 'openlibrary.org/search.json': { ...searchDoc, numFound: 5000 } };
+    expect((await search(deps(fakeFetch(capped), store), 'dune', 'sr', MAX_PAGE)).hasMore).toBe(
+      false,
+    );
+  });
+
+  it('fills only the first page from Google Books', async () => {
+    const calls: string[] = [];
+    const routes = {
+      'openlibrary.org/search.json': { docs: [], numFound: 0 },
+      'www.googleapis.com/books/v1/volumes': { items: [] },
+    };
+    await search(deps(fakeFetch(routes, calls), memoryStore().store, 'key'), 'drina', 'sr', 2);
+    expect(calls.some((c) => c.includes('googleapis'))).toBe(false);
   });
 
   it('fails when Open Library is down and nothing else answered', async () => {

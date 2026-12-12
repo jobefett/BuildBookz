@@ -16,7 +16,11 @@ export interface RowBook extends CoverBook {
   selector: 'bb-book-row',
   imports: [RouterLink, BookCover],
   template: `
-    <a class="row" [routerLink]="['/books', book().slug]" [style.animation-delay.ms]="index() * 40">
+    <a
+      class="row"
+      [routerLink]="['/books', book().slug]"
+      [style.animation-delay.ms]="(index() % 20) * 40"
+    >
       <bb-book-cover class="cover" [book]="book()" decorative />
       <span class="min-w-0 flex-1 py-3">
         <b class="block truncate text-base leading-tight font-semibold">{{ book().title }}</b>

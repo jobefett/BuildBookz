@@ -4,8 +4,18 @@ import { type Page, expect } from '@playwright/test';
 export const SEED_PASSWORD = 'buildbookz-dev';
 export const MAILPIT = 'http://127.0.0.1:54324';
 
+/**
+ * Opens a page and waits until Angular has hydrated it (it then removes the `ngh` markers of
+ * the server-rendered HTML). Typing or submitting earlier is lost: text is reset, and a form
+ * submitted before hydration reloads the page (a known limit, see CLAUDE.md).
+ */
+export async function openHydrated(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await page.waitForFunction(() => !document.querySelector('[ngh]'));
+}
+
 export async function signIn(page: Page, email: string, password = SEED_PASSWORD): Promise<void> {
-  await page.goto('/sr/login');
+  await openHydrated(page, '/sr/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Lozinka', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Prijavi se' }).last().click();

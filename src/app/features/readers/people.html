@@ -1,0 +1,73 @@
+<h1 class="bb-title" i18n="@@people.title">Čitaoci</h1>
+<p class="bb-sub" i18n="@@people.sub">Ko još čita i šta drži na polici.</p>
+
+@if (myCity()) {
+  <nav class="bb-tabs" i18n-aria-label="@@people.tabs" aria-label="Grupe čitalaca">
+    <a
+      routerLink="/people"
+      [queryParams]="{ tab: null }"
+      queryParamsHandling="merge"
+      [attr.aria-selected]="activeTab() === 'all'"
+      [attr.aria-current]="activeTab() === 'all' ? 'page' : null"
+      i18n="@@people.tab.all"
+      >Svi</a
+    >
+    <a
+      routerLink="/people"
+      [queryParams]="{ tab: 'city' }"
+      queryParamsHandling="merge"
+      [attr.aria-selected]="activeTab() === 'city'"
+      [attr.aria-current]="activeTab() === 'city' ? 'page' : null"
+      i18n="@@people.tab.city"
+      >Iz mog grada</a
+    >
+  </nav>
+}
+
+<form class="mt-5 max-w-[640px]" role="search" (submit)="$event.preventDefault(); commit()">
+  <label class="bb-field mt-0">
+    <span class="sr-only" i18n="@@people.filter">Filtriraj čitaoce</span>
+    <input
+      type="search"
+      name="q"
+      autocomplete="off"
+      i18n-placeholder="@@people.filter.placeholder"
+      placeholder="Ime, korisničko ime ili grad…"
+      [bbValue]="text()"
+      (input)="onInput($any($event.target).value)"
+    />
+  </label>
+</form>
+
+<div aria-live="polite" [attr.aria-busy]="list.loading()">
+  @if (list.items().length) {
+    <ol class="bb-index">
+      @for (reader of list.items(); track reader.id; let i = $index) {
+        <li>
+          <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
+            ><bb-reader-entry [reader]="reader">
+              <span bbCol>{{ reader.city }}</span>
+              <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@people.books"
+                >{{ reader.book_count }}
+                {reader.book_count, plural, one {knjiga} few {knjige} other {knjiga}}</span
+              >
+            </bb-reader-entry></a
+          >
+        </li>
+      }
+    </ol>
+    <bb-load-more [list]="list" />
+  } @else if (list.ready() && !list.loading()) {
+    <p class="mt-10 max-w-[460px] text-muted">
+      @if (text().trim()) {
+        <ng-container i18n="@@people.noMatch">Nema čitalaca za „{{ text().trim() }}“.</ng-container>
+      } @else if (activeTab() === 'city') {
+        <ng-container i18n="@@people.noneInCity"
+          >Niko iz grada {{ myCity() }} još nije ovde.</ng-container
+        >
+      } @else {
+        <ng-container i18n="@@people.empty">Ovde još nema drugih čitalaca.</ng-container>
+      }
+    </p>
+  }
+</div>

@@ -1,0 +1,137 @@
+import { Injectable, inject } from '@angular/core';
+
+import { Auth } from '../auth/auth';
+import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
+import { plainText, searchWords } from '../search/words';
+import { Supabase } from '../supabase/supabase';
+
+/** A reader in a list (readers page, search results). */
+export interface ReaderCard {
+  id: string;
+  username: string;
+  display_name: string;
+  city: string | null;
+  avatar_url: string | null;
+  book_count: number;
+}
+
+/** A reader's counts (profile header, library tabs). */
+export interface ReaderCounts {
+  book_count: number;
+  owned_count: number;
+  wishlist_count: number;
+  read_count: number;
+  trade_count: number;
+  review_count: number;
+}
+
+/** A reader on "Similar taste": how many books both keep and how well they match (0–100). */
+export interface SimilarReader {
+  id: string;
+  username: string;
+  display_name: string;
+  city: string | null;
+  avatar_url: string | null;
+  shared_count: number;
+  match: number;
+}
+
+export interface ReaderFilter {
+  /** Words that must all appear in the name, username or city (accents do not matter). */
+  query?: string;
+  /** Only readers from this city (case and accents do not matter). */
+  city?: string | null;
+  /** Leave the signed-in reader out (the readers page; search results keep them). */
+  excludeMe?: boolean;
+}
+
+const CARD_COLUMNS = 'id, username, display_name, city, avatar_url, book_count';
+const COUNT_COLUMNS =
+  'book_count, owned_count, wishlist_count, read_count, trade_count, review_count';
+const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
+
+/** Readers who chose a username: lists, search, counts and "Similar taste". */
+@Injectable({ providedIn: 'root' })
+export class Readers {
+  private readonly supabase = inject(Supabase);
+  private readonly auth = inject(Auth);
+
+  /** Readers with the most books first; a query of only punctuation finds nobody. */
+  async list(filter: ReaderFilter, page: PageRequest): Promise<Page<ReaderCard>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    const words = searchWords(filter.query ?? '');
+    if (filter.query?.trim() && !words.length) return EMPTY_PAGE;
+    const city = filter.city?.trim() ? plainText(filter.city.trim()) : null;
+    const me = filter.excludeMe ? (this.auth.user()?.id ?? null) : null;
+    const key = `readers.${words.join('+')}.${city ?? ''}.${me ?? ''}.${page.offset}`;
+    return this.supabase.cached(key, async () => {
+      let query = this.supabase.db.from('reader_cards').select(CARD_COLUMNS, { count: 'exact' });
+      for (const word of words) query = query.ilike('search_text', `%${word}%`);
+      if (city) query = query.eq('city_key', city);
+      if (me) query = query.neq('id', me);
+      const { data, count } = await query
+        .order('book_count', { ascending: false })
+        .order('username', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage((data ?? []).flatMap(toCard), page.limit, count);
+    });
+  }
+
+  /** Shelf and review counts of one reader; null when they have no username yet. */
+  async counts(readerId: string): Promise<ReaderCounts | null> {
+    if (!this.supabase.client) return null;
+    return this.supabase.cached(`reader.counts.${readerId}`, async () => {
+      const { data } = await this.supabase.db
+        .from('reader_cards')
+        .select(COUNT_COLUMNS)
+        .eq('id', readerId)
+        .maybeSingle();
+      return data
+        ? {
+            book_count: data.book_count ?? 0,
+            owned_count: data.owned_count ?? 0,
+            wishlist_count: data.wishlist_count ?? 0,
+            read_count: data.read_count ?? 0,
+            trade_count: data.trade_count ?? 0,
+            review_count: data.review_count ?? 0,
+          }
+        : null;
+    });
+  }
+
+  /** The signed-in reader's best matches (empty for guests). */
+  async similar(page: PageRequest): Promise<Page<SimilarReader>> {
+    const user = this.auth.user();
+    if (!user || !this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`similar.${user.id}.${page.offset}`, async () => {
+      const { data } = await this.supabase.db
+        .rpc('similar_readers')
+        .order('match', { ascending: false })
+        .order('shared_count', { ascending: false })
+        .order('username', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(data, page.limit);
+    });
+  }
+}
+
+function toCard(row: {
+  id: string | null;
+  username: string | null;
+  display_name: string | null;
+  city: string | null;
+  avatar_url: string | null;
+  book_count: number | null;
+}): ReaderCard[] {
+  if (!row.id || !row.username) return [];
+  return [
+    {
+      id: row.id,
+      username: row.username,
+      display_name: row.display_name ?? '',
+      city: row.city,
+      avatar_url: row.avatar_url,
+      book_count: row.book_count ?? 0,
+    },
+  ];
+}

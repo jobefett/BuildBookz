@@ -2,7 +2,7 @@
 <p class="bb-sub" i18n="@@library.sub">Tvoje knjige, tvoje priče.</p>
 
 @if (ready()) {
-  @if (entries().length) {
+  @if (!empty()) {
     <div class="flex flex-wrap items-end justify-between gap-x-6">
       <div
         class="bb-tabs"
@@ -35,8 +35,8 @@
           autocomplete="off"
           i18n-placeholder="@@library.filter.placeholder"
           placeholder="Filtriraj po naslovu ili autoru…"
-          [value]="filter()"
-          (input)="filter.set($any($event.target).value)"
+          [bbValue]="filterText()"
+          (input)="onFilter($any($event.target).value)"
         />
       </label>
       <button
@@ -51,10 +51,10 @@
       </button>
     </div>
 
-    <div id="library-panel" role="tabpanel">
-      @if (visible().length) {
+    <div id="library-panel" role="tabpanel" [attr.aria-busy]="list.loading()">
+      @if (list.items().length) {
         <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
-          @for (entry of visible(); track entry.book.id; let i = $index) {
+          @for (entry of list.items(); track entry.book.id; let i = $index) {
             <bb-book-row [book]="entry.book" [index]="i">
               @if (entry.status === 'wishlist') {
                 <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@library.wants"
@@ -74,7 +74,8 @@
             </bb-book-row>
           }
         </div>
-      } @else {
+        <bb-load-more [list]="list" />
+      } @else if (!list.loading()) {
         <p class="mt-10 max-w-[460px] text-muted" i18n="@@library.noMatch">
           Ništa ne odgovara filteru.
         </p>

@@ -1,0 +1,54 @@
+<h1 class="bb-title" i18n="@@similar.title">Sličan ukus</h1>
+<p class="bb-sub" i18n="@@similar.sub">Čitaoci čije police najviše liče na tvoju.</p>
+
+@if (!auth.signedIn()) {
+  <div class="mt-10 max-w-[460px]">
+    <p class="text-muted" i18n="@@similar.guest">
+      Prijavi se i dodaj knjige na policu, pa ćemo ti pokazati čitaoce sličnog ukusa.
+    </p>
+    <a
+      class="bb-btn bb-btn-primary mt-4"
+      routerLink="/login"
+      [queryParams]="{ next: '/similar' }"
+      i18n="@@similar.signIn"
+      >Prijavi se</a
+    >
+  </div>
+} @else if (list.items().length) {
+  <ol class="bb-index" [attr.aria-busy]="list.loading()">
+    @for (reader of list.items(); track reader.id; let i = $index) {
+      <li>
+        <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
+          ><bb-reader-entry [reader]="reader" [sub]="handle(reader)">
+            <span bbCol i18n="@@similar.shared"
+              >{{ reader.shared_count }}
+              {reader.shared_count, plural,
+                one {ista knjiga}
+                few {iste knjige}
+                other {istih knjiga}
+              }</span
+            >
+            <span class="mr-2.5 flex flex-col items-end leading-none">
+              <b class="text-[26px] font-light tracking-[-0.01em] text-ink">{{ reader.match }}%</b>
+              <small
+                class="mt-1 text-[10px] tracking-[0.14em] text-muted uppercase"
+                i18n="@@similar.match"
+                >poklapanja</small
+              >
+            </span>
+          </bb-reader-entry></a
+        >
+      </li>
+    }
+  </ol>
+  <bb-load-more [list]="list" />
+} @else if (list.ready()) {
+  <div class="mt-10 max-w-[460px]">
+    <p class="text-muted" i18n="@@similar.empty">
+      Dodaj još knjiga na policu da bismo našli čitaoce sličnog ukusa.
+    </p>
+    <a class="bb-btn bb-btn-primary mt-4" routerLink="/books" i18n="@@similar.browse"
+      >Pregledaj knjige</a
+    >
+  </div>
+}

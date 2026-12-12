@@ -81,6 +81,7 @@ export class Shell {
     { path: '/books', label: $localize`:@@nav.books:Knjige` },
     { path: '/people', label: $localize`:@@nav.people:Čitaoci` },
     { path: '/similar', label: $localize`:@@nav.similar:Sličan ukus` },
+    { path: '/stats', label: $localize`:@@nav.stats:Statistika` },
     { path: '/friends', label: $localize`:@@nav.friends:Prijatelji` },
     { path: '/library', label: $localize`:@@nav.library:Moja biblioteka` },
     { path: '/profile', label: $localize`:@@nav.profile:Moj profil` },

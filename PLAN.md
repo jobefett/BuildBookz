@@ -142,6 +142,7 @@ bookz/
 **Phase 7 — Search and discovery**
 - Global search (books, users), "who owns X" page, pagination.
 - Public statistics `/stats` with the `book_stats` view.
+- Decided: "who owns X" stays a tab on the book page; every growing list is paged with "Show more" (including Open Library results); readers page `/people` and "Similar taste" `/similar` (moved here from phase 10); `/stats` is a menu item.
 
 **Phase 8 — UI polish, i18n and accessibility**
 - sr/en translations (`ng extract-i18n`, filling in the `.xlf` files), language in the URL with a switcher.
@@ -153,7 +154,7 @@ bookz/
 - Production deploy on Vercel; Sentry; manual database backup (`pg_dump` script).
 
 **Phase 10 — Later (outside the MVP)**
-- Friends (`friendships`), trade requests, messages (Supabase Realtime), recommendations by similar taste (similarity of genres and ratings), possibly a mobile app.
+- Friends (`friendships`, with paged lists), trade requests, messages (Supabase Realtime), book recommendations from readers of similar taste (the similar-readers list itself arrived in phase 7), possibly a mobile app.
 
 ### How to work with Claude Code
 - One phase = one or more tasks; for each phase first plan mode, then implementation.

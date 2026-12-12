@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  LOCALE_ID,
+  DestroyRef,
   computed,
   inject,
   resource,
@@ -13,91 +13,97 @@ import type { ConnectedPosition } from '@angular/cdk/overlay';
 import { LucideArrowUpDown } from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
-import { type LibraryEntry, Shelf } from '../../core/books/shelf';
+import { Shelf, type ShelfGroup, type ShelfSort } from '../../core/books/shelf';
+import { pagedResource } from '../../core/data/paged';
+import { type ReaderCounts, Readers } from '../../core/readers/readers';
+import { InputValue } from '../../shared/forms/input-value';
 import { BookRow } from '../../shared/ui/book-row';
+import { LoadMore } from '../../shared/ui/load-more';
 
-type Group = 'all' | 'read' | 'wish' | 'trade';
-type Sort = 'added' | 'title' | 'rating';
-
-const GROUPS: Record<Group, (entry: LibraryEntry) => boolean> = {
-  all: () => true,
-  read: (e) => e.read,
-  wish: (e) => e.status === 'wishlist',
-  trade: (e) => e.available_for_trade,
-};
+const PAGE = 30;
+const FILTER_DEBOUNCE_MS = 300;
 
 const BELOW_END: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
 ];
 
-/** "My library": the signed-in reader's shelf with tabs, a filter and sorting. */
+/** "My library": the signed-in reader's shelf with tabs, a filter and sorting, page by page. */
 @Component({
   selector: 'app-library',
-  imports: [RouterLink, CdkMenu, CdkMenuItemRadio, CdkMenuTrigger, LucideArrowUpDown, BookRow],
+  imports: [
+    RouterLink,
+    CdkMenu,
+    CdkMenuItemRadio,
+    CdkMenuTrigger,
+    LucideArrowUpDown,
+    BookRow,
+    InputValue,
+    LoadMore,
+  ],
   templateUrl: './library.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Library {
   private readonly shelf = inject(Shelf);
-  private readonly locale = inject(LOCALE_ID);
+  private readonly readers = inject(Readers);
   protected readonly auth = inject(Auth);
 
   protected readonly belowEnd = BELOW_END;
-  protected readonly group = signal<Group>('all');
-  protected readonly sort = signal<Sort>('added');
-  protected readonly filter = signal('');
+  protected readonly group = signal<ShelfGroup>('all');
+  protected readonly sort = signal<ShelfSort>('added');
+  /** What is typed in the filter field; `filter` follows it after a short pause. */
+  protected readonly filterText = signal('');
+  private readonly filter = signal('');
+  private timer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly groups: { id: Group; label: string }[] = [
+  protected readonly groups: { id: ShelfGroup; label: string }[] = [
     { id: 'all', label: $localize`:@@library.tab.all:Sve` },
     { id: 'read', label: $localize`:@@library.tab.read:Pročitano` },
     { id: 'wish', label: $localize`:@@library.tab.wish:Želim` },
     { id: 'trade', label: $localize`:@@library.tab.trade:Za razmenu` },
   ];
-  protected readonly sorts: { id: Sort; label: string }[] = [
+  protected readonly sorts: { id: ShelfSort; label: string }[] = [
     { id: 'added', label: $localize`:@@library.sort.added:Poslednje dodate` },
     { id: 'title', label: $localize`:@@library.sort.title:Naslov A–Ž` },
     { id: 'rating', label: $localize`:@@library.sort.rating:Moja ocena` },
   ];
 
-  private readonly loaded = resource({
-    params: () => ({ user: this.auth.user()?.id }),
-    loader: ({ params }) => (params.user ? this.shelf.library() : Promise.resolve([])),
+  private readonly countsResource = resource({
+    params: () => this.auth.user()?.id,
+    loader: ({ params }) => this.readers.counts(params),
   });
 
-  protected readonly entries = computed(() => this.loaded.value() ?? []);
-  protected readonly ready = computed(() => this.loaded.hasValue());
-
-  protected readonly counts = computed(() => {
-    const entries = this.entries();
-    return Object.fromEntries(
-      (Object.keys(GROUPS) as Group[]).map((g) => [g, entries.filter(GROUPS[g]).length]),
-    ) as Record<Group, number>;
+  protected readonly list = pagedResource({
+    params: () => {
+      const user = this.auth.user()?.id;
+      return user
+        ? { user, group: this.group(), sort: this.sort(), filter: this.filter().trim() }
+        : undefined;
+    },
+    pageSize: PAGE,
+    load: ({ user, ...query }, page) => this.shelf.entries(user, query, page),
   });
 
-  protected readonly visible = computed(() => {
-    const needle = plain(this.filter().trim());
-    const collator = new Intl.Collator(this.locale);
-    const list = this.entries()
-      .filter(GROUPS[this.group()])
-      .filter(
-        (e) => !needle || plain(`${e.book.title} ${e.book.authors.join(' ')}`).includes(needle),
-      );
-    switch (this.sort()) {
-      case 'title':
-        return list.sort((a, b) => collator.compare(a.book.title, b.book.title));
-      case 'rating':
-        return list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-      default:
-        return list.sort((a, b) => b.created_at.localeCompare(a.created_at));
-    }
+  /** Counts per tab (the whole shelf, not only what the filter shows). */
+  protected readonly counts = computed<Record<ShelfGroup, number>>(() => {
+    const counts: ReaderCounts | null | undefined = this.countsResource.value();
+    return {
+      all: counts?.book_count ?? 0,
+      read: counts?.read_count ?? 0,
+      wish: counts?.wishlist_count ?? 0,
+      trade: counts?.trade_count ?? 0,
+    };
   });
-}
+  protected readonly ready = computed(() => this.countsResource.hasValue() && this.list.ready());
+  protected readonly empty = computed(() => this.counts().all === 0);
 
-/** Case and accents do not matter when filtering ("andric" finds "Andrić"). */
-function plain(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/đ/g, 'd')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  protected onFilter(value: string): void {
+    this.filterText.set(value);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.filter.set(value), FILTER_DEBOUNCE_MS);
+  }
 }

@@ -4,17 +4,18 @@ import {
   computed,
   inject,
   input,
-  linkedSignal,
   resource,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { Auth } from '../../core/auth/auth';
-import { type BookCard, Books } from '../../core/books/books';
+import { Books } from '../../core/books/books';
 import { isGenreId } from '../../core/books/genre-ids';
 import { genreLabel } from '../../core/books/genres';
+import { pagedResource } from '../../core/data/paged';
 import { BookCover } from '../../shared/ui/book-cover';
+import { LoadMore } from '../../shared/ui/load-more';
 
 const PAGE = 48;
 const GENRE_TABS = 6;
@@ -22,7 +23,7 @@ const GENRE_TABS = 6;
 /** The catalogue: every book readers keep, most owned first, with genre tabs. */
 @Component({
   selector: 'app-catalogue',
-  imports: [RouterLink, DecimalPipe, BookCover],
+  imports: [RouterLink, DecimalPipe, BookCover, LoadMore],
   templateUrl: './catalogue.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,8 +39,6 @@ export class Catalogue {
     const genre = this.genre();
     return genre && isGenreId(genre) ? genre : null;
   });
-  /** Starts over when the genre changes. */
-  protected readonly limit = linkedSignal({ source: this.activeGenre, computation: () => PAGE });
 
   private readonly genres = resource({ loader: () => this.books.genres() });
 
@@ -49,20 +48,10 @@ export class Catalogue {
     return active && !top.includes(active) ? [...top, active] : top;
   });
 
-  protected readonly list = resource({
-    params: () => ({ genre: this.activeGenre(), limit: this.limit() }),
-    loader: ({ params }) => this.books.catalogue(params.genre, params.limit + 1),
+  /** Starts over when the genre changes; the last list stays on screen meanwhile. */
+  protected readonly list = pagedResource({
+    params: () => ({ genre: this.activeGenre() }),
+    pageSize: PAGE,
+    load: ({ genre }, page) => this.books.catalogue(genre, page),
   });
-
-  /** The last loaded list stays on screen while the next page loads. */
-  protected readonly loadedList = linkedSignal<BookCard[] | undefined, BookCard[] | undefined>({
-    source: () => this.list.value(),
-    computation: (value, previous) => value ?? previous?.value,
-  });
-  protected readonly cards = computed(() => (this.loadedList() ?? []).slice(0, this.limit()));
-  protected readonly hasMore = computed(() => (this.loadedList() ?? []).length > this.limit());
-
-  protected more(): void {
-    this.limit.update((n) => n + PAGE);
-  }
 }

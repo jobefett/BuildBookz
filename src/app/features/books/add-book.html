@@ -12,7 +12,7 @@
       enterkeyhint="search"
       i18n-placeholder="@@addBook.placeholder"
       placeholder="Na primer: Na Drini ćuprija, Le Guin, 9780441172719"
-      [value]="text()"
+      [bbValue]="text()"
       (input)="onInput($any($event.target).value)"
     />
   </label>
@@ -25,13 +25,14 @@
       katalog, pa je možeš staviti na policu.
     </p>
   } @else {
-    @if (catalogue.value()?.length) {
+    @if (catalogue.items().length) {
       <h2 class="bb-group-label" i18n="@@addBook.inCatalogue">U katalogu</h2>
       <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
-        @for (book of catalogue.value(); track book.id; let i = $index) {
+        @for (book of catalogue.items(); track book.id; let i = $index) {
           <bb-book-row [book]="book" [index]="i" />
         }
       </div>
+      <bb-load-more [list]="catalogue" />
     }
 
     @if (hits().length) {
@@ -42,7 +43,7 @@
             <button
               type="button"
               class="flex w-full animate-up items-center gap-4 border-b border-line py-3.5 text-left transition-[padding] hover:pl-3 focus-visible:pl-3 disabled:opacity-60"
-              [style.animation-delay.ms]="i * 30"
+              [style.animation-delay.ms]="(i % 10) * 30"
               [disabled]="importing() !== null"
               (click)="choose(hit)"
             >
@@ -64,6 +65,7 @@
           </li>
         }
       </ul>
+      <bb-load-more [list]="outside" />
     }
 
     @if (searching()) {

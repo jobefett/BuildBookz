@@ -13,26 +13,34 @@ import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 
 import { Auth, type Profile } from '../../core/auth/auth';
+import { Shelf } from '../../core/books/shelf';
+import { pagedResource } from '../../core/data/paged';
 import { Profiles } from '../../core/profiles/profiles';
+import { Readers } from '../../core/readers/readers';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
 import { BookRow } from '../../shared/ui/book-row';
+import { LoadMore } from '../../shared/ui/load-more';
 import { Stars } from '../../shared/ui/stars';
 import { EditProfileDialog } from './edit-profile-dialog';
 import { ProfileData } from './profile-data';
 
 type Tab = 'books' | 'reviews';
 
+const PAGE = 30;
+
 /** A reader's public profile: who they are, their shelf and their reviews. */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, Avatar, BookCover, BookRow, Stars],
+  imports: [RouterLink, Avatar, BookCover, BookRow, LoadMore, Stars],
   templateUrl: './profile-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePage {
   private readonly profiles = inject(Profiles);
   private readonly data = inject(ProfileData);
+  private readonly shelf = inject(Shelf);
+  private readonly readers = inject(Readers);
   private readonly dialog = inject(Dialog);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   protected readonly auth = inject(Auth);
@@ -50,15 +58,28 @@ export class ProfilePage {
         if (this.response) this.response.status = 404;
         return null;
       }
-      return { profile, shelf: await this.data.shelf(profile.id) };
+      return { profile, counts: await this.readers.counts(profile.id) };
     },
+  });
+
+  private readonly readerId = computed(() => this.loaded.value()?.profile.id);
+
+  protected readonly entries = pagedResource({
+    params: () => this.readerId(),
+    pageSize: PAGE,
+    load: (id, page) => this.shelf.entries(id, {}, page),
+  });
+
+  protected readonly reviews = pagedResource({
+    params: () => this.readerId(),
+    pageSize: PAGE,
+    load: (id, page) => this.data.reviews(id, page),
   });
 
   /** The profile as loaded, replaced by the saved one after editing. */
   protected readonly profile = linkedSignal<Profile | null>(
     () => this.loaded.value()?.profile ?? null,
   );
-  protected readonly shelf = computed(() => this.loaded.value()?.shelf ?? null);
   protected readonly notFound = computed(
     () => this.loaded.hasValue() && this.loaded.value() === null,
   );
@@ -68,12 +89,12 @@ export class ProfilePage {
   });
 
   protected readonly counts = computed(() => {
-    const shelf = this.shelf();
+    const counts = this.loaded.value()?.counts;
     return {
-      owned: shelf?.entries.filter((e) => e.status === 'owned').length ?? 0,
-      read: shelf?.entries.filter((e) => e.read).length ?? 0,
-      reviews: shelf?.reviews.length ?? 0,
-      books: shelf?.entries.length ?? 0,
+      owned: counts?.owned_count ?? 0,
+      read: counts?.read_count ?? 0,
+      reviews: counts?.review_count ?? 0,
+      books: counts?.book_count ?? 0,
     };
   });
 

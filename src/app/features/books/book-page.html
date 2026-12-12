@@ -185,7 +185,7 @@
       (click)="tab.set('reviews')"
       i18n="@@book.tab.reviews"
     >
-      Recenzije ({{ writtenReviews().length }})
+      Recenzije ({{ reviewList.total() ?? 0 }})
     </button>
     <button
       type="button"
@@ -196,7 +196,7 @@
       (click)="tab.set('owners')"
       i18n="@@book.tab.owners"
     >
-      Ko je ima ({{ page.owners.length }})
+      Ko je ima ({{ owners.total() ?? 0 }})
     </button>
   </div>
 
@@ -206,85 +206,95 @@
     [attr.aria-labelledby]="tab() === 'reviews' ? 'tab-reviews' : 'tab-owners'"
   >
     @if (tab() === 'reviews') {
-      @for (review of writtenReviews(); track review.reader.id) {
-        <article class="max-w-[640px] border-t border-line py-5 first:mt-3 first:border-t-0">
-          <header class="flex items-center gap-3">
-            <bb-avatar [person]="review.reader" [size]="36" />
-            <span class="min-w-0 flex-1">
-              @if (review.reader.username; as username) {
-                <a
-                  class="font-semibold text-ink no-underline hover:underline"
-                  [routerLink]="['/u', username]"
-                  >{{ review.reader.display_name || username }}</a
-                >
-                <small class="block text-xs text-muted"
-                  >&#64;{{ username }} · {{ review.created_at | date: 'mediumDate' }}</small
-                >
-              } @else {
-                <b class="font-semibold">{{ review.reader.display_name }}</b>
-                <small class="block text-xs text-muted">{{
-                  review.created_at | date: 'mediumDate'
-                }}</small>
-              }
-            </span>
-            <bb-stars [value]="review.rating" />
-          </header>
-          <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
-            {{ review.body }}
-          </p>
-          @if (isMine(review.reader.id)) {
-            <button
-              type="button"
-              class="bb-link mt-2 text-sm"
-              (click)="writeReview(page.book)"
-              i18n="@@book.editOwnReview"
-            >
-              Uredi svoju recenziju
-            </button>
-          }
-        </article>
-      } @empty {
-        <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noReviews">
-          Još nema recenzija. Napiši prvu.
-        </p>
+      @if (ownReview(); as review) {
+        <ng-container *ngTemplateOutlet="reviewCard; context: { $implicit: review, mine: true }" />
       }
+      @for (review of reviewList.items(); track review.reader.id) {
+        @if (!isMine(review.reader.id)) {
+          <ng-container
+            *ngTemplateOutlet="reviewCard; context: { $implicit: review, mine: false }"
+          />
+        }
+      } @empty {
+        @if (reviewList.ready() && !ownReview()) {
+          <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noReviews">
+            Još nema recenzija. Napiši prvu.
+          </p>
+        }
+      }
+      <bb-load-more [list]="reviewList" />
     } @else {
-      @if (page.owners.length) {
-        <ol class="bb-index">
-          @for (owner of page.owners; track owner.reader.id; let i = $index) {
+      @if (owners.items().length) {
+        <ol class="bb-index" [attr.aria-busy]="owners.loading()">
+          @for (owner of owners.items(); track owner.reader.id; let i = $index) {
             <li>
-              <a [routerLink]="['/u', owner.reader.username]" [style.animation-delay.ms]="i * 40">
-                <span class="flex min-w-0 items-center gap-3">
-                  <bb-avatar [person]="owner.reader" [size]="36" />
-                  <span class="min-w-0">
-                    <b class="block truncate text-xl leading-tight font-medium">{{
-                      owner.reader.display_name || owner.reader.username
-                    }}</b>
-                    <small class="block truncate text-[13px] text-muted"
-                      >&#64;{{ owner.reader.username }}</small
+              <a
+                [routerLink]="['/u', owner.reader.username]"
+                [style.animation-delay.ms]="(i % 20) * 40"
+                ><bb-reader-entry [reader]="owner.reader">
+                  <span bbCol>{{ owner.reader.city }}</span>
+                  @if (owner.available_for_trade) {
+                    <span
+                      class="text-xs whitespace-nowrap text-accent-text"
+                      i18n="@@book.offersTrade"
+                      >nudi za razmenu</span
                     >
-                  </span>
-                </span>
-                <span
-                  class="bb-index-col truncate text-xs tracking-[0.12em] text-muted uppercase"
-                  >{{ owner.reader.city }}</span
-                >
-                @if (owner.available_for_trade) {
-                  <span class="text-xs whitespace-nowrap text-accent-text" i18n="@@book.offersTrade"
-                    >nudi za razmenu</span
-                  >
-                } @else {
-                  <span></span>
-                }
-              </a>
+                  }
+                </bb-reader-entry></a
+              >
             </li>
           }
         </ol>
-      } @else {
+        <bb-load-more [list]="owners" />
+      } @else if (owners.ready()) {
         <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noOwners">
           Još niko nema ovu knjigu.
         </p>
       }
     }
   </div>
+
+  <ng-template #reviewCard let-review let-mine="mine">
+    <article class="max-w-[640px] border-t border-line py-5 first:mt-3 first:border-t-0">
+      <header class="flex items-center gap-3">
+        <bb-avatar [person]="review.reader" [size]="36" />
+        <span class="min-w-0 flex-1">
+          @if (review.reader.username; as username) {
+            <a
+              class="font-semibold text-ink no-underline hover:underline"
+              [routerLink]="['/u', username]"
+              >{{ review.reader.display_name || username }}</a
+            >
+            <small class="block text-xs text-muted"
+              >&#64;{{ username }}
+              @if (review.created_at) {
+                · {{ review.created_at | date: 'mediumDate' }}
+              }
+            </small>
+          } @else {
+            <b class="font-semibold">{{ review.reader.display_name }}</b>
+            @if (review.created_at) {
+              <small class="block text-xs text-muted">{{
+                review.created_at | date: 'mediumDate'
+              }}</small>
+            }
+          }
+        </span>
+        <bb-stars [value]="review.rating" />
+      </header>
+      <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
+        {{ review.body }}
+      </p>
+      @if (mine) {
+        <button
+          type="button"
+          class="bb-link mt-2 text-sm"
+          (click)="writeReview(page.book)"
+          i18n="@@book.editOwnReview"
+        >
+          Uredi svoju recenziju
+        </button>
+      }
+    </article>
+  </ng-template>
 }
