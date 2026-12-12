@@ -3,7 +3,7 @@
  * shared catalogue. Only signed-in readers may call it; it writes with the service role,
  * which is the only role allowed to write `books`. The Google Books key never leaves here.
  *
- * POST { action: 'search', query, lang }  → { results: SearchHit[] }
+ * POST { action: 'search', query, lang, page? } → { results: SearchHit[], hasMore }
  * POST { action: 'import', source, id }   → { book: { id, slug } }
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -11,7 +11,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   type BookStore,
   type LookupDeps,
-  type SearchHit,
+  type SearchPage,
   type StoredBook,
   LookupError,
   importBook,
@@ -67,7 +67,7 @@ const store: BookStore = {
 };
 
 /** Search results per query, kept for a while in this worker (Open Library is slow). */
-const searchCache = new Map<string, { at: number; results: SearchHit[] }>();
+const searchCache = new Map<string, { at: number; found: SearchPage }>();
 const SEARCH_TTL_MS = 10 * 60 * 1000;
 const SEARCH_CACHE_SIZE = 200;
 
@@ -89,16 +89,16 @@ Deno.serve(async (request) => {
   const deps: LookupDeps = { fetch, store, googleKey: GOOGLE_BOOKS_API_KEY };
   try {
     if (parsed.data.action === 'search') {
-      const { query, lang } = parsed.data;
-      const key = `${lang}:${query.toLowerCase()}`;
+      const { query, lang, page } = parsed.data;
+      const key = `${lang}:${page}:${query.toLowerCase()}`;
       const cached = searchCache.get(key);
       // stored books may have appeared since, so only external results come from the cache
-      const results =
+      const found =
         cached && Date.now() - cached.at < SEARCH_TTL_MS
-          ? await refreshSlugs(cached.results)
-          : await search(deps, query, lang);
-      remember(key, results);
-      return json({ results });
+          ? { ...cached.found, results: await refreshSlugs(cached.found.results) }
+          : await search(deps, query, lang, page);
+      remember(key, found);
+      return json(found);
     }
     const book = await importBook(deps, parsed.data.source, parsed.data.id);
     return json({ book });
@@ -120,7 +120,7 @@ async function signedIn(request: Request): Promise<boolean> {
   return !error && !!data?.claims?.sub && data.claims.role === 'authenticated';
 }
 
-async function refreshSlugs(results: SearchHit[]): Promise<SearchHit[]> {
+async function refreshSlugs(results: SearchPage['results']): Promise<SearchPage['results']> {
   const missing = results.filter((r) => !r.slug);
   if (!missing.length) return results;
   const [ol, google] = await Promise.all([
@@ -143,9 +143,9 @@ async function refreshSlugs(results: SearchHit[]): Promise<SearchHit[]> {
   }));
 }
 
-function remember(key: string, results: SearchHit[]): void {
+function remember(key: string, found: SearchPage): void {
   searchCache.delete(key);
-  searchCache.set(key, { at: Date.now(), results });
+  searchCache.set(key, { at: Date.now(), found });
   while (searchCache.size > SEARCH_CACHE_SIZE) {
     searchCache.delete(searchCache.keys().next().value as string);
   }

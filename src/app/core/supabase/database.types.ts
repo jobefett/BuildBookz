@@ -167,6 +167,13 @@ export type Database = {
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'reviews_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
         ];
       };
       user_books: {
@@ -233,6 +240,13 @@ export type Database = {
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
         ];
       };
     };
@@ -245,9 +259,11 @@ export type Database = {
           created_at: string;
           genres: string[];
           id: string;
+          isbn13: string | null;
           owner_count: number | null;
           published_year: number | null;
           review_count: number | null;
+          search_vector: unknown;
           slug: string;
           title: string;
           wishlist_count: number | null;
@@ -275,10 +291,111 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      reader_cards: {
+        Row: {
+          avatar_url: string | null;
+          book_count: number | null;
+          city: string | null;
+          city_key: string | null;
+          created_at: string;
+          display_name: string;
+          id: string;
+          owned_count: number | null;
+          read_count: number | null;
+          review_count: number | null;
+          search_text: string | null;
+          trade_count: number | null;
+          username: string | null;
+          wishlist_count: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      shelf_entries: {
+        Row: {
+          authors: string[];
+          available_for_trade: boolean;
+          book_id: string;
+          cover_url: string | null;
+          created_at: string;
+          rating: number | null;
+          read: boolean;
+          search_vector: unknown;
+          slug: string;
+          status: string;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'user_books_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_stats';
+            referencedColumns: ['book_id'];
+          },
+          {
+            foreignKeyName: 'user_books_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'books';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      site_totals: {
+        Row: {
+          book_count: number | null;
+          owned_count: number | null;
+          rating_count: number | null;
+          reader_count: number | null;
+          review_count: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
       book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
       immutable_unaccent: { Args: { value: string }; Returns: string };
+      reader_search_text: {
+        Args: { city: string; display_name: string; username: string };
+        Returns: string;
+      };
+      similar_readers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string;
+          city: string;
+          display_name: string;
+          id: string;
+          match: number;
+          shared_count: number;
+          username: string;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

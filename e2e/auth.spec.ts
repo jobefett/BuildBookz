@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { confirmationLink, signIn } from './support';
+import { confirmationLink, openHydrated, signIn } from './support';
 
 test('a guest sees public pages and is sent to sign-in for private ones', async ({ page }) => {
   await page.goto('/sr/u/boban');
@@ -42,7 +42,7 @@ test('sign-in survives a reload (session in cookies, rendered on the server) and
 });
 
 test('wrong password shows an error', async ({ page }) => {
-  await page.goto('/sr/login');
+  await openHydrated(page, '/sr/login');
   await page.getByLabel('Email').fill('anacita@example.test');
   await page.getByLabel('Lozinka', { exact: true }).fill('not-the-password');
   await page.getByRole('button', { name: 'Prijavi se' }).last().click();
@@ -57,7 +57,7 @@ test.describe('new reader', () => {
     const username = `e2e.${Date.now().toString(36)}`;
     const email = `${username.replace('.', '')}@example.test`;
 
-    await page.goto('/sr/register');
+    await openHydrated(page, '/sr/register');
     await page.getByLabel('Korisničko ime').fill(username);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Lozinka', { exact: true }).fill('e2e-password-123');
@@ -68,7 +68,7 @@ test.describe('new reader', () => {
     await expect(page).toHaveURL(/\/sr\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(username);
 
-    await page.goto('/sr/profile');
+    await openHydrated(page, '/sr/profile');
     await expect(page).toHaveURL(new RegExp(`/sr/u/${username.replace('.', '\\.')}$`));
     await page.getByRole('button', { name: 'Uredi profil' }).click();
     const dialog = page.getByRole('dialog');

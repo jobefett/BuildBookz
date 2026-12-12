@@ -75,10 +75,10 @@
     [attr.aria-labelledby]="tab() === 'books' ? 'tab-books' : 'tab-reviews'"
   >
     @if (tab() === 'books') {
-      @if (shelf()?.entries; as entries) {
-        @if (entries.length) {
+      @if (entries.ready()) {
+        @if (entries.items().length) {
           <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
-            @for (entry of entries; track entry.book.id; let i = $index) {
+            @for (entry of entries.items(); track entry.book.id; let i = $index) {
               <bb-book-row [book]="entry.book" [index]="i">
                 @if (entry.status === 'wishlist') {
                   <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@profile.wants"
@@ -98,6 +98,7 @@
               </bb-book-row>
             }
           </div>
+          <bb-load-more [list]="entries" />
         } @else {
           <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noBooks">
             Polica je još prazna.
@@ -105,7 +106,7 @@
         }
       }
     } @else {
-      @for (review of shelf()?.reviews ?? []; track review.book.id) {
+      @for (review of reviews.items(); track review.book.id) {
         <article class="border-t border-line py-5 first:mt-3 first:border-t-0">
           <header class="flex items-center gap-3">
             <bb-book-cover class="w-7.5" [book]="review.book" decorative />
@@ -124,8 +125,13 @@
           </p>
         </article>
       } @empty {
-        <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noReviews">Još nema recenzija.</p>
+        @if (reviews.ready()) {
+          <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noReviews">
+            Još nema recenzija.
+          </p>
+        }
       }
+      <bb-load-more [list]="reviews" />
     }
   </div>
 }

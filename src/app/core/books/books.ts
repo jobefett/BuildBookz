@@ -1,5 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
+import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
+import { searchWords } from '../search/words';
 import type { Tables } from '../supabase/database.types';
 import { Supabase } from '../supabase/supabase';
 import { toIsbn13 } from './isbn';
@@ -49,9 +51,13 @@ export interface BookReview {
 export interface BookPageData {
   book: Book;
   stats: BookStats;
-  owners: BookOwner[];
-  reviews: BookReview[];
 }
+
+/** The ranked lists of the statistics page. */
+export type Ranking = 'owned' | 'rated' | 'wanted';
+
+/** A book needs this many ratings before it is ranked by its average. */
+export const MIN_RATINGS_TO_RANK = 2;
 
 /** A hit from Open Library / Google Books; `slug` is set when the catalogue already has it. */
 export interface LookupHit {
@@ -66,6 +72,14 @@ export interface LookupHit {
   slug: string | null;
 }
 
+/** Hits per lookup-book page (PAGE_SIZE in supabase/functions/lookup-book/lookup.ts). */
+export const LOOKUP_PAGE_SIZE = 10;
+
+export interface LookupPage {
+  results: LookupHit[];
+  hasMore: boolean;
+}
+
 export type LookupErrorCode = 'unavailable' | 'not_found' | 'failed';
 export type LookupResult<T> = { ok: true; value: T } | { ok: false; code: LookupErrorCode };
 
@@ -74,7 +88,14 @@ export interface GenreCount {
   book_count: number;
 }
 
+/** A ranked book on the statistics page. */
+export interface RankedBook extends BookCard {
+  wishlist_count: number;
+  review_count: number;
+}
+
 const READER_COLUMNS = 'id, username, display_name, city, avatar_url';
+const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const CARD_COLUMNS = 'id, slug, title, authors, cover_url, genres, owner_count, avg_rating';
 const EMPTY_STATS: BookStats = {
   owner_count: 0,
@@ -89,32 +110,14 @@ const EMPTY_STATS: BookStats = {
 export class Books {
   private readonly supabase = inject(Supabase);
 
-  /**
-   * A book with its counts, owners and written reviews (ratings without text only count in
-   * the stats); null when the slug is unknown.
-   */
+  /** A book with its counts; null when the slug is unknown. */
   async page(slug: string): Promise<BookPageData | null> {
     if (!this.supabase.client) return null;
     return this.supabase.cached(`book.${slug}`, async () => {
       const db = this.supabase.db;
       const { data: book } = await db.from('books').select('*').eq('slug', slug).maybeSingle();
       if (!book) return null;
-      const [stats, owners, reviews] = await Promise.all([
-        db.from('book_stats').select('*').eq('book_id', book.id).maybeSingle(),
-        db
-          .from('user_books')
-          .select(`available_for_trade, reader:profiles!inner(${READER_COLUMNS})`)
-          .eq('book_id', book.id)
-          .eq('status', 'owned')
-          .not('reader.username', 'is', null)
-          .order('created_at', { ascending: true }),
-        db
-          .from('reviews')
-          .select(`rating, body, created_at, reader:profiles!inner(${READER_COLUMNS})`)
-          .eq('book_id', book.id)
-          .not('body', 'is', null)
-          .order('created_at', { ascending: false }),
-      ]);
+      const stats = await db.from('book_stats').select('*').eq('book_id', book.id).maybeSingle();
       return {
         book,
         stats: stats.data
@@ -126,24 +129,94 @@ export class Books {
               avg_rating: stats.data.avg_rating,
             }
           : EMPTY_STATS,
-        owners: owners.data ?? [],
-        reviews: reviews.data ?? [],
       };
     });
   }
 
+  /** Readers who own the book (with a username), first owners first. */
+  async owners(bookId: string, page: PageRequest): Promise<Page<BookOwner>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`owners.${bookId}.${page.offset}`, async () => {
+      const { data, count } = await this.supabase.db
+        .from('user_books')
+        .select(`available_for_trade, reader:profiles!inner(${READER_COLUMNS})`, {
+          count: 'exact',
+        })
+        .eq('book_id', bookId)
+        .eq('status', 'owned')
+        .not('reader.username', 'is', null)
+        .order('created_at', { ascending: true })
+        .order('user_id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(data, page.limit, count);
+    });
+  }
+
+  /** Written reviews of a book, newest first (ratings without text only count in the stats). */
+  async writtenReviews(bookId: string, page: PageRequest): Promise<Page<BookReview>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`reviews.${bookId}.${page.offset}`, async () => {
+      const { data, count } = await this.supabase.db
+        .from('reviews')
+        .select(`rating, body, created_at, reader:profiles!inner(${READER_COLUMNS})`, {
+          count: 'exact',
+        })
+        .eq('book_id', bookId)
+        .not('body', 'is', null)
+        .order('created_at', { ascending: false })
+        .order('user_id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(data, page.limit, count);
+    });
+  }
+
   /** Catalogue page: most owned first, optionally one genre. */
-  async catalogue(genre: string | null, limit: number): Promise<BookCard[]> {
-    if (!this.supabase.client) return [];
-    return this.supabase.cached(`catalogue.${genre ?? 'all'}.${limit}`, async () => {
+  async catalogue(genre: string | null, page: PageRequest): Promise<Page<BookCard>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`catalogue.${genre ?? 'all'}.${page.offset}`, async () => {
       let query = this.supabase.db.from('book_cards').select(CARD_COLUMNS);
       if (genre) query = query.contains('genres', [genre]);
       const { data } = await query
         .order('owner_count', { ascending: false })
         .order('title', { ascending: true })
         .order('id', { ascending: true })
-        .limit(limit);
-      return (data ?? []).map(toCard);
+        .range(...rangeOf(page));
+      return toPage((data ?? []).map(toCard), page.limit);
+    });
+  }
+
+  /**
+   * The statistics lists: most owned, best rated (at least MIN_RATINGS_TO_RANK ratings) and
+   * most wished for. Books nobody keeps or rated are left out.
+   */
+  async ranking(kind: Ranking, page: PageRequest): Promise<Page<RankedBook>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`ranking.${kind}.${page.offset}`, async () => {
+      let query = this.supabase.db
+        .from('book_cards')
+        .select(`${CARD_COLUMNS}, wishlist_count, review_count`);
+      if (kind === 'owned') {
+        query = query.gt('owner_count', 0).order('owner_count', { ascending: false });
+      } else if (kind === 'wanted') {
+        query = query.gt('wishlist_count', 0).order('wishlist_count', { ascending: false });
+      } else {
+        query = query
+          .gte('review_count', MIN_RATINGS_TO_RANK)
+          .order('avg_rating', { ascending: false })
+          .order('review_count', { ascending: false });
+      }
+      const { data } = await query
+        .order('title', { ascending: true })
+        .order('id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(
+        (data ?? []).map((row) => ({
+          ...toCard(row),
+          wishlist_count: row.wishlist_count ?? 0,
+          review_count: row.review_count ?? 0,
+        })),
+        page.limit,
+      );
     });
   }
 
@@ -162,35 +235,38 @@ export class Books {
     });
   }
 
-  /** Our own catalogue: an exact ISBN, or every word as a prefix of title/author/publisher. */
-  async searchCatalogue(query: string, limit = 8): Promise<BookCard[]> {
-    if (!this.supabase.client) return [];
+  /**
+   * Our own catalogue: an exact ISBN, or every word as a prefix of title/author/publisher;
+   * the most owned first.
+   */
+  async searchCatalogue(query: string, page: PageRequest): Promise<Page<BookCard>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
     const isbn = toIsbn13(query);
-    let request = this.supabase.db.from('books').select('id');
-    if (isbn) {
-      request = request.eq('isbn13', isbn);
-    } else {
-      const terms = searchTerms(query);
-      if (!terms) return [];
-      request = request.textSearch('search_vector', terms, { config: 'simple' });
-    }
-    const { data: ids } = await request.limit(limit);
-    if (!ids?.length) return [];
-    const { data } = await this.supabase.db
-      .from('book_cards')
-      .select(CARD_COLUMNS)
-      .in(
-        'id',
-        ids.map((row) => row.id),
-      )
-      .order('owner_count', { ascending: false });
-    return (data ?? []).map(toCard);
+    const terms = isbn ? '' : searchTerms(query);
+    if (!isbn && !terms) return EMPTY_PAGE;
+    return this.supabase.cached(`search.books.${isbn ?? terms}.${page.offset}`, async () => {
+      let request = this.supabase.db.from('book_cards').select(CARD_COLUMNS, { count: 'exact' });
+      request = isbn
+        ? request.eq('isbn13', isbn)
+        : request.textSearch('search_vector', terms, { config: 'simple' });
+      const { data, count } = await request
+        .order('owner_count', { ascending: false })
+        .order('title', { ascending: true })
+        .order('id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage((data ?? []).map(toCard), page.limit, count);
+    });
   }
 
-  /** Open Library / Google Books through the lookup-book function (signed-in readers). */
-  async lookup(query: string, lang: string): Promise<LookupResult<LookupHit[]>> {
-    const result = await this.invoke<{ results: LookupHit[] }>({ action: 'search', query, lang });
-    return result.ok ? { ok: true, value: result.value.results } : result;
+  /**
+   * Open Library / Google Books through the lookup-book function (signed-in readers).
+   * `page` starts at 1.
+   */
+  async lookup(query: string, lang: string, page = 1): Promise<LookupResult<LookupPage>> {
+    const result = await this.invoke<LookupPage>({ action: 'search', query, lang, page });
+    return result.ok
+      ? { ok: true, value: { results: result.value.results, hasMore: !!result.value.hasMore } }
+      : result;
   }
 
   /** Stores the chosen hit in the catalogue (or finds it there) and returns its slug. */
@@ -203,7 +279,7 @@ export class Books {
     return result.ok ? { ok: true, value: result.value.book.slug } : result;
   }
 
-  private async invoke<T>(body: Record<string, string>): Promise<LookupResult<T>> {
+  private async invoke<T>(body: Record<string, string | number>): Promise<LookupResult<T>> {
     const client = this.supabase.client;
     if (!client) return { ok: false, code: 'unavailable' };
     const { data, error } = await client.functions.invoke<T>('lookup-book', { body });
@@ -234,14 +310,7 @@ function toCard(row: {
  * search vector (immutable_unaccent), only letters and digits, at most six words.
  */
 export function searchTerms(query: string): string {
-  return query
-    .toLowerCase()
-    .replace(/đ/g, 'd')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-    .slice(0, 6)
+  return searchWords(query)
     .map((word) => `${word}:*`)
     .join(' & ');
 }

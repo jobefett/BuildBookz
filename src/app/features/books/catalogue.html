@@ -27,10 +27,13 @@
   }
 </nav>
 
-@if (loadedList()) {
-  @if (cards().length) {
-    <ul class="mt-7.5 grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-6 gap-y-8.5">
-      @for (book of cards(); track book.id; let i = $index) {
+@if (list.ready()) {
+  @if (list.items().length) {
+    <ul
+      class="mt-7.5 grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-6 gap-y-8.5"
+      [attr.aria-busy]="list.loading()"
+    >
+      @for (book of list.items(); track book.id; let i = $index) {
         <li class="animate-up" [style.animation-delay.ms]="(i % 24) * 25">
           <a class="block no-underline" [routerLink]="['/books', book.slug]">
             <bb-book-cover class="bb-cover-turn" [book]="book" decorative />
@@ -55,17 +58,7 @@
         </li>
       }
     </ul>
-    @if (hasMore()) {
-      <button
-        type="button"
-        class="bb-btn mt-10"
-        [disabled]="list.isLoading()"
-        (click)="more()"
-        i18n="@@catalogue.more"
-      >
-        Prikaži još
-      </button>
-    }
+    <bb-load-more class="mt-2" [list]="list" />
   } @else {
     <p class="mt-10 max-w-[460px] text-muted" i18n="@@catalogue.empty">Ovde još nema knjiga.</p>
   }

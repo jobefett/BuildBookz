@@ -23,11 +23,15 @@ import {
   searchOpenLibrary,
 } from './sources.ts';
 
+/** Open Library pages are slow and get less relevant; ten pages are a hundred works. */
+export const MAX_PAGE = 10;
+
 export const requestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('search'),
     query: z.string().trim().min(2).max(200),
     lang: z.enum(['sr', 'en']).default('sr'),
+    page: z.number().int().min(1).max(MAX_PAGE).default(1),
   }),
   z
     .object({
@@ -65,13 +69,30 @@ export interface LookupDeps {
 
 export type SearchHit = Candidate & { slug: string | null };
 
-/** Results per search; Google Books fills up when Open Library finds fewer than this. */
+/** One page of search results; `hasMore` when the next page has more. */
+export interface SearchPage {
+  results: SearchHit[];
+  hasMore: boolean;
+}
+
+/** Results per page; Google Books fills up the first page when Open Library finds fewer than ENOUGH. */
+export const PAGE_SIZE = 10;
 const ENOUGH = 5;
 
-export async function search(deps: LookupDeps, query: string, lang: string): Promise<SearchHit[]> {
+export async function search(
+  deps: LookupDeps,
+  query: string,
+  lang: string,
+  page = 1,
+): Promise<SearchPage> {
   const isbn = toIsbn13(query);
-  const candidates = isbn ? await searchIsbn(deps, isbn) : await searchText(deps, query, lang);
-  return markStored(deps.store, dedupeCandidates(candidates));
+  const found = isbn
+    ? { candidates: page === 1 ? await searchIsbn(deps, isbn) : [], hasMore: false }
+    : await searchText(deps, query, lang, page);
+  return {
+    results: await markStored(deps.store, dedupeCandidates(found.candidates)),
+    hasMore: found.hasMore,
+  };
 }
 
 async function searchIsbn(deps: LookupDeps, isbn: string): Promise<Candidate[]> {
@@ -84,20 +105,32 @@ async function searchIsbn(deps: LookupDeps, isbn: string): Promise<Candidate[]> 
   return fromGoogle ? [fromGoogle] : [];
 }
 
-async function searchText(deps: LookupDeps, query: string, lang: string): Promise<Candidate[]> {
+/**
+ * Open Library pages through all its matches; Google Books (with a key) only fills up a
+ * first page that Open Library left nearly empty, so it has no further pages of its own.
+ */
+async function searchText(
+  deps: LookupDeps,
+  query: string,
+  lang: string,
+  page: number,
+): Promise<{ candidates: Candidate[]; hasMore: boolean }> {
   let results: Candidate[] = [];
+  let total = 0;
   let olFailed = false;
   try {
-    results = await searchOpenLibrary(deps.fetch, query, lang);
+    const found = await searchOpenLibrary(deps.fetch, query, lang, page, PAGE_SIZE);
+    results = found.candidates;
+    total = found.total;
   } catch {
     olFailed = true;
   }
-  if (deps.googleKey && results.length < ENOUGH) {
+  if (page === 1 && deps.googleKey && results.length < ENOUGH) {
     const google = await searchGoogleBooks(deps.fetch, query, lang, deps.googleKey).catch(() => []);
     results = [...results, ...google];
   }
   if (olFailed && !results.length) throw new LookupError('upstream');
-  return results;
+  return { candidates: results, hasMore: page < MAX_PAGE && page * PAGE_SIZE < total };
 }
 
 /** Adds the catalogue slug to candidates that are already stored (by record or by ISBN). */

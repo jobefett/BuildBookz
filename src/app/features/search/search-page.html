@@ -1,0 +1,77 @@
+<h1 class="bb-title" i18n="@@search.title">Pretraga</h1>
+<p class="bb-sub" i18n="@@search.sub">Knjige, autori, čitaoci i gradovi.</p>
+
+<form class="mt-8.5" role="search" (submit)="$event.preventDefault(); commit()">
+  <label class="bb-search">
+    <svg lucideSearch aria-hidden="true"></svg>
+    <span class="sr-only" i18n="@@search.label">Pojam za pretragu</span>
+    <input
+      #field
+      type="search"
+      name="q"
+      autocomplete="off"
+      enterkeyhint="search"
+      i18n-placeholder="@@search.placeholder"
+      placeholder="Na primer: Andrić, Dina, Novi Sad…"
+      [bbValue]="text()"
+      (input)="onInput($any($event.target).value)"
+    />
+  </label>
+</form>
+
+<div aria-live="polite" [attr.aria-busy]="searching()">
+  @if (!searchable()) {
+    <p class="mt-10 flex flex-wrap items-center gap-2 text-muted">
+      <span i18n="@@search.try">Probaj:</span>
+      @for (example of examples; track example) {
+        <button type="button" class="bb-btn bb-btn-ghost bb-btn-sm" (click)="try(example)">
+          {{ example }}
+        </button>
+      }
+    </p>
+  } @else {
+    @if (bookList.items().length) {
+      <h2 class="bb-group-label" i18n="@@search.books">Knjige ({{ bookList.total() }})</h2>
+      <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
+        @for (book of bookList.items(); track book.id; let i = $index) {
+          <bb-book-row [book]="book" [index]="i">
+            @if (book.avg_rating !== null) {
+              <span class="inline-flex items-center gap-1.5 text-[15px] whitespace-nowrap">
+                <i class="text-accent not-italic" aria-hidden="true">★</i>
+                <span class="sr-only" i18n="@@search.avg">Prosečna ocena</span>
+                {{ book.avg_rating | number: '1.1-1' }}
+              </span>
+            }
+          </bb-book-row>
+        }
+      </div>
+      <bb-load-more [list]="bookList" />
+    }
+
+    @if (readerList.items().length) {
+      <h2 class="bb-group-label" i18n="@@search.readers">Čitaoci ({{ readerList.total() }})</h2>
+      <ol class="bb-index">
+        @for (reader of readerList.items(); track reader.id; let i = $index) {
+          <li>
+            <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
+              ><bb-reader-entry [reader]="reader">
+                <span bbCol>{{ reader.city }}</span>
+                <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@search.readerBooks"
+                  >{{ reader.book_count }}
+                  {reader.book_count, plural, one {knjiga} few {knjige} other {knjiga}}</span
+                >
+              </bb-reader-entry></a
+            >
+          </li>
+        }
+      </ol>
+      <bb-load-more [list]="readerList" />
+    }
+
+    @if (nothingFound()) {
+      <p class="mt-10 max-w-[460px] text-muted" i18n="@@search.nothing">
+        Nema rezultata za „{{ term() }}“.
+      </p>
+    }
+  }
+</div>

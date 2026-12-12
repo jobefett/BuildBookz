@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { signIn } from './support';
+import { openHydrated, signIn } from './support';
 
 test('a guest browses the catalogue and a book page', async ({ page }) => {
   await page.goto('/sr/books');
@@ -80,7 +80,7 @@ test('a reader adds a book, marks it as read, finds it in the library and remove
 
 test('adding a book searches our own catalogue first', async ({ page, isMobile }) => {
   await signIn(page, isMobile ? 'jelena@example.test' : 'markosf@example.test');
-  await page.goto('/sr/books/add');
+  await openHydrated(page, '/sr/books/add');
   await page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' }).fill('andric');
   await expect(page).toHaveURL(/\/sr\/books\/add\?q=andric$/);
   await expect(page.getByRole('heading', { name: 'U katalogu' })).toBeVisible();

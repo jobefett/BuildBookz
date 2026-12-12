@@ -7,6 +7,8 @@ import { Supabase } from '../supabase/supabase';
 export interface MyReview {
   rating: number;
   body: string | null;
+  /** Set when the review comes from the database (not yet for an unsaved change). */
+  created_at?: string;
 }
 
 /** `body` left out keeps the current text (rating with the stars only). */
@@ -15,7 +17,7 @@ export interface ReviewChange {
   body?: string | null;
 }
 
-const REVIEW_COLUMNS = 'rating, body';
+const REVIEW_COLUMNS = 'rating, body, created_at';
 const UNIQUE_VIOLATION = '23505';
 
 /**

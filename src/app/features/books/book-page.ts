@@ -10,7 +10,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
@@ -18,17 +18,22 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
 import { genreLabel } from '../../core/books/genres';
+import { pagedResource } from '../../core/data/paged';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
 import { Avatar } from '../../shared/ui/avatar';
+import { LoadMore } from '../../shared/ui/load-more';
 import { BookCover } from '../../shared/ui/book-cover';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
 import { RatingInput } from '../../shared/ui/rating-input';
+import { ReaderEntry } from '../../shared/ui/reader-entry';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
 import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './review-dialog';
 
 type Tab = 'reviews' | 'owners';
+
+const PAGE = 20;
 
 /**
  * One book: what it is, how readers rate it, who owns it, the signed-in reader's own copy
@@ -37,7 +42,18 @@ type Tab = 'reviews' | 'owners';
  */
 @Component({
   selector: 'app-book-page',
-  imports: [RouterLink, DatePipe, DecimalPipe, Avatar, BookCover, RatingInput, Stars],
+  imports: [
+    RouterLink,
+    DatePipe,
+    DecimalPipe,
+    NgTemplateOutlet,
+    Avatar,
+    BookCover,
+    LoadMore,
+    RatingInput,
+    ReaderEntry,
+    Stars,
+  ],
   templateUrl: './book-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -102,12 +118,27 @@ export class BookPage {
   protected readonly entry = linkedSignal<MyEntry | null>(() => this.mine.value() ?? null);
   protected readonly review = linkedSignal<MyReview | null>(() => this.myReview.value() ?? null);
 
-  /** Written reviews, the reader's own first. */
-  protected readonly writtenReviews = computed(() => {
-    const reviews = this.page()?.reviews ?? [];
-    const me = this.auth.user()?.id;
-    const own = reviews.filter((review) => review.reader.id === me);
-    return own.length ? [...own, ...reviews.filter((review) => review.reader.id !== me)] : reviews;
+  private readonly bookId = computed(() => this.page()?.book.id);
+
+  /** Written reviews, newest first; the reader's own is shown above them (ownReview). */
+  protected readonly reviewList = pagedResource({
+    params: () => this.bookId(),
+    pageSize: PAGE,
+    load: (bookId, page) => this.books.writtenReviews(bookId, page),
+  });
+
+  protected readonly owners = pagedResource({
+    params: () => this.bookId(),
+    pageSize: PAGE,
+    load: (bookId, page) => this.books.owners(bookId, page),
+  });
+
+  /** The signed-in reader's written review as they see it now (also right after editing). */
+  protected readonly ownReview = computed(() => {
+    const review = this.review();
+    const profile = this.auth.profile();
+    if (!review?.body || !profile) return null;
+    return { ...review, body: review.body, reader: profile };
   });
   protected readonly loginLink = computed(() => ({ next: `/books/${this.slug()}` }));
 
@@ -181,6 +212,7 @@ export class BookPage {
       if (result === undefined) return;
       this.review.set(result);
       this.loaded.reload();
+      this.reviewList.reload();
     });
   }
 
@@ -275,8 +307,10 @@ export class BookPage {
     this.busy.set(true);
     try {
       const ok = await action().catch(() => false);
-      if (ok) this.loaded.reload();
-      else this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
+      if (ok) {
+        this.loaded.reload();
+        this.owners.reload();
+      } else this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
     } finally {
       this.busy.set(false);
     }

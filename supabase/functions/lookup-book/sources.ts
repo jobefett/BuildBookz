@@ -110,37 +110,52 @@ const OL_FIELDS = [
   'editions.publish_year',
 ].join(',');
 
-/** Title/author search; each work is represented by its best edition for the language. */
+/** One page of an Open Library search and how many works match in total. */
+export interface OlSearchPage {
+  candidates: Candidate[];
+  total: number;
+}
+
+/**
+ * Title/author search; each work is represented by its best edition for the language.
+ * `page` starts at 1.
+ */
 export async function searchOpenLibrary(
   fetchFn: Fetch,
   query: string,
   lang: string,
+  page = 1,
   limit = 10,
-): Promise<Candidate[]> {
+): Promise<OlSearchPage> {
   const url = new URL(`${OPEN_LIBRARY}/search.json`);
   url.searchParams.set('q', query);
   url.searchParams.set('lang', lang);
+  url.searchParams.set('page', String(page));
   url.searchParams.set('limit', String(limit));
   url.searchParams.set('fields', OL_FIELDS);
-  const data = await getJson<{ docs?: OlSearchDoc[] }>(fetchFn, url.toString());
-  return (data?.docs ?? []).flatMap((doc) => {
-    const edition = doc.editions?.docs?.[0];
-    const key = (edition?.key ?? doc.key).split('/').pop() ?? '';
-    const title = cleanText(edition?.title ?? doc.title, 300);
-    if (!title || !ID_PATTERNS.openlibrary.test(key)) return [];
-    return [
-      {
-        source: 'openlibrary' as const,
-        id: key,
-        title,
-        authors: cleanAuthors(doc.author_name),
-        year: parseYear(edition?.publish_year?.[0] ?? doc.first_publish_year),
-        publisher: cleanText(edition?.publisher?.[0], 200),
-        isbn13: firstIsbn13(edition?.isbn),
-        cover_url: olCover(edition?.cover_i ?? doc.cover_i, 'M'),
-      },
-    ];
-  });
+  const data = await getJson<{ docs?: OlSearchDoc[]; numFound?: number }>(fetchFn, url.toString());
+  const docs = data?.docs ?? [];
+  const total = typeof data?.numFound === 'number' ? data.numFound : docs.length;
+  return { candidates: docs.flatMap(olCandidate), total };
+}
+
+function olCandidate(doc: OlSearchDoc): Candidate[] {
+  const edition = doc.editions?.docs?.[0];
+  const key = (edition?.key ?? doc.key).split('/').pop() ?? '';
+  const title = cleanText(edition?.title ?? doc.title, 300);
+  if (!title || !ID_PATTERNS.openlibrary.test(key)) return [];
+  return [
+    {
+      source: 'openlibrary',
+      id: key,
+      title,
+      authors: cleanAuthors(doc.author_name),
+      year: parseYear(edition?.publish_year?.[0] ?? doc.first_publish_year),
+      publisher: cleanText(edition?.publisher?.[0], 200),
+      isbn13: firstIsbn13(edition?.isbn),
+      cover_url: olCover(edition?.cover_i ?? doc.cover_i, 'M'),
+    },
+  ];
 }
 
 interface OlEdition {
