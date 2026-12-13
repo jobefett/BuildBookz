@@ -170,7 +170,10 @@ app.use(
  */
 app.use(async (req, res, next) => {
   try {
-    const context = await resolveSession(req, res);
+    const context: AppRequestContext = {
+      ...(await resolveSession(req, res)),
+      origin: originOf(req),
+    };
     const response = await angularApp.handle(req, context);
     if (!response) {
       next();

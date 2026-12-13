@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, REQUEST_CONTEXT, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import {
   type ActivatedRouteSnapshot,
@@ -7,6 +7,7 @@ import {
 } from '@angular/router';
 
 import { type AppLang, injectLang } from '../i18n/locale';
+import { isAppRequestContext } from '../supabase/request-context';
 
 export const SITE_NAME = 'BuildBookz';
 
@@ -48,6 +49,11 @@ export class Seo {
   private readonly title = inject(Title);
   private readonly document = inject(DOCUMENT);
   private readonly lang = injectLang();
+  /** On the server the origin comes from server.ts (see AppRequestContext.origin). */
+  private readonly origin = siteOrigin(
+    inject(REQUEST_CONTEXT, { optional: true }),
+    this.document.location?.origin ?? '',
+  );
   private path = '';
 
   /** Called by the router with the new URL; later calls to `set` keep that path. */
@@ -57,7 +63,7 @@ export class Seo {
   }
 
   set(page: PageMeta): void {
-    const origin = this.document.location?.origin ?? '';
+    const origin = this.origin;
     const url = (lang: AppLang) => `${origin}/${lang}${this.path}`;
     const image = page.image?.startsWith('https://') ? page.image : `${origin}/${this.lang}/og.png`;
     const ownImage = !page.image?.startsWith('https://');
@@ -108,6 +114,11 @@ export class Seo {
     }
     element.setAttribute('href', href);
   }
+}
+
+/** The server's origin for this request when it gave one, otherwise the page's own. */
+export function siteOrigin(context: unknown, fallback: string): string {
+  return isAppRequestContext(context) && context.origin ? context.origin : fallback;
 }
 
 /**
