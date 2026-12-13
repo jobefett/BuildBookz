@@ -8,10 +8,9 @@
   }
 </div>
 
-<nav class="bb-tabs" i18n-aria-label="@@catalogue.genres" aria-label="Žanrovi">
+<nav class="bb-tabs bb-tabs-scroll" i18n-aria-label="@@catalogue.genres" aria-label="Žanrovi">
   <a
     routerLink="/books"
-    [attr.aria-selected]="activeGenre() === null"
     [attr.aria-current]="activeGenre() === null ? 'page' : null"
     i18n="@@catalogue.all"
     >Sve</a
@@ -20,7 +19,6 @@
     <a
       routerLink="/books"
       [queryParams]="{ genre }"
-      [attr.aria-selected]="activeGenre() === genre"
       [attr.aria-current]="activeGenre() === genre ? 'page' : null"
       >{{ genreLabel(genre) }}</a
     >
@@ -30,8 +28,8 @@
 @if (list.ready()) {
   @if (list.items().length) {
     <ul
-      class="mt-7.5 grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-6 gap-y-8.5"
-      [attr.aria-busy]="list.loading()"
+      class="bb-busy mt-7.5 grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-6 gap-y-8.5"
+      [attr.aria-busy]="list.loading() && !list.loadingMore()"
     >
       @for (book of list.items(); track book.id; let i = $index) {
         <li class="animate-up" [style.animation-delay.ms]="(i % 24) * 25">
@@ -58,8 +56,10 @@
         </li>
       }
     </ul>
-    <bb-load-more class="mt-2" [list]="list" />
+    <bb-load-more class="mt-2" [list]="list" skeleton="cover" />
   } @else {
     <p class="mt-10 max-w-[460px] text-muted" i18n="@@catalogue.empty">Ovde još nema knjiga.</p>
   }
+} @else if (list.pending()) {
+  <bb-skeleton class="mt-7.5" kind="cover" [rows]="12" />
 }

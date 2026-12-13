@@ -2,6 +2,7 @@ import { ApplicationRef, Injector, runInInjectionContext, signal } from '@angula
 import { TestBed } from '@angular/core/testing';
 
 import { type Page, type PageRequest, pagedResource, toPage } from './paged';
+import { AppSettled } from './settled';
 
 /** A list of numbers 0..size-1 served page by page; every request is recorded. */
 function numbers(size: number) {
@@ -41,6 +42,38 @@ describe('toPage', () => {
 });
 
 describe('pagedResource', () => {
+  it('is pending (skeleton time) only after the app has settled and while nothing is shown', async () => {
+    const { list, params } = setup();
+    // the first page of a hydrating page: no skeleton, the server's rows are still on screen
+    expect(list.loading()).toBe(true);
+    expect(list.pending()).toBe(false);
+    await settle();
+    expect(TestBed.inject(AppSettled).settled()).toBe(true);
+    expect(list.pending()).toBe(false);
+    expect(list.items()).toEqual(['a0', 'a1', 'a2']);
+
+    // new parameters keep the old rows on screen: still no skeleton
+    params.set('b');
+    TestBed.tick();
+    expect(list.items()).toEqual(['a0', 'a1', 'a2']);
+    expect(list.loading()).toBe(true);
+    expect(list.pending()).toBe(false);
+    await settle();
+    expect(list.items()).toEqual(['b0', 'b1', 'b2']);
+
+    // nothing listed, then a first page: now the skeleton shows (templates read the rows on
+    // every render; the test reads them too, since the list only follows when it is read)
+    params.set(undefined);
+    await settle();
+    expect(list.items()).toEqual([]);
+    params.set('c');
+    TestBed.tick();
+    expect(list.pending()).toBe(true);
+    await settle();
+    expect(list.pending()).toBe(false);
+    expect(list.items()).toEqual(['c0', 'c1', 'c2']);
+  });
+
   it('loads the first page, then appends the next ones until the end', async () => {
     const { list, requests } = setup();
     await settle();

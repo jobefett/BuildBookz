@@ -34,7 +34,7 @@ test('sign-in survives a reload (session in cookies, rendered on the server) and
   await expect(page.getByRole('button', { name: 'Uredi profil' })).toBeVisible();
 
   if (isMobile) await page.getByRole('button', { name: 'Meni' }).first().click();
-  await page.getByRole('button', { name: 'Moj nalog' }).click();
+  await page.getByRole('button', { name: /moj nalog/ }).click();
   await page.getByRole('menuitem', { name: 'Odjavi se' }).click();
   await expect(page.getByText('Odjavljen si.')).toBeVisible();
   const after = await (await page.request.get('/sr/')).text();

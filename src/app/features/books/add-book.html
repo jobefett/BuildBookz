@@ -27,7 +27,10 @@
   } @else {
     @if (catalogue.items().length) {
       <h2 class="bb-group-label" i18n="@@addBook.inCatalogue">U katalogu</h2>
-      <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
+      <div
+        class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
+        [attr.aria-busy]="catalogue.loading() && !catalogue.loadingMore()"
+      >
         @for (book of catalogue.items(); track book.id; let i = $index) {
           <bb-book-row [book]="book" [index]="i" />
         }
@@ -69,7 +72,13 @@
     }
 
     @if (searching()) {
-      <p class="mt-8 text-sm text-muted" i18n="@@addBook.searching">Tražim…</p>
+      @if (
+        (catalogue.pending() || outside.pending()) && !catalogue.items().length && !hits().length
+      ) {
+        <bb-skeleton class="mt-9" [rows]="4" />
+      } @else if (!catalogue.loadingMore() && !outside.loadingMore()) {
+        <p class="mt-8 text-sm text-muted" i18n="@@addBook.searching">Tražim…</p>
+      }
     } @else if (outsideFailed()) {
       <p class="bb-notice max-w-[580px]" data-tone="error" i18n="@@addBook.error.search">
         Open Library trenutno ne odgovara. Pokušaj ponovo za koji trenutak.

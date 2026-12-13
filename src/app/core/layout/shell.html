@@ -56,13 +56,16 @@
           class="me-button"
           [cdkMenuTriggerFor]="meMenu"
           [cdkMenuPosition]="above"
-          i18n-aria-label="@@menu.account"
-          aria-label="Moj nalog"
         >
           @if (auth.profile(); as profile) {
             <bb-avatar [person]="profile" [size]="32" />
           }
-          <span class="flex-1 truncate">{{ firstName() }}</span>
+          <span class="flex-1 truncate"
+            >{{ firstName() }}
+            @if (auth.profile()) {
+              <span class="sr-only" i18n="@@menu.accountHint">(moj nalog)</span>
+            }
+          </span>
           <svg lucideChevronDown class="chev size-3.5 text-muted" aria-hidden="true"></svg>
         </button>
       </div>

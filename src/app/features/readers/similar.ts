@@ -5,6 +5,7 @@ import { Auth } from '../../core/auth/auth';
 import { pagedResource } from '../../core/data/paged';
 import { Readers } from '../../core/readers/readers';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ReaderEntry } from '../../shared/ui/reader-entry';
 
 const PAGE = 20;
@@ -15,7 +16,7 @@ const PAGE = 20;
  */
 @Component({
   selector: 'app-similar',
-  imports: [RouterLink, LoadMore, ReaderEntry],
+  imports: [RouterLink, LoadMore, ReaderEntry, Skeleton],
   templateUrl: './similar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

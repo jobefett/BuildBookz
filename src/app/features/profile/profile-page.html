@@ -44,13 +44,20 @@
     </button>
   }
 
-  <div class="bb-tabs" role="tablist" i18n-aria-label="@@profile.tabs" aria-label="Sadržaj profila">
+  <div
+    class="bb-tabs"
+    role="tablist"
+    bbTabList
+    i18n-aria-label="@@profile.tabs"
+    aria-label="Sadržaj profila"
+  >
     <button
       type="button"
       role="tab"
       id="tab-books"
       aria-controls="panel"
       [attr.aria-selected]="tab() === 'books'"
+      [attr.tabindex]="tab() === 'books' ? 0 : -1"
       (click)="tab.set('books')"
       i18n="@@profile.tab.books"
     >
@@ -62,6 +69,7 @@
       id="tab-reviews"
       aria-controls="panel"
       [attr.aria-selected]="tab() === 'reviews'"
+      [attr.tabindex]="tab() === 'reviews' ? 0 : -1"
       (click)="tab.set('reviews')"
       i18n="@@profile.tab.reviews"
     >
@@ -104,6 +112,8 @@
             Polica je još prazna.
           </p>
         }
+      } @else if (entries.pending()) {
+        <bb-skeleton class="mt-9" [rows]="5" />
       }
     } @else {
       @for (review of reviews.items(); track review.book.id) {
@@ -129,9 +139,13 @@
           <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noReviews">
             Još nema recenzija.
           </p>
+        } @else if (reviews.pending()) {
+          <bb-skeleton class="mt-6" kind="text" [rows]="3" />
         }
       }
-      <bb-load-more [list]="reviews" />
+      <bb-load-more [list]="reviews" skeleton="text" />
     }
   </div>
+} @else if (settled()) {
+  <bb-skeleton class="mt-10" kind="text" [rows]="2" />
 }

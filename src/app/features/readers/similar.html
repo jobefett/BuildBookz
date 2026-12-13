@@ -15,7 +15,7 @@
     >
   </div>
 } @else if (list.items().length) {
-  <ol class="bb-index" [attr.aria-busy]="list.loading()">
+  <ol class="bb-index bb-busy" [attr.aria-busy]="list.loading() && !list.loadingMore()">
     @for (reader of list.items(); track reader.id; let i = $index) {
       <li>
         <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
@@ -41,7 +41,7 @@
       </li>
     }
   </ol>
-  <bb-load-more [list]="list" />
+  <bb-load-more [list]="list" skeleton="reader" />
 } @else if (list.ready()) {
   <div class="mt-10 max-w-[460px]">
     <p class="text-muted" i18n="@@similar.empty">
@@ -51,4 +51,6 @@
       >Pregledaj knjige</a
     >
   </div>
+} @else if (list.pending()) {
+  <bb-skeleton class="mt-7.5" kind="reader" [rows]="5" />
 }

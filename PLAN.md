@@ -147,6 +147,7 @@ bookz/
 **Phase 8 — UI polish, i18n and accessibility**
 - sr/en translations (`ng extract-i18n`, filling in the `.xlf` files), language in the URL with a switcher.
 - Empty states, skeleton loading, responsiveness (mobile first), focus states, contrast (WCAG AA), SEO meta and Open Graph per page.
+- Decided: full SEO (description, Open Graph, canonical, hreflang, noindex for pages of one reader, robots.txt and sitemap.xml from the SSR server); skeleton rows while lists load, never during hydration; axe checks of every page in e2e (both themes) instead of a one-off audit.
 
 **Phase 9 — Testing, security, deploy**
 - Playwright e2e: register → add a book → rate it → search as a guest.

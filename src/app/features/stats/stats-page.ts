@@ -12,9 +12,11 @@ import { RouterLink } from '@angular/router';
 import { Books, MIN_RATINGS_TO_RANK, type Ranking } from '../../core/books/books';
 import { genreLabel } from '../../core/books/genres';
 import { pagedResource } from '../../core/data/paged';
+import { AppSettled } from '../../core/data/settled';
 import { Stats } from '../../core/stats/stats';
 import { BookRow } from '../../shared/ui/book-row';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 type Tab = Ranking | 'genres';
 
@@ -27,11 +29,14 @@ const TABS: readonly Tab[] = ['owned', 'rated', 'wanted', 'genres'];
  */
 @Component({
   selector: 'app-stats-page',
-  imports: [RouterLink, DecimalPipe, BookRow, LoadMore],
+  imports: [RouterLink, DecimalPipe, BookRow, LoadMore, Skeleton],
   templateUrl: './stats-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatsPage {
+  /** Placeholders wait until the server-rendered page is hydrated (see AppSettled). */
+  protected readonly settled = inject(AppSettled).settled;
+
   private readonly books = inject(Books);
   private readonly stats = inject(Stats);
   protected readonly genreLabel = genreLabel;

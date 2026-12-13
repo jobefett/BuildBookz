@@ -1,4 +1,6 @@
-import { type Signal, computed, linkedSignal, resource, signal } from '@angular/core';
+import { type Signal, computed, inject, linkedSignal, resource, signal } from '@angular/core';
+
+import { AppSettled } from './settled';
 
 /** One page of a list: its rows, whether another page follows, and the full count if known. */
 export interface Page<T> {
@@ -40,6 +42,13 @@ export interface PagedList<T> {
   /** True once the first page for the current parameters has arrived. */
   readonly ready: Signal<boolean>;
   readonly loading: Signal<boolean>;
+  /** True while a further page ("Show more") loads, not the first one. */
+  readonly loadingMore: Signal<boolean>;
+  /**
+   * True while the first page loads and no rows are on screen: the moment for a skeleton.
+   * Never during hydration (see AppSettled), when the server's rows are still shown.
+   */
+  readonly pending: Signal<boolean>;
   /** True when the last page failed; `retry()` asks for it again. */
   readonly failed: Signal<boolean>;
   more(): void;
@@ -64,7 +73,7 @@ interface State<T> {
 const EMPTY: State<never> = { items: [], hasMore: false, total: null, ready: false, last: null };
 
 /**
- * A paged list as signals. `params` returning undefined means "nothing to list" (e.g. an empty
+ * A paged list as signals; must be created in an injection context. `params` returning undefined means "nothing to list" (e.g. an empty
  * query). New parameters start over from the first page; the rows already shown stay on
  * screen until it arrives. Every page is its own request, so the server renders the first
  * page and the browser fetches the rest.
@@ -75,6 +84,7 @@ export function pagedResource<P, T>(options: {
   load: (params: P, page: PageRequest) => Promise<Page<T>>;
 }): PagedList<T> {
   const { pageSize } = options;
+  const settled = inject(AppSettled).settled;
   const key = computed(options.params, { equal: sameJson });
   const offset = linkedSignal({ source: key, computation: () => 0 });
   const generation = signal(0);
@@ -126,6 +136,8 @@ export function pagedResource<P, T>(options: {
     total: computed(() => state().total),
     ready: computed(() => state().ready),
     loading,
+    loadingMore: computed(() => loading() && offset() > 0),
+    pending: computed(() => settled() && loading() && offset() === 0 && state().items.length === 0),
     failed,
     more: () => {
       if (!state().hasMore || loading() || failed()) return;

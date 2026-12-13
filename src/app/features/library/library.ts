@@ -15,10 +15,13 @@ import { LucideArrowUpDown } from '@lucide/angular';
 import { Auth } from '../../core/auth/auth';
 import { Shelf, type ShelfGroup, type ShelfSort } from '../../core/books/shelf';
 import { pagedResource } from '../../core/data/paged';
+import { AppSettled } from '../../core/data/settled';
 import { type ReaderCounts, Readers } from '../../core/readers/readers';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookRow } from '../../shared/ui/book-row';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { TabList } from '../../shared/ui/tab-list';
 
 const PAGE = 30;
 const FILTER_DEBOUNCE_MS = 300;
@@ -39,11 +42,16 @@ const BELOW_END: ConnectedPosition[] = [
     BookRow,
     InputValue,
     LoadMore,
+    Skeleton,
+    TabList,
   ],
   templateUrl: './library.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Library {
+  /** Placeholders wait until the server-rendered page is hydrated (see AppSettled). */
+  protected readonly settled = inject(AppSettled).settled;
+
   private readonly shelf = inject(Shelf);
   private readonly readers = inject(Readers);
   protected readonly auth = inject(Auth);

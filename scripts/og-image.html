@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- The link-preview image (public/og.png, 1200×630). Render with: node scripts/make-og-image.mjs -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        background: #dddcda;
+        font-family: Figtree, sans-serif;
+      }
+      .sheet {
+        position: absolute;
+        inset: 36px;
+        border-radius: 14px;
+        background: #f0eeec;
+        box-shadow:
+          0 1px 0 rgb(255 255 255 / 0.5) inset,
+          0 30px 60px -32px rgb(40 40 40 / 0.4);
+        overflow: hidden;
+      }
+      /* the two loose sheets in the top right corner, as on the site */
+      .sheet::before,
+      .sheet::after {
+        content: '';
+        position: absolute;
+        top: -60px;
+        right: -60px;
+        width: 260px;
+        height: 200px;
+        background: linear-gradient(200deg, #fcfbf9, #f2f0ee);
+        transform: rotate(14deg);
+        box-shadow: -6px 8px 18px rgb(44 36 28 / 0.16);
+      }
+      .sheet::after {
+        top: -90px;
+        right: -30px;
+        transform: rotate(-8deg);
+        background: linear-gradient(190deg, #faf9f7, #f1efec);
+      }
+      .mark {
+        position: absolute;
+        left: 96px;
+        top: 96px;
+        margin: 0;
+        font-size: 150px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1;
+        color: #fcfcfb;
+        text-shadow:
+          1px 1px 0 #d3d1ce,
+          2px 2px 0 #d3d1ce,
+          3px 3px 0 #d3d1ce,
+          4px 4px 0 #d3d1ce,
+          5px 5px 0 #d3d1ce,
+          6px 6px 0 #d3d1ce,
+          10px 16px 22px rgb(40 32 24 / 0.28);
+      }
+      .rule {
+        position: absolute;
+        left: 100px;
+        top: 292px;
+        width: 120px;
+        height: 6px;
+        border-radius: 3px;
+        background: #e8692a;
+      }
+      .shelf {
+        position: absolute;
+        left: 100px;
+        right: 100px;
+        bottom: 64px;
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        height: 120px;
+        border-bottom: 10px solid #ebeae8;
+        filter: drop-shadow(0 1px 1px rgb(40 32 24 / 0.35));
+      }
+      .shelf i {
+        display: block;
+        width: 34px;
+        border-radius: 3px 3px 0 0;
+        box-shadow: inset -4px 0 0 rgb(0 0 0 / 0.12);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <p class="mark">BuildBookz</p>
+      <div class="rule"></div>
+      <div class="shelf" aria-hidden="true">
+        <i style="height: 96px; background: #7a5c46"></i>
+        <i style="height: 112px; background: #4f6878"></i>
+        <i style="height: 88px; background: #e8692a"></i>
+        <i style="height: 104px; background: #5f6f45"></i>
+        <i style="height: 118px; background: #7a4f63"></i>
+        <i style="height: 92px; background: #44736a"></i>
+        <i style="height: 108px; background: #8f5a2c"></i>
+        <i style="height: 100px; background: #1c1c1b"></i>
+        <i style="height: 86px; background: #72706d"></i>
+        <i style="height: 114px; background: #4f6878"></i>
+        <i style="height: 96px; background: #7a5c46"></i>
+      </div>
+    </div>
+  </body>
+</html>

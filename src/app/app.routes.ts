@@ -11,7 +11,7 @@ import { Shell } from './core/layout/shell';
 
 const comingSoon = (title: string) => ({
   loadComponent: () => import('./shared/ui/coming-soon').then((m) => m.ComingSoon),
-  data: { title },
+  data: { title, noindex: true },
 });
 
 export const routes: Routes = [
@@ -19,19 +19,20 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [requireGuest],
     loadComponent: () => import('./features/auth/auth-page').then((m) => m.AuthPage),
-    data: { mode: 'login' },
+    data: { mode: 'login', noindex: true },
     title: $localize`:@@title.login:Prijava · BuildBookz`,
   },
   {
     path: 'register',
     canActivate: [requireGuest],
     loadComponent: () => import('./features/auth/auth-page').then((m) => m.AuthPage),
-    data: { mode: 'register' },
+    data: { mode: 'register', noindex: true },
     title: $localize`:@@title.register:Registracija · BuildBookz`,
   },
   {
     path: 'welcome',
     canActivate: [requireMissingUsername],
+    data: { noindex: true },
     loadComponent: () => import('./features/auth/welcome').then((m) => m.Welcome),
     title: $localize`:@@title.welcome:Korisničko ime · BuildBookz`,
   },
@@ -56,17 +57,22 @@ export const routes: Routes = [
         canActivate: [redirectToOwnProfile],
         loadComponent: () => import('./features/profile/my-profile').then((m) => m.MyProfile),
         title: $localize`:@@title.myProfile:Moj profil · BuildBookz`,
+        data: { noindex: true },
       },
       {
         path: 'books',
         loadComponent: () => import('./features/books/catalogue').then((m) => m.Catalogue),
         title: $localize`:@@title.books:Knjige · BuildBookz`,
+        data: {
+          description: $localize`:@@meta.books:Katalog knjiga koje čitaoci BuildBookz-a drže na policama, po žanrovima.`,
+        },
       },
       {
         path: 'books/add',
         canActivate: [requireAuth],
         loadComponent: () => import('./features/books/add-book').then((m) => m.AddBook),
         title: $localize`:@@title.addBook:Dodaj knjigu · BuildBookz`,
+        data: { noindex: true },
       },
       {
         path: 'books/:slug',
@@ -77,16 +83,23 @@ export const routes: Routes = [
         path: 'people',
         loadComponent: () => import('./features/readers/people').then((m) => m.People),
         title: $localize`:@@title.people:Čitaoci · BuildBookz`,
+        data: {
+          description: $localize`:@@meta.people:Čitaoci BuildBookz-a: ko još čita, odakle je i šta drži na polici.`,
+        },
       },
       {
         path: 'similar',
         loadComponent: () => import('./features/readers/similar').then((m) => m.Similar),
         title: $localize`:@@title.similar:Sličan ukus · BuildBookz`,
+        data: { noindex: true },
       },
       {
         path: 'stats',
         loadComponent: () => import('./features/stats/stats-page').then((m) => m.StatsPage),
         title: $localize`:@@title.stats:Statistika · BuildBookz`,
+        data: {
+          description: $localize`:@@meta.stats:Najposedovanije, najbolje ocenjene i najželjenije knjige na BuildBookz-u i najčitaniji žanrovi.`,
+        },
       },
       {
         path: 'friends',
@@ -98,16 +111,19 @@ export const routes: Routes = [
         canActivate: [requireAuth],
         loadComponent: () => import('./features/library/library').then((m) => m.Library),
         title: $localize`:@@title.library:Moja biblioteka · BuildBookz`,
+        data: { noindex: true },
       },
       {
         path: 'search',
         loadComponent: () => import('./features/search/search-page').then((m) => m.SearchPage),
         title: $localize`:@@title.search:Pretraga · BuildBookz`,
+        data: { noindex: true },
       },
       {
         path: '**',
         loadComponent: () => import('./shared/ui/not-found').then((m) => m.NotFound),
         title: $localize`:@@title.notFound:Stranica nije pronađena · BuildBookz`,
+        data: { noindex: true },
       },
     ],
   },
