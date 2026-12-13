@@ -148,5 +148,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 5 — Catalogue and collection: `lookup-book`, catalogue, book page, library, "Add a book" (PR #7, approved 2026-12-10)
 - [x] Phase 6 — Reviews and ratings: rating input, review dialog, written reviews on the book page (PR #9, approved 2026-12-11)
 - [x] Phase 7 — Search and discovery: search, readers, similar taste, statistics, paging everywhere (PR #11, approved 2026-12-13)
-- [x] Phase 8 — UI polish, i18n and accessibility: SEO, skeletons, axe checks, page review (approved 2026-12-13)
+- [x] Phase 8 — UI polish, i18n and accessibility: SEO, skeletons, axe checks, page review (PR #12, approved 2026-12-13)
 - [ ] Phases 9–10 — see PLAN.md
