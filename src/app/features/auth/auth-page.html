@@ -29,14 +29,14 @@
       <a
         routerLink="/login"
         [queryParams]="{ next: next() }"
-        [attr.aria-selected]="mode() === 'login'"
+        [attr.aria-current]="mode() === 'login' ? 'page' : null"
         i18n="@@auth.tab.login"
         >Prijava</a
       >
       <a
         routerLink="/register"
         [queryParams]="{ next: next() }"
-        [attr.aria-selected]="mode() === 'register'"
+        [attr.aria-current]="mode() === 'register' ? 'page' : null"
         i18n="@@auth.tab.register"
         >Registracija</a
       >

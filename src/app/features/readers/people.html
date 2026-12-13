@@ -7,7 +7,6 @@
       routerLink="/people"
       [queryParams]="{ tab: null }"
       queryParamsHandling="merge"
-      [attr.aria-selected]="activeTab() === 'all'"
       [attr.aria-current]="activeTab() === 'all' ? 'page' : null"
       i18n="@@people.tab.all"
       >Svi</a
@@ -16,7 +15,6 @@
       routerLink="/people"
       [queryParams]="{ tab: 'city' }"
       queryParamsHandling="merge"
-      [attr.aria-selected]="activeTab() === 'city'"
       [attr.aria-current]="activeTab() === 'city' ? 'page' : null"
       i18n="@@people.tab.city"
       >Iz mog grada</a
@@ -39,9 +37,9 @@
   </label>
 </form>
 
-<div aria-live="polite" [attr.aria-busy]="list.loading()">
+<div aria-live="polite">
   @if (list.items().length) {
-    <ol class="bb-index">
+    <ol class="bb-index bb-busy" [attr.aria-busy]="list.loading() && !list.loadingMore()">
       @for (reader of list.items(); track reader.id; let i = $index) {
         <li>
           <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
@@ -56,7 +54,7 @@
         </li>
       }
     </ol>
-    <bb-load-more [list]="list" />
+    <bb-load-more [list]="list" skeleton="reader" />
   } @else if (list.ready() && !list.loading()) {
     <p class="mt-10 max-w-[460px] text-muted">
       @if (text().trim()) {
@@ -69,5 +67,7 @@
         <ng-container i18n="@@people.empty">Ovde još nema drugih čitalaca.</ng-container>
       }
     </p>
+  } @else if (list.pending()) {
+    <bb-skeleton class="mt-7.5" kind="reader" [rows]="5" />
   }
 </div>

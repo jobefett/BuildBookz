@@ -51,8 +51,8 @@ test('a guest sees the statistics and switches between the lists', async ({ page
   await expect(page.getByText('Knjiga u katalogu')).toBeVisible();
   const tabs = page.getByRole('navigation', { name: 'Statistika' });
   await expect(tabs.getByRole('link', { name: 'Najposedovanije' })).toHaveAttribute(
-    'aria-selected',
-    'true',
+    'aria-current',
+    'page',
   );
   await expect(page.getByRole('link', { name: /Dina/ })).toBeVisible();
 

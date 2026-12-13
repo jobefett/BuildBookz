@@ -11,7 +11,6 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 
@@ -19,10 +18,14 @@ import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
 import { genreLabel } from '../../core/books/genres';
 import { pagedResource } from '../../core/data/paged';
+import { AppSettled } from '../../core/data/settled';
+import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
 import { Avatar } from '../../shared/ui/avatar';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { TabList } from '../../shared/ui/tab-list';
 import { BookCover } from '../../shared/ui/book-cover';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
 import { RatingInput } from '../../shared/ui/rating-input';
@@ -53,11 +56,16 @@ const PAGE = 20;
     RatingInput,
     ReaderEntry,
     Stars,
+    Skeleton,
+    TabList,
   ],
   templateUrl: './book-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookPage {
+  /** Placeholders wait until the server-rendered page is hydrated (see AppSettled). */
+  protected readonly settled = inject(AppSettled).settled;
+
   private readonly books = inject(Books);
   private readonly shelf = inject(Shelf);
   private readonly reviews = inject(Reviews);
@@ -143,10 +151,24 @@ export class BookPage {
   protected readonly loginLink = computed(() => ({ next: `/books/${this.slug()}` }));
 
   constructor() {
-    const title = inject(Title);
+    const seo = inject(Seo);
     effect(() => {
       const book = this.page()?.book;
-      if (book) title.setTitle(`${book.title} · BuildBookz`);
+      if (book) {
+        const authors = book.authors.join(', ');
+        seo.set({
+          title: `${book.title} · BuildBookz`,
+          description: $localize`:@@meta.book:${book.title}:title: (${authors}:authors:) na BuildBookz-u: ko je ima, kako je čitaoci ocenjuju i šta pišu o njoj.`,
+          image: book.cover_url,
+          type: 'book',
+        });
+      } else if (this.notFound()) {
+        seo.set({
+          title: $localize`:@@title.notFound:Stranica nije pronađena · BuildBookz`,
+          description: DEFAULT_DESCRIPTION,
+          noindex: true,
+        });
+      }
     });
   }
 

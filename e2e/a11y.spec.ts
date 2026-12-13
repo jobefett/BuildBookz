@@ -1,0 +1,64 @@
+import AxeBuilder from '@axe-core/playwright';
+import { type Page, expect, test } from '@playwright/test';
+
+import { signIn } from './support';
+
+/**
+ * WCAG 2.1 A/AA checks with axe on every page, in the light and the dark theme. The theme
+ * comes from the `bb-theme` cookie, which index.html reads before the first paint.
+ */
+const GUEST_PAGES = [
+  '/sr/',
+  '/sr/books',
+  '/sr/books/dune',
+  '/sr/people',
+  '/sr/stats',
+  '/sr/stats?tab=genres',
+  '/sr/search?q=dina',
+  '/sr/u/boban',
+  '/sr/login',
+  '/sr/register',
+  '/sr/no-such-page',
+  '/en/stats',
+];
+
+const READER_PAGES = ['/sr/', '/sr/library', '/sr/similar', '/sr/books/add', '/sr/books/dune'];
+
+async function useTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
+  await page
+    .context()
+    .addCookies([{ name: 'bb-theme', value: theme, url: 'http://localhost:4000' }]);
+}
+
+async function expectAccessible(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  // the lists animate in (opacity), so wait until they have finished
+  await page.waitForFunction(() => !document.querySelector('[ngh]'));
+  await page.waitForTimeout(1200);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const problems = results.violations.map(
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target.join(' ')).join('\n  ')}`,
+  );
+  expect(problems, `${url}\n${problems.join('\n')}`).toEqual([]);
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`accessibility, ${theme} theme`, () => {
+    test.beforeEach(async ({ page }) => useTheme(page, theme));
+
+    for (const url of GUEST_PAGES) {
+      test(`guest ${url}`, async ({ page }) => {
+        await expectAccessible(page, url);
+      });
+    }
+
+    test('signed-in reader pages', async ({ page }) => {
+      test.setTimeout(90_000);
+      await signIn(page, 'boban@example.test');
+      for (const url of READER_PAGES) await expectAccessible(page, url);
+    });
+  });
+}

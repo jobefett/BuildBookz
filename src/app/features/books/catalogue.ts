@@ -16,6 +16,7 @@ import { genreLabel } from '../../core/books/genres';
 import { pagedResource } from '../../core/data/paged';
 import { BookCover } from '../../shared/ui/book-cover';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 const PAGE = 48;
 const GENRE_TABS = 6;
@@ -23,7 +24,7 @@ const GENRE_TABS = 6;
 /** The catalogue: every book readers keep, most owned first, with genre tabs. */
 @Component({
   selector: 'app-catalogue',
-  imports: [RouterLink, DecimalPipe, BookCover, LoadMore],
+  imports: [RouterLink, DecimalPipe, BookCover, LoadMore, Skeleton],
   templateUrl: './catalogue.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

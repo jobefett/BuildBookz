@@ -32,7 +32,10 @@
   } @else {
     @if (bookList.items().length) {
       <h2 class="bb-group-label" i18n="@@search.books">Knjige ({{ bookList.total() }})</h2>
-      <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
+      <div
+        class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
+        [attr.aria-busy]="bookList.loading() && !bookList.loadingMore()"
+      >
         @for (book of bookList.items(); track book.id; let i = $index) {
           <bb-book-row [book]="book" [index]="i">
             @if (book.avg_rating !== null) {
@@ -50,7 +53,10 @@
 
     @if (readerList.items().length) {
       <h2 class="bb-group-label" i18n="@@search.readers">Čitaoci ({{ readerList.total() }})</h2>
-      <ol class="bb-index">
+      <ol
+        class="bb-index bb-busy"
+        [attr.aria-busy]="readerList.loading() && !readerList.loadingMore()"
+      >
         @for (reader of readerList.items(); track reader.id; let i = $index) {
           <li>
             <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
@@ -65,7 +71,15 @@
           </li>
         }
       </ol>
-      <bb-load-more [list]="readerList" />
+      <bb-load-more [list]="readerList" skeleton="reader" />
+    }
+
+    @if (
+      (bookList.pending() || readerList.pending()) &&
+      !bookList.items().length &&
+      !readerList.items().length
+    ) {
+      <bb-skeleton class="mt-9" [rows]="4" />
     }
 
     @if (nothingFound()) {

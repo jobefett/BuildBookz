@@ -3,6 +3,7 @@ import {
   Component,
   RESPONSE_INIT,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -15,12 +16,16 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Auth, type Profile } from '../../core/auth/auth';
 import { Shelf } from '../../core/books/shelf';
 import { pagedResource } from '../../core/data/paged';
+import { AppSettled } from '../../core/data/settled';
 import { Profiles } from '../../core/profiles/profiles';
 import { Readers } from '../../core/readers/readers';
+import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
 import { BookRow } from '../../shared/ui/book-row';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
+import { TabList } from '../../shared/ui/tab-list';
 import { Stars } from '../../shared/ui/stars';
 import { EditProfileDialog } from './edit-profile-dialog';
 import { ProfileData } from './profile-data';
@@ -32,11 +37,14 @@ const PAGE = 30;
 /** A reader's public profile: who they are, their shelf and their reviews. */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, Avatar, BookCover, BookRow, LoadMore, Stars],
+  imports: [RouterLink, Avatar, BookCover, BookRow, LoadMore, Stars, Skeleton, TabList],
   templateUrl: './profile-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePage {
+  /** Placeholders wait until the server-rendered page is hydrated (see AppSettled). */
+  protected readonly settled = inject(AppSettled).settled;
+
   private readonly profiles = inject(Profiles);
   private readonly data = inject(ProfileData);
   private readonly shelf = inject(Shelf);
@@ -97,6 +105,28 @@ export class ProfilePage {
       books: counts?.book_count ?? 0,
     };
   });
+
+  constructor() {
+    const seo = inject(Seo);
+    effect(() => {
+      const profile = this.profile();
+      if (profile) {
+        const name = profile.display_name || profile.username;
+        seo.set({
+          title: `${name} (@${profile.username}) · BuildBookz`,
+          description: $localize`:@@meta.profile:Polica čitaoca ${name}:name: na BuildBookz-u: knjige koje ima, knjige koje želi i recenzije.`,
+          image: profile.avatar_url,
+          type: 'profile',
+        });
+      } else if (this.notFound()) {
+        seo.set({
+          title: $localize`:@@title.notFound:Stranica nije pronađena · BuildBookz`,
+          description: DEFAULT_DESCRIPTION,
+          noindex: true,
+        });
+      }
+    });
+  }
 
   protected handleLine(profile: Profile): string {
     return [`@${profile.username}`, profile.city].filter(Boolean).join(' · ');

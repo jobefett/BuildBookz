@@ -7,6 +7,7 @@
       <div
         class="bb-tabs"
         role="tablist"
+        bbTabList
         i18n-aria-label="@@library.tabs"
         aria-label="Grupe knjiga"
       >
@@ -16,6 +17,7 @@
             role="tab"
             aria-controls="library-panel"
             [attr.aria-selected]="group() === g.id"
+            [attr.tabindex]="group() === g.id ? 0 : -1"
             (click)="group.set(g.id)"
           >
             {{ g.label }} ({{ counts()[g.id] }})
@@ -51,9 +53,12 @@
       </button>
     </div>
 
-    <div id="library-panel" role="tabpanel" [attr.aria-busy]="list.loading()">
+    <div id="library-panel" role="tabpanel">
       @if (list.items().length) {
-        <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
+        <div
+          class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
+          [attr.aria-busy]="list.loading() && !list.loadingMore()"
+        >
           @for (entry of list.items(); track entry.book.id; let i = $index) {
             <bb-book-row [book]="entry.book" [index]="i">
               @if (entry.status === 'wishlist') {
@@ -79,6 +84,8 @@
         <p class="mt-10 max-w-[460px] text-muted" i18n="@@library.noMatch">
           Ništa ne odgovara filteru.
         </p>
+      } @else if (list.pending()) {
+        <bb-skeleton class="mt-9" [rows]="5" />
       }
     </div>
   } @else {
@@ -91,6 +98,8 @@
       >
     </div>
   }
+} @else if (settled()) {
+  <bb-skeleton class="mt-9" [rows]="5" />
 }
 
 <ng-template #sortMenu>

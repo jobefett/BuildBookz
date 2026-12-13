@@ -17,7 +17,7 @@
     class="mt-6 grid items-start gap-6 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-10"
     aria-labelledby="book-title"
   >
-    <bb-book-cover class="bb-cover-turn w-[140px] sm:w-[180px]" [book]="page.book" />
+    <bb-book-cover class="bb-cover-turn w-[140px] sm:w-[180px]" [book]="page.book" large />
     <div class="min-w-0">
       <h1
         id="book-title"
@@ -175,13 +175,14 @@
     </div>
   </section>
 
-  <div class="bb-tabs" role="tablist" i18n-aria-label="@@book.tabs" aria-label="O knjizi">
+  <div class="bb-tabs" role="tablist" bbTabList i18n-aria-label="@@book.tabs" aria-label="O knjizi">
     <button
       type="button"
       role="tab"
       id="tab-reviews"
       aria-controls="book-panel"
       [attr.aria-selected]="tab() === 'reviews'"
+      [attr.tabindex]="tab() === 'reviews' ? 0 : -1"
       (click)="tab.set('reviews')"
       i18n="@@book.tab.reviews"
     >
@@ -193,6 +194,7 @@
       id="tab-owners"
       aria-controls="book-panel"
       [attr.aria-selected]="tab() === 'owners'"
+      [attr.tabindex]="tab() === 'owners' ? 0 : -1"
       (click)="tab.set('owners')"
       i18n="@@book.tab.owners"
     >
@@ -220,12 +222,14 @@
           <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noReviews">
             Još nema recenzija. Napiši prvu.
           </p>
+        } @else if (reviewList.pending()) {
+          <bb-skeleton class="mt-6" kind="text" [rows]="3" />
         }
       }
-      <bb-load-more [list]="reviewList" />
+      <bb-load-more [list]="reviewList" skeleton="text" />
     } @else {
       @if (owners.items().length) {
-        <ol class="bb-index" [attr.aria-busy]="owners.loading()">
+        <ol class="bb-index bb-busy" [attr.aria-busy]="owners.loading() && !owners.loadingMore()">
           @for (owner of owners.items(); track owner.reader.id; let i = $index) {
             <li>
               <a
@@ -245,11 +249,13 @@
             </li>
           }
         </ol>
-        <bb-load-more [list]="owners" />
+        <bb-load-more [list]="owners" skeleton="reader" />
       } @else if (owners.ready()) {
         <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noOwners">
           Još niko nema ovu knjigu.
         </p>
+      } @else if (owners.pending()) {
+        <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
       }
     }
   </div>
@@ -297,4 +303,6 @@
       }
     </article>
   </ng-template>
+} @else if (settled()) {
+  <bb-skeleton class="mt-10" kind="text" [rows]="2" />
 }

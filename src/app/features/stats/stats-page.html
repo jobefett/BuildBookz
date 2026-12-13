@@ -35,7 +35,6 @@
     <a
       routerLink="/stats"
       [queryParams]="{ tab: t.id === 'owned' ? null : t.id }"
-      [attr.aria-selected]="activeTab() === t.id"
       [attr.aria-current]="activeTab() === t.id ? 'page' : null"
       >{{ t.label }}</a
     >
@@ -66,6 +65,8 @@
     </ol>
   } @else if (genresReady()) {
     <p class="mt-10 max-w-[460px] text-muted" i18n="@@stats.empty">Ovde još nema knjiga.</p>
+  } @else if (settled()) {
+    <bb-skeleton class="mt-9" kind="text" [rows]="4" />
   }
 } @else {
   @if (activeTab() === 'rated') {
@@ -74,7 +75,10 @@
     </p>
   }
   @if (ranking.items().length) {
-    <ol class="mt-9 flex max-w-[640px] flex-col gap-6.5" [attr.aria-busy]="ranking.loading()">
+    <ol
+      class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
+      [attr.aria-busy]="ranking.loading() && !ranking.loadingMore()"
+    >
       @for (book of ranking.items(); track book.id; let i = $index) {
         <li>
           <bb-book-row [book]="book" [index]="i">
@@ -116,5 +120,7 @@
     <bb-load-more [list]="ranking" />
   } @else if (ranking.ready() && !ranking.loading()) {
     <p class="mt-10 max-w-[460px] text-muted" i18n="@@stats.emptyList">Ovde još nema knjiga.</p>
+  } @else if (ranking.pending()) {
+    <bb-skeleton class="mt-9" [rows]="5" />
   }
 }

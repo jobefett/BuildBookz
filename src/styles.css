@@ -22,11 +22,15 @@
   --bb-ink: #1c1c1b;
   --bb-muted: #72706d;
   --bb-line: #dcdad7;
+  --bb-skeleton: #e2e0dd;
+  --bb-skeleton-hi: #eeecea;
   /* an empty star of the editable rating: 3:1 against paper and surfaces (WCAG non-text) */
   --bb-star-empty: #858380;
   --bb-accent: #e8692a;
   --bb-accent-text: #b44c17;
   --bb-accent-ink: #ffffff;
+  /* filled buttons: the accent dark enough for white text (4.7:1) */
+  --bb-accent-fill: #c0521b;
   --bb-danger: #b3361f;
   --bb-letter: #fcfcfb;
   --bb-letter-side: #d3d1ce;
@@ -72,10 +76,13 @@
   --bb-ink: #efeeec;
   --bb-muted: #a3a09c;
   --bb-line: #353432;
+  --bb-skeleton: #2a2a29;
+  --bb-skeleton-hi: #343433;
   --bb-star-empty: #7c7a77;
   --bb-accent: #f07a3a;
   --bb-accent-text: #f39a63;
   --bb-accent-ink: #1a1a19;
+  --bb-accent-fill: var(--bb-accent);
   --bb-danger: #f08a78;
   --bb-letter: #2a2a29;
   --bb-letter-side: #111111;
@@ -131,6 +138,14 @@
     transform: translateY(6px) scale(0.98);
   }
 }
+@keyframes bb-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
 @keyframes bb-up {
   from {
     opacity: 0;
@@ -175,6 +190,32 @@
  * these classes hold what utilities cannot express well (paper images, pseudo-elements).
  */
 @layer components {
+  /* Loading placeholders (bb-skeleton): a soft shimmer, still when reduced motion is on. */
+  .bb-skel {
+    border-radius: 4px;
+    background: linear-gradient(
+        90deg,
+        var(--bb-skeleton) 0%,
+        var(--bb-skeleton-hi) 40%,
+        var(--bb-skeleton) 80%
+      )
+      0 0 / 300% 100%;
+    animation: bb-shimmer 1.6s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bb-skel {
+      animation: none !important;
+    }
+  }
+
+  /* A list waiting for new rows (other tab or filter) fades a little after a short delay. */
+  .bb-busy {
+    transition: opacity 0.2s 0.15s;
+  }
+  .bb-busy[aria-busy='true'] {
+    opacity: 0.55;
+  }
+
   /*
    * The main surface: flat paper with two loose sheets lying in the top right corner, drawn
    * with gradients only (it replaced the photo img/bck.webp and copies its geometry). The
@@ -282,19 +323,20 @@
       color 0.2s,
       border-color 0.2s;
   }
-  .bb-btn:hover:not(:disabled) {
+  .bb-btn:hover:not(:disabled, [aria-disabled='true']) {
     box-shadow: var(--bb-shadow);
     transform: translateY(-1px);
   }
-  .bb-btn:active:not(:disabled) {
+  .bb-btn:active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(1px) scale(0.98);
   }
-  .bb-btn:disabled {
+  .bb-btn:disabled,
+  .bb-btn[aria-disabled='true'] {
     opacity: 0.6;
     cursor: default;
   }
   .bb-btn-primary {
-    background: var(--bb-accent);
+    background: var(--bb-accent-fill);
     color: var(--bb-accent-ink);
     border-color: transparent;
   }
@@ -429,12 +471,19 @@
   }
 
   /* tabs with an accent underline */
+  /* Short tab lists wrap on narrow screens; long ones (.bb-tabs-scroll) scroll sideways. */
   .bb-tabs {
     display: flex;
-    gap: 28px;
+    flex-wrap: wrap;
+    gap: 2px 28px;
     margin-top: 30px;
+  }
+  .bb-tabs-scroll {
+    flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    /* a fade on the right edge says there is more to scroll to */
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
   .bb-tabs > button,
   .bb-tabs > a {
@@ -461,10 +510,12 @@
   }
   .bb-tabs > button:hover,
   .bb-tabs > a:hover,
-  .bb-tabs > [aria-selected='true'] {
+  .bb-tabs > [aria-selected='true'],
+  .bb-tabs > [aria-current='page'] {
     color: var(--bb-ink);
   }
-  .bb-tabs > [aria-selected='true']::after {
+  .bb-tabs > [aria-selected='true']::after,
+  .bb-tabs > [aria-current='page']::after {
     transform: none;
   }
 

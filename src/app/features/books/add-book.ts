@@ -21,6 +21,7 @@ import { BookCover } from '../../shared/ui/book-cover';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookRow } from '../../shared/ui/book-row';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { Toasts } from '../../shared/ui/toast';
 
 const MIN_QUERY = 2;
@@ -33,7 +34,7 @@ const CATALOGUE_PAGE = 8;
  */
 @Component({
   selector: 'app-add-book',
-  imports: [RouterLink, LucideSearch, BookCover, BookRow, InputValue, LoadMore],
+  imports: [RouterLink, LucideSearch, BookCover, BookRow, InputValue, LoadMore, Skeleton],
   templateUrl: './add-book.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

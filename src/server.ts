@@ -5,6 +5,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 import express, { type Request, type Response } from 'express';
 import { join } from 'node:path';
 
@@ -15,6 +16,14 @@ import {
   langPrefix,
   safeRedirectPath,
 } from './app/core/supabase/request-context';
+import {
+  MAX_ENTRIES,
+  STATIC_PATHS,
+  type SitemapEntry,
+  robotsTxt,
+  segment,
+  sitemapXml,
+} from './app/core/seo/sitemap';
 
 // Local development reads .env.local; on Vercel the variables come from the project settings.
 try {
@@ -102,6 +111,47 @@ app.get('/auth/callback', async (req, res) => {
   // The address is usually confirmed already (e.g. the link was opened in another browser),
   // so the reader only needs to sign in.
   res.redirect(303, `${prefix}/login?confirmed=${code ? 'other-browser' : 'failed'}`);
+});
+
+/** The site's own address as the visitor reached it (Vercel sits behind a proxy). */
+function originOf(req: Request): string {
+  const first = (value: string | string[] | undefined) =>
+    (Array.isArray(value) ? value[0] : value)?.split(',')[0]?.trim();
+  const proto = first(req.headers['x-forwarded-proto']) || req.protocol;
+  const host = first(req.headers['x-forwarded-host']) || req.get('host');
+  return `${proto}://${host}`;
+}
+
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(robotsTxt(originOf(req)));
+});
+
+/** Every public page: the fixed ones, every book and every reader with a username. */
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const entries: SitemapEntry[] = STATIC_PATHS.map((path) => ({ path }));
+    if (supabaseConfig) {
+      const supabase = createClient(supabaseConfig.url, supabaseConfig.publishableKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const [books, readers] = await Promise.all([
+        supabase.from('books').select('slug, updated_at').order('slug').limit(MAX_ENTRIES),
+        supabase.from('reader_cards').select('username').order('username').limit(MAX_ENTRIES),
+      ]);
+      if (books.error || readers.error) throw books.error ?? readers.error;
+      for (const book of books.data) {
+        entries.push({ path: `/books/${segment(book.slug)}`, lastModified: book.updated_at });
+      }
+      for (const reader of readers.data) {
+        if (reader.username) entries.push({ path: `/u/${segment(reader.username)}` });
+      }
+    }
+    res.type('application/xml').setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(sitemapXml(originOf(req), entries));
+  } catch (error) {
+    next(error);
+  }
 });
 
 /**

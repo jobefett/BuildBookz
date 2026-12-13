@@ -22,6 +22,7 @@ import { searchWords } from '../../core/search/words';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookRow } from '../../shared/ui/book-row';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ReaderEntry } from '../../shared/ui/reader-entry';
 
 const MIN_QUERY = 2;
@@ -31,7 +32,16 @@ const PAGE = 10;
 /** Global search: books (title, author, ISBN) and readers (name, username, city). */
 @Component({
   selector: 'app-search-page',
-  imports: [RouterLink, DecimalPipe, LucideSearch, BookRow, InputValue, LoadMore, ReaderEntry],
+  imports: [
+    RouterLink,
+    DecimalPipe,
+    LucideSearch,
+    BookRow,
+    InputValue,
+    LoadMore,
+    ReaderEntry,
+    Skeleton,
+  ],
   templateUrl: './search-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

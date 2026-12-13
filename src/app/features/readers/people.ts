@@ -16,6 +16,7 @@ import { pagedResource } from '../../core/data/paged';
 import { Readers } from '../../core/readers/readers';
 import { InputValue } from '../../shared/forms/input-value';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Skeleton } from '../../shared/ui/skeleton';
 import { ReaderEntry } from '../../shared/ui/reader-entry';
 
 type Tab = 'all' | 'city';
@@ -29,7 +30,7 @@ const DEBOUNCE_MS = 300;
  */
 @Component({
   selector: 'app-people',
-  imports: [RouterLink, InputValue, LoadMore, ReaderEntry],
+  imports: [RouterLink, InputValue, LoadMore, ReaderEntry, Skeleton],
   templateUrl: './people.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
