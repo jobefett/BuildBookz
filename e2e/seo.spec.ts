@@ -24,6 +24,19 @@ test('a book page tells crawlers what it is, in both languages', async ({ reques
   expect(html).not.toContain('name="robots"');
 });
 
+test('behind a proxy the addresses use its protocol (Vercel serves https)', async ({ request }) => {
+  const headers = { 'x-forwarded-proto': 'https' };
+  const html = await (await request.get('/sr/books/dune', { headers })).text();
+  expect(attr(html, /<link rel="canonical" href="([^"]*)"/)).toBe(
+    'https://localhost:4000/sr/books/dune',
+  );
+  expect(attr(html, /<meta property="og:url" content="([^"]*)"/)).toBe(
+    'https://localhost:4000/sr/books/dune',
+  );
+  const xml = await (await request.get('/sitemap.xml', { headers })).text();
+  expect(xml).toContain('<loc>https://localhost:4000/sr/</loc>');
+});
+
 test('pages for one reader stay out of search engines', async ({ request }) => {
   for (const url of ['/sr/login', '/sr/search?q=dina', '/sr/no-such-page']) {
     const html = await (await request.get(url)).text();

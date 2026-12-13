@@ -18,6 +18,12 @@ export interface AppRequestContext {
   cookies: { name: string; value: string }[];
   /** The user verified on the server from the auth cookie, or null for a guest. */
   user: SessionUser | null;
+  /**
+   * The site's address as the visitor reached it ("https://buildbookz.vercel.app"). Behind
+   * Vercel's proxy Angular's own request URL says http, so the server works it out from the
+   * forwarded headers.
+   */
+  origin?: string;
 }
 
 export function isAppRequestContext(value: unknown): value is AppRequestContext {

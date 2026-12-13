@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { Seo, pathOf } from './seo';
+import { Seo, pathOf, siteOrigin } from './seo';
 
 describe('pathOf', () => {
   it('drops query, fragment and trailing slashes', () => {
@@ -9,6 +9,15 @@ describe('pathOf', () => {
     expect(pathOf('/stats/')).toBe('/stats');
     expect(pathOf('/')).toBe('/');
     expect(pathOf('/?q=a')).toBe('/');
+  });
+});
+
+describe('siteOrigin', () => {
+  it("prefers the server's origin over the page's own", () => {
+    const context = { supabase: null, cookies: [], user: null, origin: 'https://example.test' };
+    expect(siteOrigin(context, 'http://example.test')).toBe('https://example.test');
+    expect(siteOrigin({ ...context, origin: undefined }, 'http://x.test')).toBe('http://x.test');
+    expect(siteOrigin(null, 'http://x.test')).toBe('http://x.test');
   });
 });
 
