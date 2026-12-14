@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+// Our Content-Security-Policy forbids eval; without this Zod probes `new Function` on first
+// use (caught, but reported as a CSP violation) before falling back to the same code path.
+z.config({ jitless: true });
+
 /**
  * The single source of validation for forms (and later Edge Functions).
  * The limits mirror the database constraints in supabase/migrations.

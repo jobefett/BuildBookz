@@ -24,6 +24,11 @@ export interface AppRequestContext {
    * forwarded headers.
    */
   origin?: string;
+  /**
+   * This response's Content-Security-Policy nonce. Angular writes it on its inline scripts
+   * (event replay, critical CSS loader) through CSP_NONCE (app.config.server.ts).
+   */
+  nonce?: string;
 }
 
 export function isAppRequestContext(value: unknown): value is AppRequestContext {
@@ -32,10 +37,17 @@ export function isAppRequestContext(value: unknown): value is AppRequestContext 
 
 /**
  * Only paths on this site are allowed as redirect targets (never "//host" or "/\host").
+ * Control characters are refused too: browsers drop tabs and line breaks from URLs, so
+ * "/\t/host" would become "//host".
  * Production paths start with the language ("/sr/…"); the dev server has none.
  */
 export function safeRedirectPath(value: unknown, fallback: string): string {
-  return typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : fallback;
+  return typeof value === 'string' &&
+    /^\/(?![/\\])/.test(value) &&
+    // eslint-disable-next-line no-control-regex
+    !/[\u0000-\u001f\u007f]/.test(value)
+    ? value
+    : fallback;
 }
 
 /** The language prefix of a path ("/sr", "/en"), or "" on the dev server. */
