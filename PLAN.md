@@ -174,6 +174,9 @@ Collected after phase 9 (2026-12-14), from the user's questions and Claude's not
 4. **Deleting a rating is easy to find.** Today a rating is deleted through "Napiši recenziju" / "Uredi recenziju" → "Obriši" in the review dialog; the label does not hint at deleting, and the stars cannot be cleared.
    - Idea: a small "Remove rating" action next to the stars when the reader has a rating (same confirmation dialog).
    - Notes: small; translations in both `.xlf` files, extend `e2e/reviews.spec.ts`.
+5. **The name keeps the capital letter typed at sign-up.** A reader who signs up as "Boban" is greeted as "boban" on the home page and shown as "boban" on the profile and in reader lists, and the profile link is `/u/boban`. Cause: `usernameSchema` lowercases the value (`.toLowerCase()`), and `signUp` sends that lowercased value as both `username` and `display_name` (`core/auth/auth.ts`); `handle_new_user()` also lowercases. The field also accepts capitals silently although its hint says "lowercase letters".
+   - Idea: the username (and so the link) stays lowercase on purpose, because it is the unique handle and "Boban" and "boban" must be the same reader; but `display_name` gets the name as typed (trimmed, original case), or sign-up gets its own optional "Name" field.
+   - Notes: small; a unit test for the metadata sent, an e2e check of the greeting. Existing readers can already change their display name on "My profile"; no data migration (capitalizing names automatically would be wrong for some).
 
 Claude's other observations (no action planned):
 
