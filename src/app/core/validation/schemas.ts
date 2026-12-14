@@ -97,6 +97,17 @@ export const tradeContactSchema = z
   .trim()
   .max(TRADE_CONTACT_MAX, { error: $localize`:@@validation.max200:Najviše 200 znakova.` });
 
+/** Mirrors messages.body (1–2000 characters, never blank). */
+export const MESSAGE_MAX = 2000;
+
+export const messageSchema = z
+  .string()
+  .trim()
+  .min(1, { error: $localize`:@@validation.messageEmpty:Napiši poruku.` })
+  .max(MESSAGE_MAX, {
+    error: $localize`:@@validation.messageMax:Najviše ${MESSAGE_MAX}:max: znakova.`,
+  });
+
 export type SignIn = z.infer<typeof signInSchema>;
 export type SignUp = z.infer<typeof signUpSchema>;
 export type ProfileForm = z.infer<typeof profileSchema>;

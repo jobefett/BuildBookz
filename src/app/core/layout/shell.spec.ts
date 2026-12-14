@@ -8,6 +8,7 @@ import { Shell } from './shell';
 async function render(signedIn: boolean, profile: Partial<Profile> | null) {
   const fake = {
     signedIn: signal(signedIn),
+    user: signal(signedIn ? { id: profile?.id ?? 'me', email: null } : null),
     profile: signal(profile as Profile | null),
     signOut: () => Promise.resolve(),
   };

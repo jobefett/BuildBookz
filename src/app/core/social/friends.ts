@@ -4,8 +4,14 @@ import { Auth } from '../auth/auth';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { Supabase } from '../supabase/supabase';
 
-/** How the signed-in reader stands with another reader. */
-export type Relation = 'none' | 'sent' | 'incoming' | 'friend';
+/**
+ * How the signed-in reader stands with another reader; 'blocked' means the signed-in reader
+ * blocked them (a block the other reader made is never visible).
+ */
+export type Relation = 'none' | 'sent' | 'incoming' | 'friend' | 'blocked';
+
+/** A relation that has a friendships row. */
+export type FriendRelation = 'sent' | 'incoming' | 'friend';
 
 /** A reader on the friends page: a friend, or a request in either direction. */
 export interface Connection {
@@ -14,7 +20,7 @@ export interface Connection {
   display_name: string;
   city: string | null;
   avatar_url: string | null;
-  relation: Exclude<Relation, 'none'>;
+  relation: FriendRelation;
   book_count: number;
   shared_count: number;
   since: string;
@@ -49,18 +55,29 @@ export class Friends {
     const others = readerIds.filter((id) => id !== me);
     if (!me || !others.length || !this.supabase.client) return result;
     const list = others.join(',');
-    const rows = await this.supabase.cached(`relations.${me}.${list}`, async () => {
+    const { rows, blocked } = await this.supabase.cached(`relations.${me}.${list}`, async () => {
       // RLS only returns the caller's own rows, so "either side is one of these" is enough
-      const { data } = await this.supabase.db
-        .from('friendships')
-        .select('requester_id, addressee_id, status')
-        .or(`requester_id.in.(${list}),addressee_id.in.(${list})`);
-      return (data ?? []) as FriendshipRow[];
+      const [friendships, blocks] = await Promise.all([
+        this.supabase.db
+          .from('friendships')
+          .select('requester_id, addressee_id, status')
+          .or(`requester_id.in.(${list}),addressee_id.in.(${list})`),
+        // only the blocker sees a block
+        this.supabase.db.from('blocks').select('blocked_id').in('blocked_id', others),
+      ]);
+      return {
+        rows: (friendships.data ?? []) as FriendshipRow[],
+        blocked: ((blocks.data ?? []) as { blocked_id?: string }[]).flatMap((row) =>
+          row.blocked_id ? [row.blocked_id] : [],
+        ),
+      };
     });
     for (const row of rows) {
       const other = row.requester_id === me ? row.addressee_id : row.requester_id;
       result.set(other, relationOf(row, me));
     }
+    // blocking deleted the friendship, so a blocked reader has no row above
+    for (const id of blocked) result.set(id, 'blocked');
     return result;
   }
 
@@ -100,7 +117,7 @@ export class Friends {
   }
 
   /** One page of friends (by name) or requests (newest first). */
-  async list(relation: Connection['relation'], page: PageRequest): Promise<Page<Connection>> {
+  async list(relation: FriendRelation, page: PageRequest): Promise<Page<Connection>> {
     const me = this.auth.user()?.id;
     if (!me || !this.supabase.client) return EMPTY_PAGE;
     return this.supabase.cached(`connections.${me}.${relation}.${page.offset}`, async () => {
@@ -130,7 +147,7 @@ export class Friends {
   }
 }
 
-function relationOf(row: FriendshipRow, me: string): Exclude<Relation, 'none'> {
+function relationOf(row: FriendshipRow, me: string): FriendRelation {
   if (row.status === 'accepted') return 'friend';
   return row.requester_id === me ? 'sent' : 'incoming';
 }

@@ -1,0 +1,177 @@
+import { type Page, expect, test } from '@playwright/test';
+
+import { openHydrated, signIn } from './support';
+
+/**
+ * Phase 10b: messages (live through Realtime), "Seen", deleting, and blocking. Each project
+ * uses its own readers, so parallel runs never share a conversation or a block with each other
+ * or with social.spec (and none of them signs in as ana.cita, whom auth.spec signs out).
+ */
+
+interface Reader {
+  email: string;
+  username: string;
+  name: string;
+}
+
+const BOBAN: Reader = { email: 'boban@example.test', username: 'boban', name: 'Boban' };
+const MARKO: Reader = { email: 'markosf@example.test', username: 'marko_sf', name: 'Marko Ilić' };
+const JELENA: Reader = {
+  email: 'jelena@example.test',
+  username: 'jelena',
+  name: 'Jelena Marković',
+};
+const NIKOLA: Reader = {
+  email: 'nikolar@example.test',
+  username: 'nikola.r',
+  name: 'Nikola Radić',
+};
+const MILICA: Reader = {
+  email: 'milica@example.test',
+  username: 'milica',
+  name: 'Milica Jovanović',
+};
+const ANA: Reader = { email: 'anacita@example.test', username: 'ana.cita', name: 'Ana Petrović' };
+
+/** Opens a page and waits until the browser listens on the reader's live topic. */
+async function openLive(page: Page, url: string): Promise<void> {
+  const joined = page.waitForEvent('websocket').then((socket) =>
+    socket.waitForEvent('framereceived', {
+      predicate: (frame) =>
+        typeof frame.payload === 'string' &&
+        frame.payload.includes('"phx_reply"') &&
+        frame.payload.includes('realtime:user:') &&
+        frame.payload.includes('"ok"'),
+      timeout: 15_000,
+    }),
+  );
+  await openHydrated(page, url);
+  await joined;
+}
+
+/** The unread count on the "Poruke" menu item (0 when there is no badge). */
+async function unread(page: Page): Promise<number> {
+  const count = page.locator('nav a[href$="/messages"] .count');
+  return (await count.count()) ? Number(await count.textContent()) : 0;
+}
+
+test('two readers write live: unread count, Seen and deleting', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  // friends in the seed on desktop, an accepted trade on mobile
+  const [a, b] = isMobile ? [BOBAN, NIKOLA] : [BOBAN, MARKO];
+  const text = `Probna poruka ${Date.now()}`;
+
+  const other = await browser.newContext({ baseURL: 'http://localhost:4000' });
+  const pageB = await other.newPage();
+  try {
+    await signIn(page, a.email);
+    await signIn(pageB, b.email);
+    await openLive(pageB, '/sr/messages');
+    const before = await unread(pageB);
+
+    await openLive(page, `/sr/messages/${b.username}`);
+    const box = page.getByRole('textbox', { name: `Poruka za ${b.name}` });
+    await box.fill(text);
+    await box.press('Enter');
+    await expect(page.getByText(text)).toBeVisible();
+    await expect(box).toHaveValue('');
+    await expect(page.getByText('Viđeno')).toHaveCount(0);
+
+    // the other reader sees it without reloading: the conversation moves up, the count grows
+    await expect(pageB.getByText(text)).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => unread(pageB), { timeout: 10_000 }).toBe(before + 1);
+
+    await pageB
+      .getByRole('link', { name: new RegExp(a.name) })
+      .first()
+      .click();
+    await expect(pageB).toHaveURL(new RegExp(`/sr/messages/${a.username}$`));
+    await expect(pageB.getByText(text)).toBeVisible();
+    // (older unread messages from an interrupted run are read too)
+    await expect.poll(() => unread(pageB), { timeout: 10_000 }).toBeLessThanOrEqual(before);
+
+    // reading it shows "Seen" to the sender, live
+    await expect(page.getByText('Viđeno')).toBeVisible({ timeout: 10_000 });
+
+    // the sender deletes it: both sides see only the marker
+    const sent = page.getByRole('listitem').filter({ hasText: text });
+    await sent.getByRole('button', { name: 'Obriši ovu poruku' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Obriši' }).click();
+    await expect(page.getByText(text)).toHaveCount(0);
+    await expect(page.getByText('Poruka je obrisana').last()).toBeVisible();
+    await expect(pageB.getByText(text)).toHaveCount(0, { timeout: 10_000 });
+  } finally {
+    await other.close();
+  }
+});
+
+test('readers without a friendship or a trade request cannot write', async ({ page, isMobile }) => {
+  const [reader, other] = isMobile ? [JELENA, ANA] : [MILICA, BOBAN];
+  await signIn(page, reader.email);
+  await openHydrated(page, `/sr/u/${other.username}`);
+  await expect(page.getByRole('button', { name: `Poveži se sa ${other.name}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Pošalji poruku/ })).toHaveCount(0);
+
+  await openHydrated(page, `/sr/messages/${other.username}`);
+  await expect(
+    page.getByText('Možete da se dopisujete kad ste prijatelji ili kad između vas postoji zahtev'),
+  ).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+});
+
+test('blocking a reader, who then cannot connect, and unblocking them', async ({
+  page,
+  isMobile,
+}) => {
+  // three sign-ins and a dozen pages: more than the default 30 s when the machine is busy
+  test.slow();
+  const [blocker, blocked] = isMobile ? [MARKO, MILICA] : [MILICA, NIKOLA];
+
+  await signIn(page, blocker.email);
+  // a block left behind by an interrupted run
+  await openHydrated(page, '/sr/messages?tab=blocked');
+  const leftover = page.getByRole('button', { name: `Odblokiraj ${blocked.name}` });
+  if (await leftover.count()) {
+    await leftover.click();
+    await expect(leftover).toHaveCount(0);
+  }
+
+  await openHydrated(page, `/sr/u/${blocked.username}`);
+  await page.getByRole('button', { name: `Još radnji za ${blocked.name}` }).click();
+  await page.getByRole('menuitem', { name: 'Blokiraj' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(`${blocked.name} neće dobiti obaveštenje`);
+  await dialog.getByRole('button', { name: 'Blokiraj' }).click();
+  await expect(page.getByText(`Blokirano: ${blocked.name}`)).toBeVisible();
+  await expect(page.getByText('Blokiran', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Poveži se sa ${blocked.name}` })).toHaveCount(0);
+
+  await openHydrated(page, `/sr/messages/${blocked.username}`);
+  await expect(page.getByText(`${blocked.name} je na tvom spisku blokiranih`)).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+
+  // the blocked reader is not told, but a friend request is refused
+  await page.context().clearCookies();
+  await signIn(page, blocked.email);
+  await openHydrated(page, `/sr/u/${blocker.username}`);
+  await page.getByRole('button', { name: `Poveži se sa ${blocker.name}` }).click();
+  await expect(page.getByText('Nije uspelo. Pokušaj ponovo.')).toBeVisible();
+
+  await page.context().clearCookies();
+  await signIn(page, blocker.email);
+  await openHydrated(page, '/sr/messages?tab=blocked');
+  await page.getByRole('button', { name: `Odblokiraj ${blocked.name}` }).click();
+  await expect(page.getByText(`Odblokirano: ${blocked.name}`)).toBeVisible();
+  await openHydrated(page, `/sr/u/${blocked.username}`);
+  await expect(page.getByRole('button', { name: `Poveži se sa ${blocked.name}` })).toBeVisible();
+});
+
+test('messages are for signed-in readers only', async ({ page }) => {
+  await page.goto('/sr/messages');
+  await expect(page).toHaveURL(/\/sr\/login\?next=%2Fmessages$/);
+  await page.goto('/sr/messages/boban');
+  await expect(page).toHaveURL(/\/sr\/login\?next=%2Fmessages%2Fboban$/);
+});

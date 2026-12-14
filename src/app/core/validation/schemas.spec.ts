@@ -1,5 +1,6 @@
 import {
   emailSchema,
+  messageSchema,
   passwordSchema,
   profileSchema,
   reviewSchema,
@@ -63,5 +64,12 @@ describe('validation schemas', () => {
     );
     expect(tradeContactSchema.parse('  @me ')).toBe('@me');
     expect(tradeContactSchema.safeParse('x'.repeat(201)).success).toBe(false);
+  });
+
+  it('takes a message of 1–2000 characters, trimmed, never blank', () => {
+    expect(messageSchema.parse('  Zdravo!\n ')).toBe('Zdravo!');
+    expect(messageSchema.safeParse(' \n\t ').success).toBe(false);
+    expect(messageSchema.safeParse('x'.repeat(2001)).success).toBe(false);
+    expect(messageSchema.safeParse(` ${'x'.repeat(2000)} `).success).toBe(true);
   });
 });

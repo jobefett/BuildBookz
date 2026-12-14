@@ -75,6 +75,10 @@
             </bb-reader-entry></a
           >
           <span class="bb-index-actions">
+            <a class="bb-btn bb-btn-sm" [routerLink]="['/messages', reader.username]">
+              <ng-container i18n="@@friends.message">Poruka</ng-container>
+              &ngsp;<span class="sr-only" i18n="@@friends.messageHint">za {{ name(reader) }}</span>
+            </a>
             <button
               type="button"
               class="bb-btn bb-btn-sm bb-btn-ghost"

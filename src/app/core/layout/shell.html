@@ -30,14 +30,25 @@
           >{{ item.label }}
           @if (badgeOf(item); as count) {
             <span class="count" aria-hidden="true">{{ count }}</span>
-            <span class="sr-only" i18n="@@nav.waiting"
-              >({count, plural,
-                one {{{ count }} novi zahtev}
-                few {{{ count }} nova zahteva}
-                other {{{ count }} novih zahteva}
+            @if (item.badge === 'messages') {
+              <span class="sr-only" i18n="@@nav.unread"
+                >({count, plural,
+                  one {{{ count }} nepročitana poruka}
+                  few {{{ count }} nepročitane poruke}
+                  other {{{ count }} nepročitanih poruka}
 
-              })</span
-            >
+                })</span
+              >
+            } @else {
+              <span class="sr-only" i18n="@@nav.waiting"
+                >({count, plural,
+                  one {{{ count }} novi zahtev}
+                  few {{{ count }} nova zahteva}
+                  other {{{ count }} novih zahteva}
+
+                })</span
+              >
+            }
           }
         </a>
       }

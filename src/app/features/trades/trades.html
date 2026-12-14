@@ -70,6 +70,11 @@
               <time [attr.datetime]="card.created_at">{{
                 card.created_at | date: 'mediumDate'
               }}</time>
+              <span aria-hidden="true">·</span>
+              <a class="bb-link" [routerLink]="['/messages', card.other.username]">
+                <ng-container i18n="@@trades.message">Pošalji poruku</ng-container>
+                &ngsp;<span class="sr-only" i18n="@@trades.messageHint">za {{ name(card) }}</span>
+              </a>
             </p>
             @if (card.offered; as offered) {
               <p class="mt-2 text-sm">

@@ -33,7 +33,11 @@ describe('contentSecurityPolicy', () => {
   });
 
   it('lets the browser talk to Supabase and nothing else', () => {
-    expect(directive(csp, 'connect-src')).toEqual(["'self'", 'https://x.supabase.co']);
+    expect(directive(csp, 'connect-src')).toEqual([
+      "'self'",
+      'https://x.supabase.co',
+      'wss://x.supabase.co',
+    ]);
     expect(directive(csp, 'img-src')).toContain('https://x.supabase.co');
   });
 
@@ -52,6 +56,7 @@ describe('contentSecurityPolicy', () => {
   it('a local http Supabase is allowed by its origin', () => {
     const local = contentSecurityPolicy({ nonce: 'n', supabaseUrl: 'http://127.0.0.1:54321' });
     expect(directive(local, 'connect-src')).toContain('http://127.0.0.1:54321');
+    expect(directive(local, 'connect-src')).toContain('ws://127.0.0.1:54321');
   });
 });
 

@@ -32,7 +32,7 @@ interface NavItem {
   path: string;
   label: string;
   /** Which count of things waiting for the reader the item shows. */
-  badge?: 'friends' | 'trades';
+  badge?: 'friends' | 'trades' | 'messages';
 }
 
 const ABOVE: ConnectedPosition[] = [
@@ -89,6 +89,7 @@ export class Shell {
     { path: '/stats', label: $localize`:@@nav.stats:Statistika` },
     { path: '/friends', label: $localize`:@@nav.friends:Prijatelji`, badge: 'friends' },
     { path: '/trades', label: $localize`:@@nav.trades:Razmene`, badge: 'trades' },
+    { path: '/messages', label: $localize`:@@nav.messages:Poruke`, badge: 'messages' },
     { path: '/library', label: $localize`:@@nav.library:Moja biblioteka` },
     { path: '/profile', label: $localize`:@@nav.profile:Moj profil` },
   ];
@@ -97,6 +98,7 @@ export class Shell {
   protected badgeOf(item: NavItem): number {
     if (item.badge === 'friends') return this.badges.friendRequests();
     if (item.badge === 'trades') return this.badges.tradeRequests();
+    if (item.badge === 'messages') return this.badges.unreadMessages();
     return 0;
   }
 

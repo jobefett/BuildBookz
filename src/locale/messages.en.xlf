@@ -130,12 +130,24 @@
           <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="title.messages" datatype="html">
+        <source>Poruke · BuildBookz</source>
+        <target state="translated">Messages · BuildBookz</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">117</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">124</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="title.library" datatype="html">
         <source>Moja biblioteka · BuildBookz</source>
         <target state="translated">My library · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.search" datatype="html">
@@ -143,7 +155,7 @@
         <target state="translated">Search · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">123</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.notFound" datatype="html">
@@ -151,15 +163,19 @@
         <target state="translated">Page not found · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">143</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
           <context context-type="linenumber">179</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">167</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="genre.fiction" datatype="html">
@@ -346,13 +362,43 @@
           <context context-type="linenumber">15,16</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.unread" datatype="html">
+        <source>(<x id="ICU" equiv-text="{count, plural,
+                  one {{{ count }} nepročitana poruka}
+                  few {{{ count }} nepročitane poruke}
+                  other {{{ count }} nepročitanih poruka}
+
+                }" xid="5658082709715051264"/>)</source>
+        <target state="translated">(<x id="ICU" equiv-text="{count, plural,
+                  one {{{ count }} nepročitana poruka}
+                  few {{{ count }} nepročitane poruke}
+                  other {{{ count }} nepročitanih poruka}
+
+                }" xid="5658082709715051264"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">35,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="7088649297430824891" datatype="html">
+        <source>{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> nepročitana poruka} few {<x id="INTERPOLATION"/> nepročitane poruke} other {<x id="INTERPOLATION"/> nepročitanih poruka}}</source>
+        <target state="translated">{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> unread message} other {<x id="INTERPOLATION"/> unread messages}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">35,38</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">62,64</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="nav.waiting" datatype="html">
         <source>(<x id="ICU" equiv-text="{count, plural,
-                one {{{ count }} novi zahtev}
-                few {{{ count }} nova zahteva}
-                other {{{ count }} novih zahteva}
+                  one {{{ count }} novi zahtev}
+                  few {{{ count }} nova zahteva}
+                  other {{{ count }} novih zahteva}
 
-              }" xid="1165596296788475631"/>)</source>
+                }" xid="1165596296788475631"/>)</source>
         <target state="translated">(<x id="ICU" equiv-text="{count, plural,
                 one {{{ count }} novi zahtev}
                 few {{{ count }} nova zahteva}
@@ -361,7 +407,7 @@
               }" xid="1165596296788475631"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">34,41</context>
+          <context context-type="linenumber">44,51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7695506939679758426" datatype="html">
@@ -369,7 +415,7 @@
         <target state="translated">{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> new request} other {<x id="INTERPOLATION"/> new requests}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">34,37</context>
+          <context context-type="linenumber">44,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.lightTheme" datatype="html">
@@ -377,7 +423,7 @@
         <target state="translated">Light theme</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">50,51</context>
+          <context context-type="linenumber">61,62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.darkTheme.short" datatype="html">
@@ -385,7 +431,7 @@
         <target state="translated">Dark theme</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">52,54</context>
+          <context context-type="linenumber">63,65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.accountHint" datatype="html">
@@ -393,7 +439,7 @@
         <target state="translated">(my account)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">77,79</context>
+          <context context-type="linenumber">88,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.signIn" datatype="html">
@@ -401,7 +447,7 @@
         <target state="translated">Sign in →</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">84,88</context>
+          <context context-type="linenumber">95,99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.search" datatype="html">
@@ -409,7 +455,7 @@
         <target state="translated">Search</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">95,97</context>
+          <context context-type="linenumber">106,108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.open" datatype="html">
@@ -417,11 +463,11 @@
         <target state="translated">Menu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">107,108</context>
+          <context context-type="linenumber">118,119</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">119,120</context>
+          <context context-type="linenumber">130,131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.darkTheme" datatype="html">
@@ -429,7 +475,7 @@
         <target state="translated">Dark theme</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">143,146</context>
+          <context context-type="linenumber">154,157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.signOut" datatype="html">
@@ -437,11 +483,11 @@
         <target state="translated">Sign out</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">160,162</context>
+          <context context-type="linenumber">171,173</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">181,183</context>
+          <context context-type="linenumber">192,194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.signIn" datatype="html">
@@ -449,7 +495,7 @@
         <target state="translated">Sign in</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">163,166</context>
+          <context context-type="linenumber">174,177</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
@@ -461,11 +507,11 @@
         <target state="translated">My profile</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">170,171</context>
+          <context context-type="linenumber">181,182</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">94</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
@@ -477,11 +523,11 @@
         <target state="translated">My library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">172,175</context>
+          <context context-type="linenumber">183,186</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.home" datatype="html">
@@ -540,12 +586,20 @@
           <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.messages" datatype="html">
+        <source>Poruke</source>
+        <target state="translated">Messages</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="menu.account" datatype="html">
         <source>Moj nalog</source>
         <target state="translated">My account</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.signedOut" datatype="html">
@@ -553,7 +607,7 @@
         <target state="translated">You are signed out.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">194</context>
+          <context context-type="linenumber">196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.default" datatype="html">
@@ -646,6 +700,22 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
           <context context-type="linenumber">98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.messageEmpty" datatype="html">
+        <source>Napiši poruku.</source>
+        <target state="translated">Write a message.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="validation.messageMax" datatype="html">
+        <source>Najviše <x id="max" equiv-text="MESSAGE_MAX"/> znakova.</source>
+        <target state="translated">At most <x id="max" equiv-text="MESSAGE_MAX"/> characters.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.checkEmail.title" datatype="html">
@@ -1368,12 +1438,28 @@
           <context context-type="linenumber">120</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">246</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">259</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.ts</context>
           <context context-type="linenumber">110</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">117</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">155</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.ratingSaved" datatype="html">
@@ -1916,12 +2002,28 @@
           <context context-type="linenumber">57,58</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="friends.message" datatype="html">
+        <source>Poruka</source>
+        <target state="translated">Message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/friends/friends.html</context>
+          <context context-type="linenumber">79,80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="friends.messageHint" datatype="html">
+        <source>za <x id="INTERPOLATION" equiv-text="{{ name(reader) }}"/></source>
+        <target state="translated">to <x id="INTERPOLATION" equiv-text="{{ name(reader) }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/friends/friends.html</context>
+          <context context-type="linenumber">80,81</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="friends.remove" datatype="html">
         <source>Ukloni</source>
         <target state="translated">Remove</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
-          <context context-type="linenumber">84,85</context>
+          <context context-type="linenumber">88,89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friends.empty" datatype="html">
@@ -1929,7 +2031,7 @@
         <target state="translated"> You have no friends here yet. Find readers of similar taste. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
-          <context context-type="linenumber">95,97</context>
+          <context context-type="linenumber">99,101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friends.findSimilar" datatype="html">
@@ -1937,7 +2039,7 @@
         <target state="translated">Readers of similar taste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
-          <context context-type="linenumber">98,101</context>
+          <context context-type="linenumber">102,105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friends.sentTitle" datatype="html">
@@ -1945,7 +2047,7 @@
         <target state="translated"> Sent requests (<x id="INTERPOLATION" equiv-text="{{ sent.total() ?? sent.items().length }}"/>) </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
-          <context context-type="linenumber">109,111</context>
+          <context context-type="linenumber">113,115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friends.withdraw" datatype="html">
@@ -1953,7 +2055,7 @@
         <target state="translated">Withdraw request</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
-          <context context-type="linenumber">126,127</context>
+          <context context-type="linenumber">130,131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.toast.accepted" datatype="html">
@@ -1965,7 +2067,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">112</context>
+          <context context-type="linenumber">116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friends.toast.declined" datatype="html">
@@ -1985,7 +2087,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">104</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.remove.title" datatype="html">
@@ -1997,7 +2099,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">118</context>
+          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.remove.message" datatype="html">
@@ -2009,7 +2111,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">119</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.remove.confirm" datatype="html">
@@ -2021,7 +2123,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">120</context>
+          <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.toast.removed" datatype="html">
@@ -2033,7 +2135,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">133</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.welcomeBack" datatype="html">
@@ -2239,6 +2341,365 @@
           <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="profile.notFound" datatype="html">
+        <source>Čitalac nije pronađen</source>
+        <target state="translated">Reader not found</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">2,4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.back" datatype="html">
+        <source>← Sve poruke</source>
+        <target state="translated">← All messages</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">4,6</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">8,10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="list.failed" datatype="html">
+        <source>Učitavanje nije uspelo.</source>
+        <target state="translated">Loading failed.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">34,36</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/load-more.ts</context>
+          <context context-type="linenumber">17,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="list.retry" datatype="html">
+        <source> Pokušaj ponovo </source>
+        <target state="translated">Try again</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">41,42</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/load-more.ts</context>
+          <context context-type="linenumber">19,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.older" datatype="html">
+        <source> Prikaži starije poruke </source>
+        <target state="translated">Show older messages</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">52,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.you" datatype="html">
+        <source>Ti:</source>
+        <target state="translated">You:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">73,74</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">41,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.deleted" datatype="html">
+        <source>Poruka je obrisana</source>
+        <target state="translated">This message was deleted</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">79,80</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.seen" datatype="html">
+        <source>Viđeno</source>
+        <target state="translated">Seen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">90,92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.delete" datatype="html">
+        <source>Obriši</source>
+        <target state="translated">Delete</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">94,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.deleteHint" datatype="html">
+        <source>ovu poruku</source>
+        <target state="translated">this message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">95,96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.none" datatype="html">
+        <source> Još nema poruka u ovom razgovoru. </source>
+        <target state="translated">No messages in this conversation yet.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">106,108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.field" datatype="html">
+        <source>Poruka za <x id="INTERPOLATION" equiv-text="{{ name() }}"/></source>
+        <target state="translated">Message to <x id="INTERPOLATION" equiv-text="{{ name() }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">118,119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.placeholder" datatype="html">
+        <source>Napiši poruku…</source>
+        <target state="translated">Write a message…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">126,127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.send" datatype="html">
+        <source> Pošalji </source>
+        <target state="translated">Send</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">139,141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.hint" datatype="html">
+        <source> Enter šalje poruku, Shift+Enter prelazi u novi red. </source>
+        <target state="translated">Enter sends the message, Shift+Enter starts a new line.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">143,145</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.blockedNotice" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ name() }}"/> je na tvom spisku blokiranih, pa ne možete da se dopisujete.</source>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ name() }}"/> is on your block list, so you cannot write to each other.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">148,150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.unblock" datatype="html">
+        <source>Odblokiraj</source>
+        <target state="translated">Unblock</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">151,152</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">102,103</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">44,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.notAllowed" datatype="html">
+        <source> Možete da se dopisujete kad ste prijatelji ili kad između vas postoji zahtev za razmenu. </source>
+        <target state="translated">You can write to each other once you are friends or have a trade request between you.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
+          <context context-type="linenumber">156,161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.threadLabel" datatype="html">
+        <source>Poruke sa <x id="name" equiv-text="this.name()"/></source>
+        <target state="translated">Messages with <x id="name" equiv-text="this.name()"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.conversation" datatype="html">
+        <source><x id="name" equiv-text="name"/> · Poruke · BuildBookz</source>
+        <target state="translated"><x id="name" equiv-text="name"/> · Messages · BuildBookz</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.toast.notSent" datatype="html">
+        <source>Poruka nije poslata.</source>
+        <target state="translated">The message was not sent.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">219</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.remove.title" datatype="html">
+        <source>Obrisati poruku?</source>
+        <target state="translated">Delete this message?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.remove.message" datatype="html">
+        <source>Tekst nestaje kod oba čitaoca; na njegovom mestu ostaje oznaka da je poruka obrisana.</source>
+        <target state="translated">The text disappears for both of you; a note that the message was deleted stays in its place.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">231</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.remove.confirm" datatype="html">
+        <source>Obriši</source>
+        <target state="translated">Delete</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">232</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.toast.removed" datatype="html">
+        <source>Poruka obrisana</source>
+        <target state="translated">Message deleted</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">244</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.toast.unblocked" datatype="html">
+        <source>Odblokirano: <x id="name" equiv-text="this.name()"/></source>
+        <target state="translated">Unblocked: <x id="name" equiv-text="this.name()"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">256</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.announce" datatype="html">
+        <source>Nova poruka od <x id="name" equiv-text="this.name()"/>: <x id="text" equiv-text="text"/></source>
+        <target state="translated">New message from <x id="name" equiv-text="this.name()"/>: <x id="text" equiv-text="text"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
+          <context context-type="linenumber">323</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.title" datatype="html">
+        <source>Poruke</source>
+        <target state="translated">Messages</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">1,2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.sub" datatype="html">
+        <source> Prepiska sa prijateljima i čitaocima sa kojima se dogovaraš oko razmene.
+</source>
+        <target state="translated">Conversations with friends and with readers you are arranging a trade with.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">3,6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.tabs" datatype="html">
+        <source>Poruke</source>
+        <target state="translated">Messages</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">7,8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.tab.conversations" datatype="html">
+        <source>Razgovori</source>
+        <target state="translated">Conversations</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">12,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.tab.blocked" datatype="html">
+        <source>Blokirani</source>
+        <target state="translated">Blocked</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">19,23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.listLabel" datatype="html">
+        <source>Razgovori</source>
+        <target state="translated">Conversations</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">29,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="friend.blocked" datatype="html">
+        <source>Blokiran</source>
+        <target state="translated">Blocked</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">47,48</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.unread" datatype="html">
+        <source>(<x id="ICU" equiv-text="{conversation.unread_count, plural,
+                    one {{{ conversation.unread_count }} nepročitana poruka}
+                    few {{{ conversation.unread_count }} nepročitane poruke}
+                    other {{{ conversation.unread_count }} nepročitanih poruka}
+
+                  }" xid="5658082709715051264"/>)</source>
+        <target state="translated">(<x id="ICU" equiv-text="{conversation.unread_count, plural,
+                    one {{{ conversation.unread_count }} nepročitana poruka}
+                    few {{{ conversation.unread_count }} nepročitane poruke}
+                    other {{{ conversation.unread_count }} nepročitanih poruka}
+
+                  }" xid="5658082709715051264"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">62,69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.empty" datatype="html">
+        <source> Još nema poruka. Piši prijatelju sa stranice „Prijatelji“ ili čitaocu iz zahteva za razmenu na stranici „Razmene“. </source>
+        <target state="translated">No messages yet. Write to a friend from the “Friends” page, or to a reader from a trade request on the “Trades” page.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">79,83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.blockedLabel" datatype="html">
+        <source>Blokirani čitaoci</source>
+        <target state="translated">Blocked readers</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">90,92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="messages.noBlocked" datatype="html">
+        <source> Spisak blokiranih je prazan. Čitaoca blokiraš iz menija „⋯“ na njegovom profilu ili u razgovoru. </source>
+        <target state="translated">Your block list is empty. You block a reader from the “⋯” menu on their profile or in a conversation.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/messages/messages.html</context>
+          <context context-type="linenumber">113,117</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="profile.edit" datatype="html">
         <source> Uredi profil </source>
         <target state="translated">Edit profile</target>
@@ -2252,7 +2713,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">53,57</context>
+          <context context-type="linenumber">74,78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.photo.uploading" datatype="html">
@@ -2383,14 +2844,6 @@
           <context context-type="linenumber">13,16</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="profile.notFound" datatype="html">
-        <source>Čitalac nije pronađen</source>
-        <target state="translated">Reader not found</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">2,4</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="profile.backToPeople" datatype="html">
         <source>Nazad na čitaoce</source>
         <target state="translated">Back to readers</target>
@@ -2399,13 +2852,29 @@
           <context context-type="linenumber">4,6</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="profile.message" datatype="html">
+        <source>Pošalji poruku</source>
+        <target state="translated">Send a message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="profile.messageHint" datatype="html">
+        <source>čitaocu <x id="INTERPOLATION" equiv-text="{{ profile.display_name || profile.username }}"/></source>
+        <target state="translated">to <x id="INTERPOLATION" equiv-text="{{ profile.display_name || profile.username }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
+          <context context-type="linenumber">27,28</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="profile.count.owned" datatype="html">
         <source><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;mr-1 text-base font-semibold text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ counts().owned }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b
       &gt;"/>na polici</source>
         <target state="translated"><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;mr-1 text-base font-semibold text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ counts().owned }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b &gt;"/>on the shelf</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">39,42</context>
+          <context context-type="linenumber">60,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.count.read" datatype="html">
@@ -2414,7 +2883,7 @@
         <target state="translated"><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;mr-1 text-base font-semibold text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ counts().read }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b &gt;"/>read</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">43,46</context>
+          <context context-type="linenumber">64,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.count.reviews" datatype="html">
@@ -2423,7 +2892,7 @@
         <target state="translated"><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;mr-1 text-base font-semibold text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ counts().reviews }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b &gt;"/><x id="ICU" equiv-text="{counts().reviews, plural, one {recenzija} few {recenzije} other {recenzija}}" xid="5864832840294206903"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">47,51</context>
+          <context context-type="linenumber">68,72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5864832840294206903" datatype="html">
@@ -2431,7 +2900,7 @@
         <target state="translated">{VAR_PLURAL, plural, one {review} other {reviews}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tabs" datatype="html">
@@ -2439,7 +2908,7 @@
         <target state="translated">Profile content</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">62,65</context>
+          <context context-type="linenumber">83,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.books" datatype="html">
@@ -2447,7 +2916,7 @@
         <target state="translated">Books (<x id="INTERPOLATION" equiv-text="{{ counts().books }}"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">74,76</context>
+          <context context-type="linenumber">95,97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.reviews" datatype="html">
@@ -2455,7 +2924,7 @@
         <target state="translated">Reviews (<x id="INTERPOLATION" equiv-text="{{ counts().reviews }}"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">86,88</context>
+          <context context-type="linenumber">107,109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.wants" datatype="html">
@@ -2463,7 +2932,7 @@
         <target state="translated">wants</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">103,105</context>
+          <context context-type="linenumber">124,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.forTrade" datatype="html">
@@ -2471,7 +2940,7 @@
         <target state="translated">for trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">107,109</context>
+          <context context-type="linenumber">128,130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.rating" datatype="html">
@@ -2479,7 +2948,7 @@
         <target state="translated">Rating</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">112,113</context>
+          <context context-type="linenumber">133,134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.noBooks" datatype="html">
@@ -2487,7 +2956,7 @@
         <target state="translated">The shelf is still empty.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">122,124</context>
+          <context context-type="linenumber">143,145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.noReviews" datatype="html">
@@ -2495,7 +2964,7 @@
         <target state="translated">No reviews yet.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">150,152</context>
+          <context context-type="linenumber">171,173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.profile" datatype="html">
@@ -2503,7 +2972,7 @@
         <target state="translated"><x id="name" equiv-text="name"/>'s shelf on BuildBookz: books they own, books they want and reviews.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="people.title" datatype="html">
@@ -3091,12 +3560,28 @@
           <context context-type="linenumber">63,67</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="trades.message" datatype="html">
+        <source>Pošalji poruku</source>
+        <target state="translated">Send a message</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/trades/trades.html</context>
+          <context context-type="linenumber">75,76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="trades.messageHint" datatype="html">
+        <source>za <x id="INTERPOLATION" equiv-text="{{ name(card) }}"/></source>
+        <target state="translated">to <x id="INTERPOLATION" equiv-text="{{ name(card) }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/trades/trades.html</context>
+          <context context-type="linenumber">76,77</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="trades.offered" datatype="html">
         <source>U zamenu nudi:</source>
         <target state="translated">Offers in return:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">77,78</context>
+          <context context-type="linenumber">82,83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.offeredByMe" datatype="html">
@@ -3104,7 +3589,7 @@
         <target state="translated">You offer in return:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">79,81</context>
+          <context context-type="linenumber">84,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.accept" datatype="html">
@@ -3112,7 +3597,7 @@
         <target state="translated"> Accept </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">101,102</context>
+          <context context-type="linenumber">106,107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.decline" datatype="html">
@@ -3120,7 +3605,7 @@
         <target state="translated"> Decline </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">110,111</context>
+          <context context-type="linenumber">115,116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.waiting" datatype="html">
@@ -3128,7 +3613,7 @@
         <target state="translated">Waiting for an answer.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">114,116</context>
+          <context context-type="linenumber">119,121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.cancel" datatype="html">
@@ -3136,7 +3621,7 @@
         <target state="translated"> Withdraw request </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">123,124</context>
+          <context context-type="linenumber">128,129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.accepted" datatype="html">
@@ -3144,7 +3629,7 @@
         <target state="translated">Agreed.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">130,131</context>
+          <context context-type="linenumber">135,136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.contact" datatype="html">
@@ -3152,7 +3637,7 @@
         <target state="translated">Contact (<x id="INTERPOLATION" equiv-text="{{ name(card) }}"/>):</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">132,133</context>
+          <context context-type="linenumber">137,138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.contactMissing" datatype="html">
@@ -3160,7 +3645,7 @@
         <target state="translated"><x id="INTERPOLATION" equiv-text="{{ name(card) }}"/> has not added a trade contact yet.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">136,137</context>
+          <context context-type="linenumber">141,142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.declined" datatype="html">
@@ -3168,7 +3653,7 @@
         <target state="translated">Declined.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">142,144</context>
+          <context context-type="linenumber">147,149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.cancelled" datatype="html">
@@ -3176,7 +3661,7 @@
         <target state="translated">Withdrawn.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">145,147</context>
+          <context context-type="linenumber">150,152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.emptyReceived" datatype="html">
@@ -3184,7 +3669,7 @@
         <target state="translated">Nobody has asked for your books yet. You offer a book for trade on its page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">158,161</context>
+          <context context-type="linenumber">163,166</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.emptySent" datatype="html">
@@ -3192,7 +3677,7 @@
         <target state="translated">No sent requests yet. On a book's page, under “Who owns it”, you can ask for a trade.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
-          <context context-type="linenumber">163,166</context>
+          <context context-type="linenumber">168,171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trades.toast.accepted" datatype="html">
@@ -3217,6 +3702,54 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.ts</context>
           <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.more" datatype="html">
+        <source>Još radnji za <x id="INTERPOLATION" equiv-text="{{ name() }}"/></source>
+        <target state="translated">More actions for <x id="INTERPOLATION" equiv-text="{{ name() }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">38,39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.block" datatype="html">
+        <source>Blokiraj</source>
+        <target state="translated">Block</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.confirm.title" datatype="html">
+        <source>Blokirati <x id="name" equiv-text="name"/>?</source>
+        <target state="translated">Block <x id="name" equiv-text="name"/>?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.confirm.message" datatype="html">
+        <source>Prijateljstvo i zahtevi na čekanju između vas se brišu. Nijedno od vas više ne može drugom da piše ni da šalje zahteve za prijateljstvo i razmenu. <x id="name" equiv-text="name"/> neće dobiti obaveštenje.</source>
+        <target state="translated">Your friendship and any pending requests between you are removed. Neither of you can write to the other or send friend or trade requests. <x id="name" equiv-text="name"/> will not be notified.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.confirm.yes" datatype="html">
+        <source>Blokiraj</source>
+        <target state="translated">Block</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="block.toast.blocked" datatype="html">
+        <source>Blokirano: <x id="name" equiv-text="name"/></source>
+        <target state="translated">Blocked: <x id="name" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/block-menu.ts</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="cover.label" datatype="html">
@@ -3272,7 +3805,7 @@
         <target state="translated">Connect</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">63,64</context>
+          <context context-type="linenumber">67,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.connectHint" datatype="html">
@@ -3280,7 +3813,7 @@
         <target state="translated">with <x id="INTERPOLATION" equiv-text="{{ name() }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">64,65</context>
+          <context context-type="linenumber">68,69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.toast.sent" datatype="html">
@@ -3288,23 +3821,7 @@
         <target state="translated">Request sent: <x id="name" equiv-text="this.name()"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
-          <context context-type="linenumber">96</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="list.failed" datatype="html">
-        <source>Učitavanje nije uspelo.</source>
-        <target state="translated">Loading failed.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/load-more.ts</context>
-          <context context-type="linenumber">17,18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="list.retry" datatype="html">
-        <source> Pokušaj ponovo </source>
-        <target state="translated">Try again</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/load-more.ts</context>
-          <context context-type="linenumber">19,20</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="list.more" datatype="html">

@@ -20,9 +20,11 @@ import { AppSettled } from '../../core/data/settled';
 import { Profiles } from '../../core/profiles/profiles';
 import { Readers } from '../../core/readers/readers';
 import { Friends, type Relation } from '../../core/social/friends';
+import { Messages } from '../../core/social/messages';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
+import { BlockMenu } from '../../shared/ui/block-menu';
 import { BookRow } from '../../shared/ui/book-row';
 import { FriendButton } from '../../shared/ui/friend-button';
 import { LoadMore } from '../../shared/ui/load-more';
@@ -42,6 +44,7 @@ const PAGE = 30;
   imports: [
     RouterLink,
     Avatar,
+    BlockMenu,
     BookCover,
     BookRow,
     FriendButton,
@@ -62,6 +65,7 @@ export class ProfilePage {
   private readonly shelf = inject(Shelf);
   private readonly readers = inject(Readers);
   private readonly friends = inject(Friends);
+  private readonly messages = inject(Messages);
   private readonly dialog = inject(Dialog);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   protected readonly auth = inject(Auth);
@@ -101,6 +105,19 @@ export class ProfilePage {
   });
   protected readonly relation = linkedSignal<Relation | undefined>(() =>
     this.relationOf.hasValue() ? this.relationOf.value() : undefined,
+  );
+
+  /** Whether the signed-in reader may write to this reader (friends or a trade, no block). */
+  private readonly canWriteOf = resource({
+    params: () => {
+      const id = this.readerId();
+      const me = this.auth.user()?.id;
+      return id && me && id !== me ? id : undefined;
+    },
+    loader: ({ params: id }) => this.messages.canMessage(id),
+  });
+  protected readonly canWrite = computed(
+    () => this.canWriteOf.hasValue() && this.canWriteOf.value() === true,
   );
 
   protected readonly reviews = pagedResource({
@@ -151,6 +168,12 @@ export class ProfilePage {
         });
       }
     });
+  }
+
+  /** After a friendship or block action: the new relation, and whether they may now write. */
+  protected relationChanged(relation: Relation): void {
+    this.relation.set(relation);
+    this.canWriteOf.reload();
   }
 
   protected handleLine(profile: Profile): string {
