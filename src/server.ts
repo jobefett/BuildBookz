@@ -6,8 +6,11 @@ import {
 } from '@angular/ssr/node';
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+
+import { SECURITY_HEADERS, contentSecurityPolicy } from './app/core/security/headers';
 
 import {
   type AppRequestContext,
@@ -46,6 +49,12 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+  next();
+});
 
 /**
  * A Supabase client for one request: reads the auth cookies from the request and writes
@@ -170,9 +179,11 @@ app.use(
  */
 app.use(async (req, res, next) => {
   try {
+    const nonce = randomBytes(16).toString('base64');
     const context: AppRequestContext = {
       ...(await resolveSession(req, res)),
       origin: originOf(req),
+      nonce,
     };
     const response = await angularApp.handle(req, context);
     if (!response) {
@@ -180,10 +191,24 @@ app.use(async (req, res, next) => {
       return;
     }
     res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader(
+      'Content-Security-Policy',
+      contentSecurityPolicy({ nonce, supabaseUrl: supabaseConfig?.url ?? null }),
+    );
     await writeResponseToNodeResponse(response, res);
   } catch (error) {
     next(error);
   }
+});
+
+/** Errors are logged on the server; the visitor gets a plain page without details. */
+app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+  console.error(error);
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  res.status(500).type('text/plain').send('Internal Server Error');
 });
 
 /**

@@ -18,7 +18,8 @@
     "gen:types": "supabase gen types typescript --local > src/app/core/supabase/database.types.ts && prettier --write src/app/core/supabase/database.types.ts",
     "serve:ssr:bookz": "node dist/bookz/server/server.mjs",
     "prepare": "husky",
-    "test:functions": "vitest run --config vitest.functions.config.mts"
+    "test:functions": "vitest run --config vitest.functions.config.mts",
+    "backup:db": "node scripts/backup-db.mjs"
   },
   "private": true,
   "packageManager": "npm@12.2.3",
@@ -62,7 +63,7 @@
     "supabase": "^3.5.0",
     "tailwindcss": "^4.1.12",
     "typescript": "~6.0.2",
-    "typescript-eslint": "8.72.2",
+    "typescript-eslint": "8.75.0",
     "vitest": "^4.0.8"
   },
   "lint-staged": {

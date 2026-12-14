@@ -70,3 +70,10 @@ Thumbs.db
 # Personal question journal and personal project notes (local only)
 /journal.local.md
 /CLAUDE.local.md
+
+# Database dumps (scripts/backup-db.mjs): they hold every reader's email
+/backups/
+
+# Lighthouse CI reports
+/lighthouse/
+/.lighthouseci/

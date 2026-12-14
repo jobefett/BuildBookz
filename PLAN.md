@@ -153,6 +153,7 @@ bookz/
 - Playwright e2e: register → add a book → rate it → search as a guest.
 - Security review (`/security-review`), `/code-review` before merging.
 - Production deploy on Vercel; Sentry; manual database backup (`pg_dump` script).
+- Done so far: journey e2e test, security headers with a nonce-based CSP (checked in e2e), backup script with a tested restore, Lighthouse in CI. Decided: no Sentry and no staging project (a site for a few friends); email confirmation stays on Supabase's built-in sender, Gmail SMTP is the fallback.
 
 **Phase 10 — Later (outside the MVP)**
 - Friends (`friendships`, with paged lists), trade requests, messages (Supabase Realtime), book recommendations from readers of similar taste (the similar-readers list itself arrived in phase 7), possibly a mobile app.

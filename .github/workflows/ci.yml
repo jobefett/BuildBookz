@@ -42,12 +42,23 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: E2E
         run: npm run e2e
+      # Accessibility, SEO and best practices >= 90 on public pages (lighthouserc.json);
+      # it uses the runner's preinstalled Google Chrome.
+      - name: Lighthouse
+        run: npx --yes @lhci/cli@0.15.1 autorun
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-report
           path: test-results/
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: lighthouse/
+          retention-days: 7
+          if-no-files-found: ignore
 
   database:
     runs-on: ubuntu-latest

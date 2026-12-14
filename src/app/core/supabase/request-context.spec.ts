@@ -8,6 +8,8 @@ describe('redirect helpers', () => {
     for (const bad of [
       '//evil.example',
       '/\\evil.example',
+      '/\t/evil.example',
+      '/\n/evil.example',
       'https://evil.example',
       'sr/',
       '',
