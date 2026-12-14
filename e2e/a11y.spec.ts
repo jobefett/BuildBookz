@@ -22,7 +22,18 @@ const GUEST_PAGES = [
   '/en/stats',
 ];
 
-const READER_PAGES = ['/sr/', '/sr/library', '/sr/similar', '/sr/books/add', '/sr/books/dune'];
+const READER_PAGES = [
+  '/sr/',
+  '/sr/library',
+  '/sr/similar',
+  '/sr/similar?tab=books',
+  '/sr/people',
+  '/sr/friends',
+  '/sr/trades',
+  '/sr/trades?tab=sent',
+  '/sr/books/add',
+  '/sr/books/dune',
+];
 
 async function useTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
   await page
@@ -30,10 +41,12 @@ async function useTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
     .addCookies([{ name: 'bb-theme', value: theme, url: 'http://localhost:4000' }]);
 }
 
-async function expectAccessible(page: Page, url: string): Promise<void> {
-  await page.goto(url);
-  // the lists animate in (opacity), so wait until they have finished
-  await page.waitForFunction(() => !document.querySelector('[ngh]'));
+async function expectAccessible(page: Page, url: string, open = true): Promise<void> {
+  if (open) {
+    await page.goto(url);
+    // the lists animate in (opacity), so wait until they have finished
+    await page.waitForFunction(() => !document.querySelector('[ngh]'));
+  }
   await page.waitForTimeout(1200);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -56,9 +69,19 @@ for (const theme of ['light', 'dark'] as const) {
     }
 
     test('signed-in reader pages', async ({ page }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(180_000);
       await signIn(page, 'boban@example.test');
       for (const url of READER_PAGES) await expectAccessible(page, url);
+    });
+
+    test('the trade request dialog', async ({ page }) => {
+      await signIn(page, 'boban@example.test');
+      await page.goto('/sr/books/lefthand');
+      await page.waitForFunction(() => !document.querySelector('[ngh]'));
+      await page.getByRole('tab', { name: /Ko je ima/ }).click();
+      await page.getByRole('button', { name: /^Zatraži razmenu/ }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expectAccessible(page, 'trade dialog', false);
     });
   });
 }

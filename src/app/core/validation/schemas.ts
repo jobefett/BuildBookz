@@ -77,7 +77,28 @@ export const reviewSchema = z.object({
     }),
 });
 
+/** Mirrors trade_requests.note (at most 500 characters; empty means no note). */
+export const TRADE_NOTE_MAX = 500;
+/** Mirrors trade_contacts.contact (at most 200 characters; empty deletes the contact). */
+export const TRADE_CONTACT_MAX = 200;
+
+export const tradeRequestSchema = z.object({
+  offered: z.string(),
+  note: z
+    .string()
+    .trim()
+    .max(TRADE_NOTE_MAX, {
+      error: $localize`:@@validation.max500:Najviše 500 znakova.`,
+    }),
+});
+
+export const tradeContactSchema = z
+  .string()
+  .trim()
+  .max(TRADE_CONTACT_MAX, { error: $localize`:@@validation.max200:Najviše 200 znakova.` });
+
 export type SignIn = z.infer<typeof signInSchema>;
 export type SignUp = z.infer<typeof signUpSchema>;
 export type ProfileForm = z.infer<typeof profileSchema>;
 export type ReviewForm = z.infer<typeof reviewSchema>;
+export type TradeRequestForm = z.infer<typeof tradeRequestSchema>;

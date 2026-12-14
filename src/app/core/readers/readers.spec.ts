@@ -78,4 +78,23 @@ describe('Readers', () => {
     expect(calls[0]).toEqual(['rpc', ['similar_readers']]);
     expect(calls).toContainEqual(['order', ['match', { ascending: false }]]);
   });
+  it('lists recommendations best first for a signed-in reader only', async () => {
+    const book = {
+      id: 'b',
+      slug: 'b',
+      title: 'B',
+      authors: [],
+      cover_url: null,
+      score: 4,
+      recommender_count: 2,
+    };
+    const { readers, calls } = setup({ data: [book] });
+    expect((await readers.recommended({ offset: 0, limit: 20 })).rows).toEqual([book]);
+    expect(calls).toContainEqual(['rpc', ['recommended_books']]);
+    expect(calls).toContainEqual(['order', ['score', { ascending: false }]]);
+    TestBed.resetTestingModule();
+    const guest = setup({ data: [book] }, null);
+    expect((await guest.readers.recommended({ offset: 0, limit: 20 })).rows).toEqual([]);
+    expect(guest.calls).toEqual([]);
+  });
 });

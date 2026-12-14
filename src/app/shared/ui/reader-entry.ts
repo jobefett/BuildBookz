@@ -8,7 +8,8 @@ export type EntryReader = AvatarPerson;
  * The inside of one numbered reader line in an `.bb-index` list:
  * `<li><a [routerLink]="['/u', r.username]"><bb-reader-entry [reader]="r">…</bb-reader-entry></a></li>`.
  * The host has `display: contents`, so its three parts are the link's grid cells. The element
- * with `bbCol` goes to the middle column (hidden on narrow screens), other content to the right.
+ * with `bbCol` goes to the middle column (hidden on narrow screens), an element with `bbSub`
+ * replaces the small line under the name, other content goes to the right.
  */
 @Component({
   selector: 'bb-reader-entry',
@@ -20,7 +21,9 @@ export type EntryReader = AvatarPerson;
         <b class="block truncate text-xl leading-tight font-medium">{{
           reader().display_name || reader().username
         }}</b>
-        <small class="block truncate text-[13px] text-muted">{{ handle() }}</small>
+        <small class="block truncate text-[13px] text-muted"
+          ><ng-content select="[bbSub]">{{ handle() }}</ng-content></small
+        >
       </span>
     </span>
     <span class="bb-index-col truncate text-xs tracking-[0.12em] text-muted uppercase">

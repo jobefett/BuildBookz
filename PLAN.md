@@ -87,7 +87,9 @@ bookz/
 - `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[] (ids from a fixed, general list of 21, at most 3; sub-genres map onto their parent), external_source, external_id, search_vector; **canonical catalogue**, shared between users
 - `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (optional), notes, available_for_trade (bool, for later); unique(user_id, book_id)
 - `reviews` — user_id, book_id, rating (1–5, check constraint), body, created_at, updated_at; unique(user_id, book_id)
-- `friendships` (phase 10) — requester_id, addressee_id, status (`pending` | `accepted` | `blocked`)
+- `friendships` (phase 10a) — requester_id, addressee_id, status (`pending` | `accepted`), created_at, accepted_at; one row per pair; only the two readers see it; declining, withdrawing and unfriending delete the row (no `blocked` status yet)
+- `trade_requests` (phase 10a) — requester_id, owner_id, book_id (a book the owner offers for trade), offered_book_id (one of the requester's trade books, optional), note (≤ 500), status (`pending` | `accepted` | `declined` | `cancelled`), responded_at; one pending request per reader, owner and book; never deleted
+- `trade_contacts` (phase 10a) — user_id, contact (≤ 200): readable only by the reader and their accepted trade partners (a separate table because `profiles` is public)
 - `book_stats` (view or materialized view) — number of owners, average rating, number of reviews
 
 **RLS rules:** reading profiles, collections, reviews and books is public (also for `anon`); writing only when `auth.uid() = user_id`. Books can be added/changed only by an Edge Function (service role); users only link books to their own collection.
@@ -155,8 +157,9 @@ bookz/
 - Production deploy on Vercel; Sentry; manual database backup (`pg_dump` script).
 - Done (PR #14): journey e2e test, security headers with a nonce-based CSP (checked in e2e), backup script with a tested restore, Lighthouse in CI. Decided: no Sentry and no staging project (a site for a few friends); email confirmation stays on Supabase's built-in sender, Gmail SMTP is the fallback.
 
-**Phase 10 — Later (outside the MVP)**
-- Friends (`friendships`, with paged lists), trade requests, messages (Supabase Realtime), book recommendations from readers of similar taste (the similar-readers list itself arrived in phase 7), possibly a mobile app.
+**Phase 10 — Later (outside the MVP)**, split by the user on 2026-12-14:
+- **10a — Friends, trade requests, recommendations.** Friends page `/friends` (requests, sent requests, friends with shared books, all paged), a Connect / Accept / Friend ✓ button on profiles, readers and "Similar taste", badges on the menu. Trades page `/trades` (received / sent): a reader asks for a book its owner offers for trade, optionally offering one of their own trade books and a note; the owner accepts or declines, the requester can withdraw; once accepted both see the other's trade contact (a field in "Edit profile"). "Books for you" tab on `/similar` (`recommended_books()`: what the 20 most similar readers rated 4–5, minus the reader's own shelf).
+- **10b — Messages** (Supabase Realtime), after 10a is approved; it may replace the trade contact for arranging trades and bring blocking with it. Possibly a mobile app later.
 
 ### Possible improvements (not scheduled; they may never happen)
 
@@ -177,6 +180,24 @@ Collected after phase 9 (2026-12-14), from the user's questions and Claude's not
 5. **The name keeps the capital letter typed at sign-up.** A reader who signs up as "Boban" is greeted as "boban" on the home page and shown as "boban" on the profile and in reader lists, and the profile link is `/u/boban`. Cause: `usernameSchema` lowercases the value (`.toLowerCase()`), and `signUp` sends that lowercased value as both `username` and `display_name` (`core/auth/auth.ts`); `handle_new_user()` also lowercases. The field also accepts capitals silently although its hint says "lowercase letters".
    - Idea: the username (and so the link) stays lowercase on purpose, because it is the unique handle and "Boban" and "boban" must be the same reader; but `display_name` gets the name as typed (trimmed, original case), or sign-up gets its own optional "Name" field.
    - Notes: small; a unit test for the metadata sent, an e2e check of the greeting. Existing readers can already change their display name on "My profile"; no data migration (capitalizing names automatically would be wrong for some).
+6. **Faster "Add a book".** Today every search result leads to the book page; the reader shelves it there, goes back and searches again, one book at a time. Building a first library this way is slow (asked 2026-12-14).
+   - Idea: each result in "Add a book" gets its own actions, "U biblioteku" and "Želim" (import + shelve in one step, a toast, the row shows "U biblioteci ✓"); the title still opens the book page. The query and the results stay, so the next book is one click away. The same two buttons could appear on catalogue rows.
+   - Notes: small to medium; a button never inside the row's link (same pattern as `li.bb-index-row`), `lookup-book` import is already idempotent; e2e for adding several books in a row. Optionally later: add by a list of ISBNs.
+7. **Back from a book page returns to where the reader came from.** A book page always shows "← Sve knjige" (to `/books`) and the menu marks "Knjige" as active, even when the reader came from "My library", a profile, search or "Similar taste" (asked 2026-12-14). The browser's own Back button already returns to the previous page.
+   - Idea: the back link uses the previous in-app page ("← Moja biblioteka", "← Pretraga", …, falling back to "Sve knjige" on a direct visit), and the menu keeps the section the reader came from active.
+   - Notes: small; remember the previous URL in a small router service (a restored list keeps its filters and tab through the query string). Check that SSR and a direct link still show "Sve knjige".
+8. **One font family.** Page titles, subtitles and a few headings use the serif `Newsreader` (`.bb-title`, `.bb-sub`, `font-serif` in some templates), while the menu, lists and book information use the sans-serif `Figtree` (asked 2026-12-14). This mix comes from design F (decision 2026-12-08: sans-serif for book information).
+   - Idea: use one family everywhere (probably Figtree), or keep serif only for the home page wordmark. A small prototype in `design/` first, so the user can compare.
+   - Notes: small (`styles.css` and the templates that use `font-serif`); drop the unused font file from the page so it is not downloaded; check the heading sizes and the Lighthouse score.
+9. **Find books offered for trade.** Today a reader sees their own trade books in "My library" → "Za razmenu", another reader's trade books only as the "za razmenu" label inside their whole shelf on the profile, and there is no list of every book offered for trade (asked 2026-12-14).
+   - Idea: (a) a "Za razmenu" tab (or filter) on a reader's profile; (b) a global list of offered books, e.g. a "Za razmenu" tab on `/trades` or the catalogue, each book with its owners and the "Zatraži razmenu" button.
+   - Notes: medium; a view over `user_books` where `available_for_trade` (public data already, readable by `anon`), paged 20, a pgTAP privilege test; translations and e2e.
+10. **See who wants which book.** Statistics → "Najželjenije" shows only how many readers want a book; the book page lists owners, not the readers who want it, and there is no global list of wishes (asked 2026-12-14).
+   - Idea: a "Ko je želi" list on the book page and a global "Traže se" list (books on wishlists, newest or most wanted first, with the readers), so an owner can offer a trade; possibly "Ponudi razmenu" from there.
+   - Notes: small to medium; wishlists are already public (`user_books` is readable by `anon`). Offering a book to someone who wants it would need a new request direction in `trade_requests` (today only the requester asks the owner).
+11. **Finishing a trade.** After the owner accepts, both readers see each other's contact and arrange the swap outside the app; the request stays "Prihvaćeno" for ever and both shelves stay as they were (each reader removes or adds the book by hand).
+   - Idea: a "Razmena obavljena" action on an accepted request (status `completed`), optionally moving the books: the given book leaves the owner's shelf and lands on the requester's as owned (and the offered book the other way), with a confirmation that says exactly what changes.
+   - Notes: medium; a migration (new status, an RPC that moves the shelf rows in one transaction, RLS so each side changes only their own shelf or both must confirm), pgTAP tests, e2e.
 
 Claude's other observations (no action planned):
 

@@ -150,3 +150,28 @@ values
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000014', 5, null, '2026-11-23T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000011', 5, null, '2026-11-26T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000008', 4, null, '2026-11-01T18:00:00Z');
+
+-- friendships (phase 10a): boban is friends with marko_sf and ana.cita; nikola.r asked boban
+insert into public.friendships (requester_id, addressee_id, status, created_at, accepted_at)
+values
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 'accepted', '2026-11-20T09:00:00Z', '2026-11-20T10:00:00Z'),
+  ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'accepted', '2026-11-21T09:00:00Z', '2026-11-21T10:00:00Z'),
+  ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001', 'pending', '2026-12-01T09:00:00Z', null);
+
+-- trade contacts: only the reader and their accepted trade partners can read them
+insert into public.trade_contacts (user_id, contact)
+values
+  ('00000000-0000-4000-8000-000000000001', 'Instagram @boban.knjige'),
+  ('00000000-0000-4000-8000-000000000004', 'Telegram @jelena_cita'),
+  ('00000000-0000-4000-8000-000000000005', 'nikola.knjige@example.test');
+
+-- trade requests: jelena asks boban for Foundation (pending), boban and nikola.r agreed on
+-- the Dictionary of the Khazars for The Martian (accepted)
+insert into public.trade_requests (id, requester_id, owner_id, book_id, offered_book_id, note, status, created_at)
+values
+  ('20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001',
+   '10000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000015', 'Mogu da ti je donesem u Beograd sledećeg meseca.', 'pending', '2026-12-05T12:00:00Z'),
+  ('20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000005',
+   '10000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000004', null, 'pending', '2026-12-02T12:00:00Z');
+-- accepted through an update, so responded_at is set by the trigger
+update public.trade_requests set status = 'accepted' where id = '20000000-0000-4000-8000-000000000002';

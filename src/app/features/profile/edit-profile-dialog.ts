@@ -5,14 +5,22 @@ import { LucideX } from '@lucide/angular';
 
 import { Auth, type Profile } from '../../core/auth/auth';
 import { Profiles } from '../../core/profiles/profiles';
-import { profileSchema } from '../../core/validation/schemas';
+import { Trades } from '../../core/social/trades';
+import {
+  TRADE_CONTACT_MAX,
+  profileSchema,
+  tradeContactSchema,
+} from '../../core/validation/schemas';
 import { Avatar } from '../../shared/ui/avatar';
 import { Toasts } from '../../shared/ui/toast';
 import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-/** Edit the signed-in reader's name, city, bio and picture. Closes with the saved profile. */
+/**
+ * Edit the signed-in reader's name, city, bio, picture and trade contact (which only accepted
+ * trade partners see). Closes with the saved profile.
+ */
 @Component({
   selector: 'app-edit-profile-dialog',
   imports: [ReactiveFormsModule, Avatar, LucideX],
@@ -24,7 +32,9 @@ export class EditProfileDialog {
   private readonly ref = inject<DialogRef<Profile>>(DialogRef);
   private readonly profiles = inject(Profiles);
   private readonly toasts = inject(Toasts);
+  private readonly trades = inject(Trades);
   protected readonly auth = inject(Auth);
+  protected readonly contactMax = TRADE_CONTACT_MAX;
 
   protected readonly errorOf = errorOf;
   protected readonly saving = signal(false);
@@ -41,7 +51,17 @@ export class EditProfileDialog {
     ],
     city: [this.current?.city ?? '', zodValidator(profileSchema.shape.city)],
     bio: [this.current?.bio ?? '', zodValidator(profileSchema.shape.bio)],
+    contact: ['', zodValidator(tradeContactSchema)],
   });
+  /** The contact as stored, so saving only writes it when it changed. */
+  private savedContact = '';
+
+  constructor() {
+    void this.trades.contact().then((contact) => {
+      this.savedContact = contact;
+      if (this.form.controls.contact.pristine) this.form.controls.contact.setValue(contact);
+    });
+  }
 
   protected async pickImage(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -74,14 +94,21 @@ export class EditProfileDialog {
 
   protected async save(): Promise<void> {
     this.form.markAllAsTouched();
-    const parsed = profileSchema.safeParse(this.form.getRawValue());
-    if (!parsed.success || this.saving()) return;
+    const { contact: contactInput, ...details } = this.form.getRawValue();
+    const parsed = profileSchema.safeParse(details);
+    const contact = tradeContactSchema.safeParse(contactInput);
+    if (!parsed.success || !contact.success || this.saving()) return;
 
     this.saving.set(true);
     this.error.set(null);
     const result = await this.profiles.saveDetails(parsed.data);
+    const contactSaved =
+      !result.ok ||
+      contact.data === this.savedContact ||
+      (await this.trades.saveContact(contact.data).catch(() => false));
+    if (result.ok && contactSaved) this.savedContact = contact.data;
     this.saving.set(false);
-    if (!result.ok) {
+    if (!result.ok || !contactSaved) {
       this.error.set('save');
       return;
     }

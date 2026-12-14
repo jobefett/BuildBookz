@@ -18,6 +18,16 @@
       <button type="button" class="bb-btn max-sm:hidden" (click)="edit()" i18n="@@profile.edit">
         Uredi profil
       </button>
+    } @else if (profile.username) {
+      <bb-friend-button
+        [reader]="{
+          id: profile.id,
+          username: profile.username,
+          display_name: profile.display_name,
+        }"
+        [relation]="relation()"
+        (changed)="relation.set($event)"
+      />
     }
   </section>
 

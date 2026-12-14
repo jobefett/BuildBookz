@@ -9,11 +9,6 @@ import {
 } from './core/auth/guards';
 import { Shell } from './core/layout/shell';
 
-const comingSoon = (title: string) => ({
-  loadComponent: () => import('./shared/ui/coming-soon').then((m) => m.ComingSoon),
-  data: { title, noindex: true },
-});
-
 export const routes: Routes = [
   {
     path: 'login',
@@ -104,7 +99,16 @@ export const routes: Routes = [
       {
         path: 'friends',
         canActivate: [requireAuth],
-        ...comingSoon($localize`:@@nav.friends:Prijatelji`),
+        loadComponent: () => import('./features/friends/friends').then((m) => m.Friends),
+        title: $localize`:@@title.friends:Prijatelji · BuildBookz`,
+        data: { noindex: true },
+      },
+      {
+        path: 'trades',
+        canActivate: [requireAuth],
+        loadComponent: () => import('./features/trades/trades').then((m) => m.Trades),
+        title: $localize`:@@title.trades:Razmene · BuildBookz`,
+        data: { noindex: true },
       },
       {
         path: 'library',

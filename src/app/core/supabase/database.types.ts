@@ -78,6 +78,74 @@ export type Database = {
         };
         Relationships: [];
       };
+      friendships: {
+        Row: {
+          accepted_at: string | null;
+          addressee_id: string;
+          created_at: string;
+          requester_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          addressee_id: string;
+          created_at?: string;
+          requester_id: string;
+          status?: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          addressee_id?: string;
+          created_at?: string;
+          requester_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'friendships_addressee_id_fkey';
+            columns: ['addressee_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'friendships_addressee_id_fkey';
+            columns: ['addressee_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'friendships_addressee_id_fkey';
+            columns: ['addressee_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+          {
+            foreignKeyName: 'friendships_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'friendships_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'friendships_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -174,6 +242,179 @@ export type Database = {
             referencedRelation: 'reader_cards';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'reviews_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
+      trade_contacts: {
+        Row: {
+          contact: string;
+          created_at: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact: string;
+          created_at?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          contact?: string;
+          created_at?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trade_contacts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_contacts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_contacts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
+      trade_requests: {
+        Row: {
+          book_id: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+          offered_book_id: string | null;
+          owner_id: string;
+          requester_id: string;
+          responded_at: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          book_id: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          offered_book_id?: string | null;
+          owner_id: string;
+          requester_id: string;
+          responded_at?: string | null;
+          status?: string;
+        };
+        Update: {
+          book_id?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          offered_book_id?: string | null;
+          owner_id?: string;
+          requester_id?: string;
+          responded_at?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_stats';
+            referencedColumns: ['book_id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'books';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_stats';
+            referencedColumns: ['book_id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'books';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
         ];
       };
       user_books: {
@@ -246,6 +487,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'reader_cards';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
           },
         ];
       };
@@ -363,6 +611,13 @@ export type Database = {
             referencedRelation: 'reader_cards';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
         ];
       };
       site_totals: {
@@ -376,13 +631,110 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      trade_cards: {
+        Row: {
+          book_authors: string[];
+          book_cover_url: string | null;
+          book_id: string;
+          book_slug: string;
+          book_title: string;
+          created_at: string;
+          direction: string | null;
+          id: string;
+          note: string | null;
+          offered_authors: string[] | null;
+          offered_book_id: string | null;
+          offered_cover_url: string | null;
+          offered_slug: string | null;
+          offered_title: string | null;
+          other_avatar_url: string | null;
+          other_city: string | null;
+          other_contact: string | null;
+          other_display_name: string;
+          other_id: string;
+          other_username: string | null;
+          responded_at: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_stats';
+            referencedColumns: ['book_id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'books';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_stats';
+            referencedColumns: ['book_id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'books';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
       book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
       immutable_unaccent: { Args: { value: string }; Returns: string };
+      my_connections: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string;
+          book_count: number;
+          city: string;
+          display_name: string;
+          id: string;
+          relation: string;
+          shared_count: number;
+          since: string;
+          username: string;
+        }[];
+      };
       reader_search_text: {
         Args: { city: string; display_name: string; username: string };
         Returns: string;
+      };
+      recommended_books: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          authors: string[];
+          cover_url: string;
+          id: string;
+          recommender_count: number;
+          score: number;
+          slug: string;
+          title: string;
+        }[];
       };
       similar_readers: {
         Args: Record<PropertyKey, never>;

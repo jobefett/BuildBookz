@@ -27,8 +27,19 @@
           [attr.aria-current]="activePath() === item.path ? 'page' : null"
           (mouseenter)="moveMarker($event.target)"
           (focus)="moveMarker($event.target)"
-          >{{ item.label }}</a
-        >
+          >{{ item.label }}
+          @if (badgeOf(item); as count) {
+            <span class="count" aria-hidden="true">{{ count }}</span>
+            <span class="sr-only" i18n="@@nav.waiting"
+              >({count, plural,
+                one {{{ count }} novi zahtev}
+                few {{{ count }} nova zahteva}
+                other {{{ count }} novih zahteva}
+
+              })</span
+            >
+          }
+        </a>
       }
     </nav>
 

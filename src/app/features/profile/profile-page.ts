@@ -19,10 +19,12 @@ import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
 import { Profiles } from '../../core/profiles/profiles';
 import { Readers } from '../../core/readers/readers';
+import { Friends, type Relation } from '../../core/social/friends';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
 import { BookRow } from '../../shared/ui/book-row';
+import { FriendButton } from '../../shared/ui/friend-button';
 import { LoadMore } from '../../shared/ui/load-more';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
@@ -37,7 +39,17 @@ const PAGE = 30;
 /** A reader's public profile: who they are, their shelf and their reviews. */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, Avatar, BookCover, BookRow, LoadMore, Stars, Skeleton, TabList],
+  imports: [
+    RouterLink,
+    Avatar,
+    BookCover,
+    BookRow,
+    FriendButton,
+    LoadMore,
+    Stars,
+    Skeleton,
+    TabList,
+  ],
   templateUrl: './profile-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -49,6 +61,7 @@ export class ProfilePage {
   private readonly data = inject(ProfileData);
   private readonly shelf = inject(Shelf);
   private readonly readers = inject(Readers);
+  private readonly friends = inject(Friends);
   private readonly dialog = inject(Dialog);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   protected readonly auth = inject(Auth);
@@ -77,6 +90,18 @@ export class ProfilePage {
     pageSize: PAGE,
     load: (id, page) => this.shelf.entries(id, {}, page),
   });
+
+  /** The signed-in reader's relation to this reader ('none' for guests). */
+  private readonly relationOf = resource({
+    params: () => {
+      const id = this.readerId();
+      return id ? `${id}|${this.auth.user()?.id ?? ''}` : undefined;
+    },
+    loader: ({ params }) => this.friends.relation(params.split('|')[0]),
+  });
+  protected readonly relation = linkedSignal<Relation | undefined>(() =>
+    this.relationOf.hasValue() ? this.relationOf.value() : undefined,
+  );
 
   protected readonly reviews = pagedResource({
     params: () => this.readerId(),

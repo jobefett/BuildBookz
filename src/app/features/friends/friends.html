@@ -1,0 +1,135 @@
+<h1 class="bb-title" i18n="@@friends.title">Prijatelji</h1>
+<p class="bb-sub" i18n="@@friends.sub">Ljudi sa kojima deliš police.</p>
+
+@if (incoming.items().length) {
+  <section class="mt-10" aria-labelledby="friends-incoming">
+    <h2 id="friends-incoming" class="bb-group-label" i18n="@@friends.requests">
+      Zahtevi ({{ incoming.total() ?? incoming.items().length }})
+    </h2>
+    <ol class="bb-index bb-busy" [attr.aria-busy]="incoming.loading() && !incoming.loadingMore()">
+      @for (reader of incoming.items(); track reader.id) {
+        <li class="bb-index-row">
+          <a [routerLink]="['/u', reader.username]"
+            ><bb-reader-entry [reader]="reader">
+              <span bbCol>{{ reader.city }}</span>
+            </bb-reader-entry></a
+          >
+          <span class="bb-index-actions">
+            <button
+              type="button"
+              class="bb-btn bb-btn-sm bb-btn-ghost"
+              [disabled]="busy() === reader.id"
+              (click)="decline(reader)"
+            >
+              <ng-container i18n="@@friends.decline">Odbij</ng-container>
+              &ngsp;<span class="sr-only" i18n="@@friends.declineHint"
+                >zahtev od {{ name(reader) }}</span
+              >
+            </button>
+            <button
+              type="button"
+              class="bb-btn bb-btn-sm bb-btn-primary"
+              [disabled]="busy() === reader.id"
+              (click)="accept(reader)"
+            >
+              <ng-container i18n="@@friend.accept">Prihvati</ng-container>
+              &ngsp;<span class="sr-only" i18n="@@friend.acceptHint"
+                >zahtev od {{ name(reader) }}</span
+              >
+            </button>
+          </span>
+        </li>
+      }
+    </ol>
+    <bb-load-more [list]="incoming" skeleton="reader" />
+  </section>
+}
+
+<section class="mt-10" aria-labelledby="friends-list">
+  <h2 id="friends-list" class="bb-group-label" i18n="@@friends.count">
+    {list.total() ?? 0, plural,
+      one {{{ list.total() ?? 0 }} prijatelj}
+      few {{{ list.total() ?? 0 }} prijatelja}
+      other {{{ list.total() ?? 0 }} prijatelja}
+    }
+  </h2>
+  @if (list.items().length) {
+    <ol class="bb-index bb-busy" [attr.aria-busy]="list.loading() && !list.loadingMore()">
+      @for (reader of list.items(); track reader.id) {
+        <li class="bb-index-row">
+          <a [routerLink]="['/u', reader.username]"
+            ><bb-reader-entry [reader]="reader">
+              <span bbSub i18n="@@friends.shared"
+                >&#64;{{ reader.username }} · {{ reader.shared_count }}
+                {reader.shared_count, plural,
+                  one {zajednička knjiga}
+                  few {zajedničke knjige}
+                  other {zajedničkih knjiga}
+                }</span
+              >
+              <span bbCol>{{ reader.city }}</span>
+              <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@people.books"
+                >{{ reader.book_count }}
+                {reader.book_count, plural, one {knjiga} few {knjige} other {knjiga}}</span
+              >
+            </bb-reader-entry></a
+          >
+          <span class="bb-index-actions">
+            <button
+              type="button"
+              class="bb-btn bb-btn-sm bb-btn-ghost"
+              [disabled]="busy() === reader.id"
+              (click)="remove(reader)"
+            >
+              <ng-container i18n="@@friends.remove">Ukloni</ng-container>
+              &ngsp;<span class="sr-only">{{ name(reader) }}</span>
+            </button>
+          </span>
+        </li>
+      }
+    </ol>
+    <bb-load-more [list]="list" skeleton="reader" />
+  } @else if (list.ready()) {
+    <div class="mt-6 max-w-[460px]">
+      <p class="text-muted" i18n="@@friends.empty">
+        Još nemaš prijatelje. Pronađi čitaoce sličnog ukusa.
+      </p>
+      <a class="bb-btn bb-btn-primary mt-4" routerLink="/similar" i18n="@@friends.findSimilar"
+        >Čitaoci sličnog ukusa</a
+      >
+    </div>
+  } @else if (list.pending()) {
+    <bb-skeleton class="mt-7.5" kind="reader" [rows]="4" />
+  }
+</section>
+
+@if (sent.items().length) {
+  <section class="mt-12" aria-labelledby="friends-sent">
+    <h2 id="friends-sent" class="bb-group-label" i18n="@@friends.sentTitle">
+      Poslati zahtevi ({{ sent.total() ?? sent.items().length }})
+    </h2>
+    <ol class="bb-index bb-busy" [attr.aria-busy]="sent.loading() && !sent.loadingMore()">
+      @for (reader of sent.items(); track reader.id) {
+        <li class="bb-index-row">
+          <a [routerLink]="['/u', reader.username]"
+            ><bb-reader-entry [reader]="reader">
+              <span bbCol>{{ reader.city }}</span>
+            </bb-reader-entry></a
+          >
+          <span class="bb-index-actions">
+            <button
+              type="button"
+              class="bb-btn bb-btn-sm bb-btn-done"
+              [disabled]="busy() === reader.id"
+              (click)="withdraw(reader)"
+            >
+              <ng-container i18n="@@friends.withdraw">Povuci zahtev</ng-container>
+              &ngsp;<span class="sr-only">{{ name(reader) }}</span>
+            </button>
+          </span>
+        </li>
+      }
+    </ol>
+    <bb-load-more [list]="sent" skeleton="reader" />
+  </section>
+}

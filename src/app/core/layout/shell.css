@@ -53,6 +53,18 @@
   text-decoration: none;
   transition: color 0.2s;
 }
+.nav .count {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--bb-accent-fill);
+  color: var(--bb-accent-ink);
+  font-size: 10px;
+  letter-spacing: 0;
+}
 .nav a:hover,
 .nav a[aria-current='page'] {
   color: var(--bb-ink);
