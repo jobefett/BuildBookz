@@ -1,0 +1,170 @@
+<h1 class="bb-title" i18n="@@trades.title">Razmene</h1>
+<p class="bb-sub" i18n="@@trades.sub">
+  Zahtevi za knjige koje nudiš za razmenu i za knjige koje tražiš od drugih.
+</p>
+
+@if (contactMissing()) {
+  <p class="bb-notice mt-6 max-w-[640px]">
+    <ng-container i18n="@@trades.noContact"
+      >Još nemaš kontakt za razmenu. Dodaj ga u „Uredi profil“, da bi te čitaoci sa kojima se
+      dogovoriš mogli pronaći.</ng-container
+    >
+    <a class="bb-link ml-1" routerLink="/profile" i18n="@@trades.toProfile">Moj profil</a>
+  </p>
+}
+
+<nav class="bb-tabs" i18n-aria-label="@@trades.tabs" aria-label="Zahtevi za razmenu">
+  <a
+    routerLink="/trades"
+    [queryParams]="{ tab: null }"
+    [attr.aria-current]="direction() === 'received' ? 'page' : null"
+    i18n="@@trades.tab.received"
+    >Primljeni</a
+  >
+  <a
+    routerLink="/trades"
+    [queryParams]="{ tab: 'sent' }"
+    [attr.aria-current]="direction() === 'sent' ? 'page' : null"
+    i18n="@@trades.tab.sent"
+    >Poslati</a
+  >
+</nav>
+
+@if (list.items().length) {
+  <ul
+    class="bb-busy mt-6 max-w-[720px]"
+    [attr.aria-busy]="list.loading() && !list.loadingMore()"
+    i18n-aria-label="@@trades.listLabel"
+    aria-label="Zahtevi"
+  >
+    @for (card of list.items(); track card.id) {
+      <li class="border-b border-line py-6 first:border-t first:border-t-ink">
+        <article class="flex gap-4" [attr.aria-labelledby]="'trade-' + card.id">
+          <bb-book-cover class="w-12 shrink-0 self-start" [book]="card.book" decorative />
+          <div class="min-w-0 flex-1">
+            <h2 class="text-lg leading-tight font-medium" [id]="'trade-' + card.id">
+              <a
+                class="text-ink no-underline hover:underline"
+                [routerLink]="['/books', card.book.slug]"
+                >{{ card.book.title }}</a
+              >
+            </h2>
+            <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
+              <bb-avatar [person]="card.other" [size]="20" />
+              @if (card.direction === 'received') {
+                <span i18n="@@trades.from"
+                  >Traži
+                  <a class="bb-link" [routerLink]="['/u', card.other.username]">{{
+                    name(card)
+                  }}</a></span
+                >
+              } @else {
+                <span i18n="@@trades.to"
+                  >Tražiš od
+                  <a class="bb-link" [routerLink]="['/u', card.other.username]">{{
+                    name(card)
+                  }}</a></span
+                >
+              }
+              <span aria-hidden="true">·</span>
+              <time [attr.datetime]="card.created_at">{{
+                card.created_at | date: 'mediumDate'
+              }}</time>
+            </p>
+            @if (card.offered; as offered) {
+              <p class="mt-2 text-sm">
+                @if (card.direction === 'received') {
+                  <span class="text-muted" i18n="@@trades.offered">U zamenu nudi:</span>&ngsp;
+                } @else {
+                  <span class="text-muted" i18n="@@trades.offeredByMe">U zamenu nudiš:</span>&ngsp;
+                }
+                <a class="bb-link" [routerLink]="['/books', offered.slug]">{{ offered.title }}</a>
+              </p>
+            }
+            @if (card.note) {
+              <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
+                {{ card.note }}
+              </p>
+            }
+
+            @switch (card.status) {
+              @case ('pending') {
+                <div class="mt-4 flex flex-wrap gap-2.5">
+                  @if (card.direction === 'received') {
+                    <button
+                      type="button"
+                      class="bb-btn bb-btn-sm bb-btn-primary"
+                      [disabled]="busy() === card.id"
+                      (click)="accept(card)"
+                      i18n="@@trades.accept"
+                    >
+                      Prihvati
+                    </button>
+                    <button
+                      type="button"
+                      class="bb-btn bb-btn-sm bb-btn-ghost"
+                      [disabled]="busy() === card.id"
+                      (click)="decline(card)"
+                      i18n="@@trades.decline"
+                    >
+                      Odbij
+                    </button>
+                  } @else {
+                    <span class="self-center text-sm text-muted" i18n="@@trades.waiting"
+                      >Čeka odgovor.</span
+                    >
+                    <button
+                      type="button"
+                      class="bb-btn bb-btn-sm bb-btn-ghost"
+                      [disabled]="busy() === card.id"
+                      (click)="cancel(card)"
+                      i18n="@@trades.cancel"
+                    >
+                      Povuci zahtev
+                    </button>
+                  }
+                </div>
+              }
+              @case ('accepted') {
+                <div class="mt-4 rounded-lg bg-surface-2 px-4 py-3 text-sm">
+                  <b class="font-semibold" i18n="@@trades.accepted">Dogovoreno.</b>&ngsp;
+                  @if (card.contact) {
+                    <ng-container i18n="@@trades.contact">Kontakt ({{ name(card) }}):</ng-container>
+                    &ngsp;<span class="font-medium break-words">{{ card.contact }}</span>
+                  } @else {
+                    <span class="text-muted" i18n="@@trades.contactMissing"
+                      >{{ name(card) }}: kontakt za razmenu još nije dodat.</span
+                    >
+                  }
+                </div>
+              }
+              @case ('declined') {
+                <p class="mt-4 text-sm text-muted" i18n="@@trades.declined">Odbijeno.</p>
+              }
+              @case ('cancelled') {
+                <p class="mt-4 text-sm text-muted" i18n="@@trades.cancelled">Povučeno.</p>
+              }
+            }
+          </div>
+        </article>
+      </li>
+    }
+  </ul>
+  <bb-load-more [list]="list" skeleton="text" />
+} @else if (list.ready()) {
+  <p class="mt-10 max-w-[460px] text-muted">
+    @if (direction() === 'received') {
+      <ng-container i18n="@@trades.emptyReceived"
+        >Niko još nije tražio tvoje knjige. Knjigu ponudiš za razmenu na njenoj
+        stranici.</ng-container
+      >
+    } @else {
+      <ng-container i18n="@@trades.emptySent"
+        >Još nema poslatih zahteva. Na stranici knjige, u kartici „Ko je ima“, možeš zatražiti
+        razmenu.</ng-container
+      >
+    }
+  </p>
+} @else if (list.pending()) {
+  <bb-skeleton class="mt-6" kind="text" [rows]="3" />
+}

@@ -231,7 +231,7 @@
       @if (owners.items().length) {
         <ol class="bb-index bb-busy" [attr.aria-busy]="owners.loading() && !owners.loadingMore()">
           @for (owner of owners.items(); track owner.reader.id; let i = $index) {
-            <li>
+            <li [class.bb-index-row]="owner.available_for_trade && !isMine(owner.reader.id)">
               <a
                 [routerLink]="['/u', owner.reader.username]"
                 [style.animation-delay.ms]="(i % 20) * 40"
@@ -246,6 +246,30 @@
                   }
                 </bb-reader-entry></a
               >
+              @if (owner.available_for_trade && !isMine(owner.reader.id)) {
+                <span class="bb-index-actions">
+                  @if (askedOwners().has(owner.reader.id)) {
+                    <a
+                      class="bb-btn bb-btn-sm bb-btn-done"
+                      routerLink="/trades"
+                      [queryParams]="{ tab: 'sent' }"
+                      i18n="@@book.tradeAsked"
+                      >Zahtev poslat</a
+                    >
+                  } @else {
+                    <button
+                      type="button"
+                      class="bb-btn bb-btn-sm"
+                      (click)="askForTrade(page.book, owner.reader)"
+                    >
+                      <ng-container i18n="@@book.askTrade">Zatraži razmenu</ng-container>
+                      &ngsp;<span class="sr-only" i18n="@@book.askTradeHint"
+                        >od {{ owner.reader.display_name || owner.reader.username }}</span
+                      >
+                    </button>
+                  }
+                </span>
+              }
             </li>
           }
         </ol>

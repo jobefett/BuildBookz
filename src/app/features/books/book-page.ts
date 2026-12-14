@@ -22,6 +22,7 @@ import { AppSettled } from '../../core/data/settled';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
+import { Trades } from '../../core/social/trades';
 import { Avatar } from '../../shared/ui/avatar';
 import { LoadMore } from '../../shared/ui/load-more';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -33,6 +34,7 @@ import { ReaderEntry } from '../../shared/ui/reader-entry';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
 import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './review-dialog';
+import { TradeDialog, type TradeDialogData } from './trade-dialog';
 
 type Tab = 'reviews' | 'owners';
 
@@ -69,6 +71,7 @@ export class BookPage {
   private readonly books = inject(Books);
   private readonly shelf = inject(Shelf);
   private readonly reviews = inject(Reviews);
+  private readonly trades = inject(Trades);
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
@@ -118,6 +121,15 @@ export class BookPage {
     params: () => this.mineKey(),
     loader: ({ params }) => this.reviews.mine(params.split('|')[0]),
   });
+
+  /** Owners of this book the reader already asked for a trade (pending requests). */
+  private readonly asked = resource({
+    params: () => (this.auth.user() ? this.mineKey() : undefined),
+    loader: ({ params }) => this.trades.pendingOwners(params.split('|')[0]),
+  });
+  protected readonly askedOwners = linkedSignal<Set<string>>(() =>
+    this.asked.hasValue() ? this.asked.value() : new Set<string>(),
+  );
 
   protected readonly page = computed(() => this.loaded.value() ?? null);
   protected readonly notFound = computed(
@@ -210,6 +222,31 @@ export class BookPage {
     } finally {
       this.rating.set(false);
     }
+  }
+
+  /** Asks an owner for this book (guests go to sign-in first). */
+  protected async askForTrade(
+    book: Book,
+    owner: { id: string; display_name: string; username: string | null },
+  ): Promise<void> {
+    if (!this.auth.signedIn()) {
+      await this.router.navigate(['/login'], { queryParams: this.loginLink() });
+      return;
+    }
+    const data: TradeDialogData = {
+      book: { id: book.id, title: book.title },
+      owner: { id: owner.id, name: owner.display_name || owner.username || '' },
+    };
+    const ref = this.dialog.open<boolean, TradeDialogData>(TradeDialog, {
+      data,
+      backdropClass: 'bb-backdrop',
+      panelClass: 'bb-dialog-panel',
+      ariaLabelledBy: 'trade-title',
+      autoFocus: '#trade-offered',
+    });
+    ref.closed.subscribe((sent) => {
+      if (sent) this.askedOwners.update((owners) => new Set(owners).add(owner.id));
+    });
   }
 
   /** Opens the review dialog (guests go to sign-in first). */

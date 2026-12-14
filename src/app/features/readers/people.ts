@@ -14,9 +14,11 @@ import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth/auth';
 import { pagedResource } from '../../core/data/paged';
 import { Readers } from '../../core/readers/readers';
+import { relationLookup } from '../../core/social/relations';
 import { InputValue } from '../../shared/forms/input-value';
 import { LoadMore } from '../../shared/ui/load-more';
 import { Skeleton } from '../../shared/ui/skeleton';
+import { FriendButton } from '../../shared/ui/friend-button';
 import { ReaderEntry } from '../../shared/ui/reader-entry';
 
 type Tab = 'all' | 'city';
@@ -30,7 +32,7 @@ const DEBOUNCE_MS = 300;
  */
 @Component({
   selector: 'app-people',
-  imports: [RouterLink, InputValue, LoadMore, ReaderEntry, Skeleton],
+  imports: [RouterLink, FriendButton, InputValue, LoadMore, ReaderEntry, Skeleton],
   templateUrl: './people.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -61,6 +63,9 @@ export class People {
     pageSize: PAGE,
     load: (filter, page) => this.readers.list(filter, page),
   });
+
+  /** Connect / Accept / Friend buttons for the readers on screen. */
+  protected readonly relations = relationLookup(() => this.list.items().map((reader) => reader.id));
 
   constructor() {
     effect(() => {

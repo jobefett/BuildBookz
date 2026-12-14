@@ -9,6 +9,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
@@ -21,6 +22,7 @@ import { filter, map } from 'rxjs';
 
 import { Auth } from '../auth/auth';
 import { injectLang } from '../i18n/locale';
+import { Badges } from '../social/badges';
 import { ThemeService } from '../theme/theme';
 import { Avatar } from '../../shared/ui/avatar';
 import { Logo } from '../../shared/ui/logo';
@@ -29,6 +31,8 @@ import { ToastHost, Toasts } from '../../shared/ui/toast';
 interface NavItem {
   path: string;
   label: string;
+  /** Which count of things waiting for the reader the item shows. */
+  badge?: 'friends' | 'trades';
 }
 
 const ABOVE: ConnectedPosition[] = [
@@ -66,6 +70,7 @@ const BELOW_END: ConnectedPosition[] = [
 })
 export class Shell {
   protected readonly auth = inject(Auth);
+  private readonly badges = inject(Badges);
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
@@ -82,10 +87,18 @@ export class Shell {
     { path: '/people', label: $localize`:@@nav.people:Čitaoci` },
     { path: '/similar', label: $localize`:@@nav.similar:Sličan ukus` },
     { path: '/stats', label: $localize`:@@nav.stats:Statistika` },
-    { path: '/friends', label: $localize`:@@nav.friends:Prijatelji` },
+    { path: '/friends', label: $localize`:@@nav.friends:Prijatelji`, badge: 'friends' },
+    { path: '/trades', label: $localize`:@@nav.trades:Razmene`, badge: 'trades' },
     { path: '/library', label: $localize`:@@nav.library:Moja biblioteka` },
     { path: '/profile', label: $localize`:@@nav.profile:Moj profil` },
   ];
+
+  /** The number on a menu item (0: no badge). */
+  protected badgeOf(item: NavItem): number {
+    if (item.badge === 'friends') return this.badges.friendRequests();
+    if (item.badge === 'trades') return this.badges.tradeRequests();
+    return 0;
+  }
 
   protected readonly drawerOpen = signal(false);
   protected readonly markerTop = signal<number | null>(null);
@@ -144,6 +157,14 @@ export class Shell {
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => this.drawerOpen.set(false));
+    // the counts are asked for again after every navigation (not the first: that is the
+    // server-rendered one, reused from TransferState)
+    let first = true;
+    effect(() => {
+      this.url();
+      if (first) first = false;
+      else untracked(() => this.badges.refresh());
+    });
   }
 
   protected moveMarker(link: EventTarget | null): void {

@@ -36,6 +36,17 @@ export interface SimilarReader {
   match: number;
 }
 
+/** A book on "Books for you": liked by readers of similar taste, not on the reader's shelf. */
+export interface RecommendedBook {
+  id: string;
+  slug: string;
+  title: string;
+  authors: string[];
+  cover_url: string | null;
+  score: number;
+  recommender_count: number;
+}
+
 export interface ReaderFilter {
   /** Words that must all appear in the name, username or city (accents do not matter). */
   query?: string;
@@ -109,6 +120,22 @@ export class Readers {
         .order('match', { ascending: false })
         .order('shared_count', { ascending: false })
         .order('username', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(data, page.limit);
+    });
+  }
+
+  /** Books the signed-in reader's similar readers rated 4 or 5, best first (empty for guests). */
+  async recommended(page: PageRequest): Promise<Page<RecommendedBook>> {
+    const user = this.auth.user();
+    if (!user || !this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`recommended.${user.id}.${page.offset}`, async () => {
+      const { data } = await this.supabase.db
+        .rpc('recommended_books')
+        .order('score', { ascending: false })
+        .order('recommender_count', { ascending: false })
+        .order('title', { ascending: true })
+        .order('id', { ascending: true })
         .range(...rangeOf(page));
       return toPage(data, page.limit);
     });

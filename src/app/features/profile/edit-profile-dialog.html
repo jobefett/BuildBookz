@@ -86,6 +86,25 @@
       }
     </label>
 
+    <label class="bb-field">
+      <span i18n="@@profile.field.contact">Kontakt za razmenu</span>
+      <input
+        id="profile-contact"
+        formControlName="contact"
+        [attr.maxlength]="contactMax"
+        aria-describedby="profile-contact-hint"
+        i18n-placeholder="@@profile.field.contactPlaceholder"
+        placeholder="npr. Instagram @ime ili broj telefona"
+        [attr.aria-invalid]="!!errorOf(form.controls.contact)"
+      />
+      <small id="profile-contact-hint" i18n="@@profile.field.contactHint"
+        >Vide ga samo čitaoci sa kojima je razmena dogovorena (prihvaćen zahtev).</small
+      >
+      @if (errorOf(form.controls.contact); as message) {
+        <small class="bb-error">{{ message }}</small>
+      }
+    </label>
+
     @switch (error()) {
       @case ('save') {
         <p class="bb-notice" data-tone="error" role="alert" i18n="@@profile.error">

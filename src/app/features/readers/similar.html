@@ -1,5 +1,11 @@
 <h1 class="bb-title" i18n="@@similar.title">Sličan ukus</h1>
-<p class="bb-sub" i18n="@@similar.sub">Čitaoci čije police najviše liče na tvoju.</p>
+@if (activeTab() === 'books' && auth.signedIn()) {
+  <p class="bb-sub" i18n="@@similar.booksSub">
+    Knjige koje su se dopale čitaocima sličnog ukusa, a nema ih na tvojoj polici.
+  </p>
+} @else {
+  <p class="bb-sub" i18n="@@similar.sub">Čitaoci čije police najviše liče na tvoju.</p>
+}
 
 @if (!auth.signedIn()) {
   <div class="mt-10 max-w-[460px]">
@@ -14,43 +20,107 @@
       >Prijavi se</a
     >
   </div>
-} @else if (list.items().length) {
-  <ol class="bb-index bb-busy" [attr.aria-busy]="list.loading() && !list.loadingMore()">
-    @for (reader of list.items(); track reader.id; let i = $index) {
-      <li>
-        <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
-          ><bb-reader-entry [reader]="reader" [sub]="handle(reader)">
-            <span bbCol i18n="@@similar.shared"
-              >{{ reader.shared_count }}
-              {reader.shared_count, plural,
-                one {ista knjiga}
-                few {iste knjige}
-                other {istih knjiga}
+} @else {
+  <nav class="bb-tabs" i18n-aria-label="@@similar.tabs" aria-label="Sličan ukus">
+    <a
+      routerLink="/similar"
+      [queryParams]="{ tab: null }"
+      [attr.aria-current]="activeTab() === 'readers' ? 'page' : null"
+      i18n="@@similar.tab.readers"
+      >Čitaoci</a
+    >
+    <a
+      routerLink="/similar"
+      [queryParams]="{ tab: 'books' }"
+      [attr.aria-current]="activeTab() === 'books' ? 'page' : null"
+      i18n="@@similar.tab.books"
+      >Knjige za tebe</a
+    >
+  </nav>
+
+  @if (activeTab() === 'readers') {
+    @if (list.items().length) {
+      <ol class="bb-index bb-busy" [attr.aria-busy]="list.loading() && !list.loadingMore()">
+        @for (reader of list.items(); track reader.id; let i = $index) {
+          <li class="bb-index-row">
+            <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
+              ><bb-reader-entry [reader]="reader" [sub]="handle(reader)">
+                <span bbCol i18n="@@similar.shared"
+                  >{{ reader.shared_count }}
+                  {reader.shared_count, plural,
+                    one {ista knjiga}
+                    few {iste knjige}
+                    other {istih knjiga}
+                  }</span
+                >
+                <span class="mr-2.5 flex flex-col items-end leading-none">
+                  <b class="text-[26px] font-light tracking-[-0.01em] text-ink"
+                    >{{ reader.match }}%</b
+                  >
+                  <small
+                    class="mt-1 text-[10px] tracking-[0.14em] text-muted uppercase"
+                    i18n="@@similar.match"
+                    >poklapanja</small
+                  >
+                </span>
+              </bb-reader-entry></a
+            >
+            <span class="bb-index-actions">
+              <bb-friend-button
+                [reader]="reader"
+                [relation]="relations.of(reader.id)"
+                (changed)="relations.set(reader.id, $event)"
+              />
+            </span>
+          </li>
+        }
+      </ol>
+      <bb-load-more [list]="list" skeleton="reader" />
+    } @else if (list.ready()) {
+      <div class="mt-10 max-w-[460px]">
+        <p class="text-muted" i18n="@@similar.empty">
+          Dodaj još knjiga na policu da bismo našli čitaoce sličnog ukusa.
+        </p>
+        <a class="bb-btn bb-btn-primary mt-4" routerLink="/books" i18n="@@similar.browse"
+          >Pregledaj knjige</a
+        >
+      </div>
+    } @else if (list.pending()) {
+      <bb-skeleton class="mt-7.5" kind="reader" [rows]="5" />
+    }
+  } @else {
+    @if (books.items().length) {
+      <div
+        class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
+        [attr.aria-busy]="books.loading() && !books.loadingMore()"
+      >
+        @for (book of books.items(); track book.id; let i = $index) {
+          <bb-book-row [book]="book" [index]="i">
+            <span
+              class="text-[13px] whitespace-nowrap text-muted"
+              i18n="@@similar.likedBy"
+              >{book.recommender_count, plural,
+                one {sviđa se {{ book.recommender_count }} čitaocu}
+                few {sviđa se {{ book.recommender_count }} čitaoca}
+                other {sviđa se {{ book.recommender_count }} čitalaca}
               }</span
             >
-            <span class="mr-2.5 flex flex-col items-end leading-none">
-              <b class="text-[26px] font-light tracking-[-0.01em] text-ink">{{ reader.match }}%</b>
-              <small
-                class="mt-1 text-[10px] tracking-[0.14em] text-muted uppercase"
-                i18n="@@similar.match"
-                >poklapanja</small
-              >
-            </span>
-          </bb-reader-entry></a
+          </bb-book-row>
+        }
+      </div>
+      <bb-load-more [list]="books" />
+    } @else if (books.ready()) {
+      <div class="mt-10 max-w-[460px]">
+        <p class="text-muted" i18n="@@similar.noBooks">
+          Još nemamo preporuke. Oceni knjige koje imaš, pa ćemo naći šta se sviđa čitaocima sličnog
+          ukusa.
+        </p>
+        <a class="bb-btn bb-btn-primary mt-4" routerLink="/library" i18n="@@similar.toLibrary"
+          >Moja biblioteka</a
         >
-      </li>
+      </div>
+    } @else if (books.pending()) {
+      <bb-skeleton class="mt-9" [rows]="5" />
     }
-  </ol>
-  <bb-load-more [list]="list" skeleton="reader" />
-} @else if (list.ready()) {
-  <div class="mt-10 max-w-[460px]">
-    <p class="text-muted" i18n="@@similar.empty">
-      Dodaj još knjiga na policu da bismo našli čitaoce sličnog ukusa.
-    </p>
-    <a class="bb-btn bb-btn-primary mt-4" routerLink="/books" i18n="@@similar.browse"
-      >Pregledaj knjige</a
-    >
-  </div>
-} @else if (list.pending()) {
-  <bb-skeleton class="mt-7.5" kind="reader" [rows]="5" />
+  }
 }

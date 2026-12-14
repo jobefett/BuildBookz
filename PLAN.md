@@ -87,7 +87,9 @@ bookz/
 - `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[] (ids from a fixed, general list of 21, at most 3; sub-genres map onto their parent), external_source, external_id, search_vector; **canonical catalogue**, shared between users
 - `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (optional), notes, available_for_trade (bool, for later); unique(user_id, book_id)
 - `reviews` — user_id, book_id, rating (1–5, check constraint), body, created_at, updated_at; unique(user_id, book_id)
-- `friendships` (phase 10) — requester_id, addressee_id, status (`pending` | `accepted` | `blocked`)
+- `friendships` (phase 10a) — requester_id, addressee_id, status (`pending` | `accepted`), created_at, accepted_at; one row per pair; only the two readers see it; declining, withdrawing and unfriending delete the row (no `blocked` status yet)
+- `trade_requests` (phase 10a) — requester_id, owner_id, book_id (a book the owner offers for trade), offered_book_id (one of the requester's trade books, optional), note (≤ 500), status (`pending` | `accepted` | `declined` | `cancelled`), responded_at; one pending request per reader, owner and book; never deleted
+- `trade_contacts` (phase 10a) — user_id, contact (≤ 200): readable only by the reader and their accepted trade partners (a separate table because `profiles` is public)
 - `book_stats` (view or materialized view) — number of owners, average rating, number of reviews
 
 **RLS rules:** reading profiles, collections, reviews and books is public (also for `anon`); writing only when `auth.uid() = user_id`. Books can be added/changed only by an Edge Function (service role); users only link books to their own collection.
@@ -155,8 +157,9 @@ bookz/
 - Production deploy on Vercel; Sentry; manual database backup (`pg_dump` script).
 - Done (PR #14): journey e2e test, security headers with a nonce-based CSP (checked in e2e), backup script with a tested restore, Lighthouse in CI. Decided: no Sentry and no staging project (a site for a few friends); email confirmation stays on Supabase's built-in sender, Gmail SMTP is the fallback.
 
-**Phase 10 — Later (outside the MVP)**
-- Friends (`friendships`, with paged lists), trade requests, messages (Supabase Realtime), book recommendations from readers of similar taste (the similar-readers list itself arrived in phase 7), possibly a mobile app.
+**Phase 10 — Later (outside the MVP)**, split by the user on 2026-12-14:
+- **10a — Friends, trade requests, recommendations.** Friends page `/friends` (requests, sent requests, friends with shared books, all paged), a Connect / Accept / Friend ✓ button on profiles, readers and "Similar taste", badges on the menu. Trades page `/trades` (received / sent): a reader asks for a book its owner offers for trade, optionally offering one of their own trade books and a note; the owner accepts or declines, the requester can withdraw; once accepted both see the other's trade contact (a field in "Edit profile"). "Books for you" tab on `/similar` (`recommended_books()`: what the 20 most similar readers rated 4–5, minus the reader's own shelf).
+- **10b — Messages** (Supabase Realtime), after 10a is approved; it may replace the trade contact for arranging trades and bring blocking with it. Possibly a mobile app later.
 
 ### Possible improvements (not scheduled; they may never happen)
 

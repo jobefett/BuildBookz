@@ -41,7 +41,7 @@
   @if (list.items().length) {
     <ol class="bb-index bb-busy" [attr.aria-busy]="list.loading() && !list.loadingMore()">
       @for (reader of list.items(); track reader.id; let i = $index) {
-        <li>
+        <li class="bb-index-row">
           <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
             ><bb-reader-entry [reader]="reader">
               <span bbCol>{{ reader.city }}</span>
@@ -51,6 +51,13 @@
               >
             </bb-reader-entry></a
           >
+          <span class="bb-index-actions">
+            <bb-friend-button
+              [reader]="reader"
+              [relation]="relations.of(reader.id)"
+              (changed)="relations.set(reader.id, $event)"
+            />
+          </span>
         </li>
       }
     </ol>

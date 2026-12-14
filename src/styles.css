@@ -354,6 +354,12 @@
     padding: 6px 12px;
     font-size: 13px;
   }
+  /* a state that is already true ("Request sent", "Friend"): quiet, still clickable */
+  .bb-btn-done {
+    background: var(--bb-surface-2);
+    color: var(--bb-ink);
+    border-color: transparent;
+  }
 
   .bb-icon-btn {
     display: grid;
@@ -393,7 +399,8 @@
     font-weight: 500;
   }
   .bb-field input,
-  .bb-field textarea {
+  .bb-field textarea,
+  .bb-field select {
     font: inherit;
     font-size: 15px;
     color: var(--bb-ink);
@@ -406,7 +413,8 @@
       box-shadow 0.2s;
   }
   .bb-field input:focus,
-  .bb-field textarea:focus {
+  .bb-field textarea:focus,
+  .bb-field select:focus {
     outline: none;
     border-color: var(--bb-accent);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--bb-accent) 20%, transparent);
@@ -575,6 +583,39 @@
     }
     .bb-index .bb-index-col {
       display: none;
+    }
+  }
+  /*
+   * A row with buttons: a button must not sit inside the row's link, so the <li> holds the
+   * link and an actions cell side by side, and draws the line under both.
+   */
+  .bb-index > li.bb-index-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    border-bottom: 1px solid var(--bb-line);
+  }
+  .bb-index > li.bb-index-row > a {
+    border-bottom: 0;
+  }
+  .bb-index-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+  @media (max-width: 640px) {
+    .bb-index > li.bb-index-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bb-index > li.bb-index-row > a {
+      padding-bottom: 10px;
+    }
+    .bb-index-actions {
+      padding: 0 0 14px 44px;
+      justify-content: flex-start;
     }
   }
 
