@@ -163,5 +163,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 7 — Search and discovery: search, readers, similar taste, statistics, paging everywhere (PR #11, approved 2026-12-13)
 - [x] Phase 8 — UI polish, i18n and accessibility: SEO, skeletons, axe checks, page review (PR #12, approved 2026-12-13)
 - [x] Phase 9 — Testing, security, deploy: journey e2e, security headers and CSP, backup script, Lighthouse CI (PR #14, merged 2026-12-14; production checked as a guest by Claude and signed in by the user)
-- [ ] Phase 10a — Friends, trade requests, recommendations (branch `phase-10a-friends-trades-recommendations`, in progress)
+- [x] Phase 10a — Friends, trade requests, recommendations (PR #19, approved 2026-12-14; migration `social` pushed to the cloud database the same day)
 - [ ] Phase 10b — Messages (Realtime), see PLAN.md
