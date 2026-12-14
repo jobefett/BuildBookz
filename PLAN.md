@@ -158,6 +158,32 @@ bookz/
 **Phase 10 — Later (outside the MVP)**
 - Friends (`friendships`, with paged lists), trade requests, messages (Supabase Realtime), book recommendations from readers of similar taste (the similar-readers list itself arrived in phase 7), possibly a mobile app.
 
+### Possible improvements (not scheduled; they may never happen)
+
+Collected after phase 9 (2026-12-14), from the user's questions and Claude's notes. None is a bug that blocks use; each is picked up only if the user asks for it.
+
+1. **Catalogue lists only books someone keeps.** Choosing an Open Library result in "Add a book" stores the book through `lookup-book` before anyone shelves it (the book page needs a row; "the catalogue is the cache", phase 5), so `/books` also shows books with 0 owners (e.g. Eon on production).
+   - Idea: the catalogue and its genre counts list only books that someone owns, wants or rated; book pages stay reachable through search and links, so no URL breaks.
+   - Notes: a small query change (`book_cards` / `genre_counts` or the catalogue query) plus a pgTAP/e2e check. Deleting unused books instead would break shared links and the sitemap; not recommended.
+2. **One book instead of several editions.** Searching "I Am Legend" returns 5–6 results: Open Library has duplicate works (collections, translations, film tie-ins) and Google Books returns editions; two readers who pick different results create two catalogue rows for the same story, which splits owners, ratings and "Similar taste".
+   - Idea, in two steps: (a) merge search results with the same normalized title and first author; (b) store the Open Library work id on `books` and let `import` return the existing row for the same work.
+   - Notes: medium effort (migration, `lookup-book` and its tests, the add page). Step (a) is a heuristic and can rarely merge two different books with the same title, so the merged result should keep the most-owned/oldest row. Existing duplicates need a one-time merge migration (move `user_books` and `reviews`, mind the composite keys). Stays within the 2026-12-08 decision (one `books` table, no work/edition split).
+3. **Covers appear gracefully.** On a list the drawn placeholder covers render first (server side), then each real Open Library cover replaces its placeholder the moment it loads, one by one and without a transition; it reads as "other pictures, then a swap". Measured on production: the order of the books never changes.
+   - Idea: fade the real cover in (about 200 ms, off with `prefers-reduced-motion`) in the shared cover component; optionally a plainer placeholder while an image is still loading.
+   - Notes: small; check that an image already in the browser cache does not fade on every visit, and keep the "1×1 no cover" handling from phase 8.
+4. **Deleting a rating is easy to find.** Today a rating is deleted through "Napiši recenziju" / "Uredi recenziju" → "Obriši" in the review dialog; the label does not hint at deleting, and the stars cannot be cleared.
+   - Idea: a small "Remove rating" action next to the stars when the reader has a rating (same confirmation dialog).
+   - Notes: small; translations in both `.xlf` files, extend `e2e/reviews.spec.ts`.
+
+Claude's other observations (no action planned):
+
+- **Email:** custom SMTP is off and Supabase's documentation says the built-in sender delivers only to organization members (about 2 emails an hour), yet production confirmed sign-ups from outside addresses. If friends stop receiving confirmation emails, switch to Gmail SMTP with an app password (dashboard only, no code).
+- **Availability:** Supabase Free pauses a project after 7 days without activity; the site then has no database until it is resumed in the dashboard.
+- **Backups** are manual (`npm run backup:db`); the newest dump only covers data up to the day it was made.
+- **CSP hashes** of the fixed inline scripts depend on the Angular and Beasties versions; after an Angular update the unit tests and `e2e/security.spec.ts` show the new hashes to put into `core/security/headers.ts`.
+- **`lookup-book`** has no per-reader rate limit; any signed-in reader can import many books. Acceptable for a few friends.
+- **Account deletion** does not exist yet (asked 2026-12-14, not chosen for this list); accounts are removed in the Supabase dashboard (Authentication → Users), and the profile, shelf and reviews follow by cascade.
+
 ### How to work with Claude Code
 - One phase = one or more tasks; for each phase first plan mode, then implementation.
 - One branch per phase, PR to `main`, Vercel preview before merging.
