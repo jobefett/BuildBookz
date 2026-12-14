@@ -177,7 +177,7 @@ Collected after phase 9 (2026-12-14), from the user's questions and Claude's not
 
 Claude's other observations (no action planned):
 
-- **Email:** custom SMTP is off and Supabase's documentation says the built-in sender delivers only to organization members (about 2 emails an hour), yet production confirmed sign-ups from outside addresses. If friends stop receiving confirmation emails, switch to Gmail SMTP with an app password (dashboard only, no code).
+- **Email:** custom SMTP is off and Supabase's documentation says the built-in sender delivers only to organization members (about 2 emails an hour), yet it delivered confirmations to outside addresses (checked 2026-12-14: a friend's confirmation came from Supabase Auth). If friends stop receiving confirmation emails, switch to Gmail SMTP with an app password (dashboard only, no code).
 - **Availability:** Supabase Free pauses a project after 7 days without activity; the site then has no database until it is resumed in the dashboard.
 - **Backups** are manual (`npm run backup:db`); the newest dump only covers data up to the day it was made.
 - **CSP hashes** of the fixed inline scripts depend on the Angular and Beasties versions; after an Angular update the unit tests and `e2e/security.spec.ts` show the new hashes to put into `core/security/headers.ts`.
