@@ -158,5 +158,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Phase 6 — Reviews and ratings: rating input, review dialog, written reviews on the book page (PR #9, approved 2026-12-11)
 - [x] Phase 7 — Search and discovery: search, readers, similar taste, statistics, paging everywhere (PR #11, approved 2026-12-13)
 - [x] Phase 8 — UI polish, i18n and accessibility: SEO, skeletons, axe checks, page review (PR #12, approved 2026-12-13)
-- [ ] Phase 9 — Testing, security, deploy: PR open on `phase-9-testing-security-deploy`, waiting for approval
+- [x] Phase 9 — Testing, security, deploy: journey e2e, security headers and CSP, backup script, Lighthouse CI (PR #14, merged 2026-12-14; production checked as a guest by Claude and signed in by the user)
 - [ ] Phase 10 — see PLAN.md
