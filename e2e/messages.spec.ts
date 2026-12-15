@@ -49,10 +49,14 @@ async function openLive(page: Page, url: string): Promise<void> {
   await joined;
 }
 
-/** The unread count on the "Poruke" menu item (0 when there is no badge). */
+/**
+ * The unread count on the "Poruke" menu item (0 when there is no badge). Read in one step that
+ * does not wait: counting first and reading the text after hangs when the badge disappears in
+ * between (textContent waits for an element that never comes back).
+ */
 async function unread(page: Page): Promise<number> {
-  const count = page.locator('nav a[href$="/messages"] .count');
-  return (await count.count()) ? Number(await count.textContent()) : 0;
+  const [count] = await page.locator('nav a[href$="/messages"] .count').allTextContents();
+  return count ? Number(count) : 0;
 }
 
 test('two readers write live: unread count, Seen and deleting', async ({
