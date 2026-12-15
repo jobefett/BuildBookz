@@ -4,30 +4,54 @@
     <a class="bb-link" routerLink="/people" i18n="@@profile.backToPeople">Nazad na čitaoce</a>
   </p>
 } @else if (profile(); as profile) {
-  <section class="flex items-center gap-4 sm:gap-6.5">
-    <bb-avatar
-      class="shadow-[0_0_0_4px_var(--bb-paper),0_8px_20px_-6px_rgb(0_0_0/0.3)]"
-      [person]="profile"
-      [size]="88"
-    />
-    <div class="min-w-0 flex-1">
-      <h1 class="bb-title truncate">{{ profile.display_name || profile.username }}</h1>
-      <p class="mt-1 text-sm text-muted">{{ handleLine(profile) }}</p>
+  <!-- the actions move under the name when they would squeeze it -->
+  <section class="flex flex-wrap items-center gap-x-6.5 gap-y-4">
+    <div class="flex min-w-0 grow basis-100 items-center gap-4 sm:gap-6.5">
+      <bb-avatar
+        class="shadow-[0_0_0_4px_var(--bb-paper),0_8px_20px_-6px_rgb(0_0_0/0.3)]"
+        [person]="profile"
+        [size]="88"
+      />
+      <div class="min-w-0 flex-1">
+        <h1 class="bb-title truncate">{{ profile.display_name || profile.username }}</h1>
+        <p class="mt-1 text-sm text-muted">{{ handleLine(profile) }}</p>
+      </div>
     </div>
     @if (isMe()) {
       <button type="button" class="bb-btn max-sm:hidden" (click)="edit()" i18n="@@profile.edit">
         Uredi profil
       </button>
     } @else if (profile.username) {
-      <bb-friend-button
-        [reader]="{
-          id: profile.id,
-          username: profile.username,
-          display_name: profile.display_name,
-        }"
-        [relation]="relation()"
-        (changed)="relation.set($event)"
-      />
+      <div class="flex flex-wrap items-center gap-2">
+        @if (canWrite()) {
+          <a class="bb-btn bb-btn-sm" [routerLink]="['/messages', profile.username]">
+            <ng-container i18n="@@profile.message">Pošalji poruku</ng-container>
+            &ngsp;<span class="sr-only" i18n="@@profile.messageHint"
+              >čitaocu {{ profile.display_name || profile.username }}</span
+            >
+          </a>
+        }
+        <bb-friend-button
+          [reader]="{
+            id: profile.id,
+            username: profile.username,
+            display_name: profile.display_name,
+          }"
+          [relation]="relation()"
+          (changed)="relationChanged($event)"
+        />
+        @if (auth.signedIn()) {
+          <bb-block-menu
+            [reader]="{
+              id: profile.id,
+              username: profile.username,
+              display_name: profile.display_name,
+            }"
+            [blocked]="relation() === 'blocked'"
+            (changed)="relationChanged($event ? 'blocked' : 'none')"
+          />
+        }
+      </div>
     }
   </section>
 

@@ -20,9 +20,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # E2E signs in, signs up (email via Mailpit) and uploads to Storage, so it needs the local stack.
+      # E2E signs in, signs up (email via Mailpit), uploads to Storage and receives live
+      # messages (Realtime), so it needs the local stack.
       - name: Start local Supabase
-        run: npx supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+        run: npx supabase start -x imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Point the SSR server at local Supabase
         run: |
           eval "$(npx supabase status -o env)"
@@ -70,9 +71,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Storage stays on: migrations create the avatars bucket and its policies.
-      - name: Start local Supabase (database, auth, storage)
-        run: npx supabase start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      # Storage stays on: migrations create the avatars bucket and its policies. Realtime stays
+      # on: the messages migration adds a policy to realtime.messages and its triggers broadcast
+      # through realtime.send (both come from Realtime's own migrations, as on the cloud).
+      - name: Start local Supabase (database, auth, storage, realtime)
+        run: npx supabase start -x imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Lint schema
         run: npx supabase db lint --fail-on error
       - name: Database tests (RLS, constraints, triggers)

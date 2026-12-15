@@ -87,9 +87,12 @@ bookz/
 - `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[] (ids from a fixed, general list of 21, at most 3; sub-genres map onto their parent), external_source, external_id, search_vector; **canonical catalogue**, shared between users
 - `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (optional), notes, available_for_trade (bool, for later); unique(user_id, book_id)
 - `reviews` — user_id, book_id, rating (1–5, check constraint), body, created_at, updated_at; unique(user_id, book_id)
-- `friendships` (phase 10a) — requester_id, addressee_id, status (`pending` | `accepted`), created_at, accepted_at; one row per pair; only the two readers see it; declining, withdrawing and unfriending delete the row (no `blocked` status yet)
+- `friendships` (phase 10a) — requester_id, addressee_id, status (`pending` | `accepted`), created_at, accepted_at; one row per pair; only the two readers see it; declining, withdrawing and unfriending delete the row (blocking is the separate table `blocks`)
 - `trade_requests` (phase 10a) — requester_id, owner_id, book_id (a book the owner offers for trade), offered_book_id (one of the requester's trade books, optional), note (≤ 500), status (`pending` | `accepted` | `declined` | `cancelled`), responded_at; one pending request per reader, owner and book; never deleted
 - `trade_contacts` (phase 10a) — user_id, contact (≤ 200): readable only by the reader and their accepted trade partners (a separate table because `profiles` is public)
+- `blocks` (phase 10b) — blocker_id, blocked_id, created_at; readable only by the blocker; a block deletes the pair's friendship or friend request and ends their pending trade requests
+- `messages` (phase 10b) — id, sender_id, recipient_id, body (1–2000; null once deleted), created_at, deleted_at; readable by the two readers; written only between friends or readers who share a trade request, never across a block
+- `conversation_reads` (phase 10b) — user_id, other_id, read_at: how far a reader has read a conversation (unread counts, "Viđeno"); readable by both readers
 - `book_stats` (view or materialized view) — number of owners, average rating, number of reviews
 
 **RLS rules:** reading profiles, collections, reviews and books is public (also for `anon`); writing only when `auth.uid() = user_id`. Books can be added/changed only by an Edge Function (service role); users only link books to their own collection.
@@ -160,6 +163,7 @@ bookz/
 **Phase 10 — Later (outside the MVP)**, split by the user on 2026-12-14:
 - **10a — Friends, trade requests, recommendations.** Friends page `/friends` (requests, sent requests, friends with shared books, all paged), a Connect / Accept / Friend ✓ button on profiles, readers and "Similar taste", badges on the menu. Trades page `/trades` (received / sent): a reader asks for a book its owner offers for trade, optionally offering one of their own trade books and a note; the owner accepts or declines, the requester can withdraw; once accepted both see the other's trade contact (a field in "Edit profile"). "Books for you" tab on `/similar` (`recommended_books()`: what the 20 most similar readers rated 4–5, minus the reader's own shelf).
 - **10b — Messages** (Supabase Realtime), after 10a is approved; it may replace the trade contact for arranging trades and bring blocking with it. Possibly a mobile app later.
+  - Decided (2026-12-14): messages between friends and readers who share a trade request; the trade contact stays and trades, friends and profiles link to the conversation; blocking ends friendships and pending requests and stops messages, friend and trade requests both ways (the blocked reader is not told); "Viđeno" and deleting one's own message. Pages `/messages` (conversations, blocked readers) and `/messages/:username`; menu item "Poruke" with the unread count; live updates through Broadcast from Database on a private topic per reader (the friend and trade counts are live too).
 
 ### Possible improvements (not scheduled; they may never happen)
 

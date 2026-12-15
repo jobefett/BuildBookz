@@ -77,7 +77,14 @@ test('a reader works without CSP violations', async ({ page, isMobile }) => {
   const csp = await watchCsp(page);
   await signIn(page, isMobile ? 'nikolar@example.test' : 'milica@example.test');
   await csp.check();
-  for (const url of ['/sr/library', '/sr/profile', '/sr/books/add', '/sr/similar']) {
+  // every signed-in page also opens the Realtime websocket (connect-src)
+  for (const url of [
+    '/sr/library',
+    '/sr/profile',
+    '/sr/books/add',
+    '/sr/similar',
+    '/sr/messages',
+  ]) {
     await openHydrated(page, url);
     await csp.check();
   }

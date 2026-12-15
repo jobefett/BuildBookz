@@ -23,6 +23,68 @@ export type Database = {
   };
   public: {
     Tables: {
+      blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'blocks_blocked_id_fkey';
+            columns: ['blocked_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'blocks_blocked_id_fkey';
+            columns: ['blocked_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'blocks_blocked_id_fkey';
+            columns: ['blocked_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+          {
+            foreignKeyName: 'blocks_blocker_id_fkey';
+            columns: ['blocker_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'blocks_blocker_id_fkey';
+            columns: ['blocker_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'blocks_blocker_id_fkey';
+            columns: ['blocker_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
       books: {
         Row: {
           authors: string[];
@@ -77,6 +139,68 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      conversation_reads: {
+        Row: {
+          other_id: string;
+          read_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          other_id: string;
+          read_at?: string;
+          user_id: string;
+        };
+        Update: {
+          other_id?: string;
+          read_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'conversation_reads_other_id_fkey';
+            columns: ['other_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'conversation_reads_other_id_fkey';
+            columns: ['other_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'conversation_reads_other_id_fkey';
+            columns: ['other_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+          {
+            foreignKeyName: 'conversation_reads_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'conversation_reads_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'conversation_reads_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
       };
       friendships: {
         Row: {
@@ -140,6 +264,77 @@ export type Database = {
           {
             foreignKeyName: 'friendships_requester_id_fkey';
             columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
+      messages: {
+        Row: {
+          body: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          id: string;
+          recipient_id: string;
+          sender_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          recipient_id: string;
+          sender_id: string;
+        };
+        Update: {
+          body?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          recipient_id?: string;
+          sender_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'messages_recipient_id_fkey';
+            columns: ['recipient_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'messages_recipient_id_fkey';
+            columns: ['recipient_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'messages_recipient_id_fkey';
+            columns: ['recipient_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+          {
+            foreignKeyName: 'messages_sender_id_fkey';
+            columns: ['sender_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'messages_sender_id_fkey';
+            columns: ['sender_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'messages_sender_id_fkey';
+            columns: ['sender_id'];
             isOneToOne: false;
             referencedRelation: 'trade_cards';
             referencedColumns: ['other_id'];
@@ -704,8 +899,11 @@ export type Database = {
       };
     };
     Functions: {
+      blocked_with: { Args: { other: string }; Returns: boolean };
       book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
+      can_message: { Args: { other: string }; Returns: boolean };
       immutable_unaccent: { Args: { value: string }; Returns: string };
+      mark_conversation_read: { Args: { other: string }; Returns: undefined };
       my_connections: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -720,6 +918,22 @@ export type Database = {
           username: string;
         }[];
       };
+      my_conversations: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string;
+          blocked: boolean;
+          display_name: string;
+          id: string;
+          last_at: string;
+          last_body: string;
+          last_deleted: boolean;
+          last_mine: boolean;
+          unread_count: number;
+          username: string;
+        }[];
+      };
+      notify_reader: { Args: { event: string; payload: Json; reader: string }; Returns: undefined };
       reader_search_text: {
         Args: { city: string; display_name: string; username: string };
         Returns: string;
@@ -748,6 +962,7 @@ export type Database = {
           username: string;
         }[];
       };
+      unread_message_count: { Args: Record<PropertyKey, never>; Returns: number };
     };
     Enums: {
       [_ in never]: never;

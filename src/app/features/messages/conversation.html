@@ -1,0 +1,160 @@
+@if (notFound()) {
+  <h1 class="bb-title" i18n="@@profile.notFound">Čitalac nije pronađen</h1>
+  <p class="bb-sub">
+    <a class="bb-link" routerLink="/messages" i18n="@@messages.back">← Sve poruke</a>
+  </p>
+} @else if (reader(); as reader) {
+  <p class="text-sm">
+    <a class="bb-link" routerLink="/messages" i18n="@@messages.back">← Sve poruke</a>
+  </p>
+  <header class="mt-4 flex items-center gap-4">
+    <bb-avatar [person]="reader" [size]="52" />
+    <div class="min-w-0 flex-1">
+      <h1 class="bb-title truncate">{{ name() }}</h1>
+      <p class="mt-1 text-sm text-muted">
+        <a class="bb-link" [routerLink]="['/u', reader.username]">&#64;{{ reader.username }}</a>
+      </p>
+    </div>
+    <bb-block-menu
+      [reader]="{
+        id: reader.id,
+        username: reader.username ?? '',
+        display_name: reader.display_name,
+      }"
+      [blocked]="blocked()"
+      (changed)="blockChanged($event)"
+    />
+  </header>
+
+  <!-- column-reverse keeps the box scrolled to the newest message, also as it grows -->
+  <div class="thread" tabindex="0" role="region" [attr.aria-label]="threadLabel()">
+    <div class="thread-inner">
+      @if (pages.failed()) {
+        <p class="flex flex-wrap items-center gap-3 self-center text-sm text-muted" role="alert">
+          <span i18n="@@list.failed">Učitavanje nije uspelo.</span>
+          <button
+            type="button"
+            class="bb-btn bb-btn-sm"
+            (click)="pages.retry()"
+            i18n="@@list.retry"
+          >
+            Pokušaj ponovo
+          </button>
+        </p>
+      } @else if (pages.hasMore()) {
+        <button
+          type="button"
+          class="bb-btn bb-btn-sm self-center"
+          [attr.aria-disabled]="pages.loading() || null"
+          (click)="pages.more()"
+          i18n="@@messages.older"
+        >
+          Prikaži starije poruke
+        </button>
+      }
+      @if (pages.loadingMore()) {
+        <bb-skeleton kind="text" [rows]="2" />
+      }
+
+      @if (thread().length) {
+        <ol class="messages bb-busy" [attr.aria-busy]="pages.loading() && !pages.loadingMore()">
+          @for (message of thread(); track message.id; let index = $index) {
+            <li [class.mine]="mine(message)">
+              @if (newDay(index)) {
+                <p class="day">
+                  <time [attr.datetime]="message.created_at">{{
+                    message.created_at | date: 'longDate'
+                  }}</time>
+                </p>
+              }
+              <p class="bubble" [class.deleted]="!!message.deleted_at">
+                <span class="sr-only">
+                  @if (mine(message)) {
+                    <ng-container i18n="@@messages.you">Ti:</ng-container>
+                  } @else {
+                    {{ name() }}:
+                  }
+                </span>
+                @if (message.deleted_at) {
+                  <ng-container i18n="@@messages.deleted">Poruka je obrisana</ng-container>
+                } @else {
+                  {{ message.body }}
+                }
+              </p>
+              <p class="meta">
+                <time [attr.datetime]="message.created_at">{{
+                  message.created_at | date: 'shortTime'
+                }}</time>
+                @if (message.id === seenId()) {
+                  <span aria-hidden="true">·</span>
+                  <span i18n="@@messages.seen">Viđeno</span>
+                }
+                @if (mine(message) && !message.deleted_at) {
+                  <button type="button" class="delete" (click)="remove(message)">
+                    <ng-container i18n="@@messages.delete">Obriši</ng-container>
+                    &ngsp;<span class="sr-only" i18n="@@messages.deleteHint">ovu poruku</span>
+                  </button>
+                }
+              </p>
+            </li>
+          }
+        </ol>
+      } @else if (pages.pending()) {
+        <bb-skeleton kind="text" [rows]="3" />
+      } @else if (pages.ready()) {
+        <p class="self-center py-10 text-sm text-muted" i18n="@@messages.none">
+          Još nema poruka u ovom razgovoru.
+        </p>
+      }
+    </div>
+  </div>
+
+  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+  @if (access.hasValue()) {
+    @if (allowed()) {
+      <form class="composer" (submit)="$event.preventDefault(); send()">
+        <label class="bb-field composer-field">
+          <span class="sr-only" i18n="@@messages.field">Poruka za {{ name() }}</span>
+          <textarea
+            [formControl]="text"
+            rows="2"
+            [attr.maxlength]="max"
+            [attr.aria-invalid]="!!composerError()"
+            aria-describedby="composer-hint"
+            i18n-placeholder="@@messages.placeholder"
+            placeholder="Napiši poruku…"
+            (keydown.enter)="enter($event)"
+          ></textarea>
+          @if (composerError(); as message) {
+            <small class="bb-error">{{ message }}</small>
+          }
+        </label>
+        <button
+          type="submit"
+          class="bb-btn bb-btn-primary"
+          [disabled]="sending()"
+          i18n="@@messages.send"
+        >
+          Pošalji
+        </button>
+      </form>
+      <p id="composer-hint" class="mt-2 text-xs text-muted" i18n="@@messages.hint">
+        Enter šalje poruku, Shift+Enter prelazi u novi red.
+      </p>
+    } @else if (blocked()) {
+      <p class="bb-notice mt-5 flex flex-wrap items-center gap-3">
+        <span i18n="@@messages.blockedNotice"
+          >{{ name() }} je na tvom spisku blokiranih, pa ne možete da se dopisujete.</span
+        >
+        <button type="button" class="bb-btn bb-btn-sm" (click)="unblock()">
+          <ng-container i18n="@@block.unblock">Odblokiraj</ng-container>
+        </button>
+      </p>
+    } @else {
+      <p class="bb-notice mt-5" i18n="@@messages.notAllowed">
+        Možete da se dopisujete kad ste prijatelji ili kad između vas postoji zahtev za razmenu.
+      </p>
+    }
+  }
+}

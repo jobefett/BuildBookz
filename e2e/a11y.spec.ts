@@ -31,6 +31,10 @@ const READER_PAGES = [
   '/sr/friends',
   '/sr/trades',
   '/sr/trades?tab=sent',
+  '/sr/messages',
+  '/sr/messages?tab=blocked',
+  '/sr/messages/jelena',
+  '/sr/u/marko_sf',
   '/sr/books/add',
   '/sr/books/dune',
 ];
@@ -48,6 +52,14 @@ async function expectAccessible(page: Page, url: string, open = true): Promise<v
     await page.waitForFunction(() => !document.querySelector('[ngh]'));
   }
   await page.waitForTimeout(1200);
+  // on a busy machine the fade can outlast the pause: axe would measure half-faded text
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('[aria-busy="true"]') &&
+      document
+        .getAnimations()
+        .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

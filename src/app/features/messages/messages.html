@@ -1,0 +1,118 @@
+<h1 class="bb-title" i18n="@@messages.title">Poruke</h1>
+<p class="bb-sub" i18n="@@messages.sub">
+  Prepiska sa prijateljima i čitaocima sa kojima se dogovaraš oko razmene.
+</p>
+
+<nav class="bb-tabs" i18n-aria-label="@@messages.tabs" aria-label="Poruke">
+  <a
+    routerLink="/messages"
+    [queryParams]="{ tab: null }"
+    [attr.aria-current]="view() === 'conversations' ? 'page' : null"
+    i18n="@@messages.tab.conversations"
+    >Razgovori</a
+  >
+  <a
+    routerLink="/messages"
+    [queryParams]="{ tab: 'blocked' }"
+    [attr.aria-current]="view() === 'blocked' ? 'page' : null"
+    i18n="@@messages.tab.blocked"
+    >Blokirani</a
+  >
+</nav>
+
+@if (view() === 'conversations') {
+  @if (conversations.items().length) {
+    <ol
+      class="bb-index bb-busy mt-6"
+      [attr.aria-busy]="conversations.loading() && !conversations.loadingMore()"
+      i18n-aria-label="@@messages.listLabel"
+      aria-label="Razgovori"
+    >
+      @for (conversation of conversations.items(); track conversation.id) {
+        <li>
+          <a [routerLink]="['/messages', conversation.username]">
+            <bb-reader-entry [reader]="conversation">
+              <span
+                bbSub
+                [class.font-medium]="conversation.unread_count > 0"
+                [class.text-ink]="conversation.unread_count > 0"
+              >
+                @if (conversation.last_mine) {
+                  <ng-container i18n="@@messages.you">Ti:</ng-container>&ngsp;
+                }
+                <span [class.italic]="conversation.last_deleted">{{ preview(conversation) }}</span>
+              </span>
+              <span bbCol>
+                @if (conversation.blocked) {
+                  <ng-container i18n="@@friend.blocked">Blokiran</ng-container>
+                } @else {
+                  <time [attr.datetime]="conversation.last_at">{{
+                    conversation.last_at
+                      | date: (isToday(conversation.last_at) ? 'shortTime' : 'mediumDate')
+                  }}</time>
+                }
+              </span>
+              @if (conversation.unread_count) {
+                <span
+                  class="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--bb-accent-fill)] px-1.5 text-[11px] text-accent-ink"
+                  aria-hidden="true"
+                  >{{ conversation.unread_count }}</span
+                >
+                <span class="sr-only" i18n="@@messages.unread"
+                  >({conversation.unread_count, plural,
+                    one {{{ conversation.unread_count }} nepročitana poruka}
+                    few {{{ conversation.unread_count }} nepročitane poruke}
+                    other {{{ conversation.unread_count }} nepročitanih poruka}
+
+                  })</span
+                >
+              }
+            </bb-reader-entry>
+          </a>
+        </li>
+      }
+    </ol>
+  } @else if (conversations.pending()) {
+    <bb-skeleton class="mt-6" kind="reader" [rows]="4" />
+  } @else if (conversations.ready()) {
+    <p class="mt-10 max-w-[560px] text-muted" i18n="@@messages.empty">
+      Još nema poruka. Piši prijatelju sa stranice „Prijatelji“ ili čitaocu iz zahteva za razmenu na
+      stranici „Razmene“.
+    </p>
+  }
+  <bb-load-more [list]="conversations" skeleton="reader" />
+} @else {
+  @if (blocked.items().length) {
+    <ol
+      class="bb-index bb-busy mt-6"
+      [attr.aria-busy]="blocked.loading() && !blocked.loadingMore()"
+      i18n-aria-label="@@messages.blockedLabel"
+      aria-label="Blokirani čitaoci"
+    >
+      @for (reader of blocked.items(); track reader.id) {
+        <li class="bb-index-row">
+          <a [routerLink]="['/u', reader.username]"><bb-reader-entry [reader]="reader" /></a>
+          <span class="bb-index-actions">
+            <button
+              type="button"
+              class="bb-btn bb-btn-sm"
+              [disabled]="busy() === reader.id"
+              (click)="unblock(reader)"
+            >
+              <ng-container i18n="@@block.unblock">Odblokiraj</ng-container>
+              &ngsp;<span class="sr-only">{{ name(reader) }}</span>
+            </button>
+          </span>
+        </li>
+      }
+    </ol>
+  } @else if (blocked.pending()) {
+    <bb-skeleton class="mt-6" kind="reader" [rows]="2" />
+  } @else if (blocked.ready()) {
+    <p class="mt-10 max-w-[560px] text-muted" i18n="@@messages.noBlocked">
+      Spisak blokiranih je prazan. Čitaoca blokiraš iz menija „⋯“ na njegovom profilu ili u
+      razgovoru.
+    </p>
+  }
+  <bb-load-more [list]="blocked" skeleton="reader" />
+}

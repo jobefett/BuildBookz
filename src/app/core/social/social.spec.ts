@@ -10,7 +10,7 @@ import { Trades } from './trades';
 function fakeDb(result: unknown) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  const names = ['from', 'rpc', 'select', 'insert', 'update', 'upsert', 'delete', 'eq', 'or'];
+  const names = ['from', 'rpc', 'select', 'insert', 'update', 'upsert', 'delete', 'eq', 'or', 'in'];
   for (const name of [...names, 'order', 'range', 'limit', 'maybeSingle']) {
     builder[name] = (...args: unknown[]) => {
       calls.push([name, args]);

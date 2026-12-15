@@ -58,6 +58,10 @@ export interface FriendReader {
           &ngsp;<span class="sr-only" i18n="@@friend.acceptHint">zahtev od {{ name() }}</span>
         </button>
       }
+      @case ('blocked') {
+        <!-- the reader blocked them: unblocking is in the "⋯" menu or on the messages page -->
+        <span class="self-center text-sm text-muted" i18n="@@friend.blocked">Blokiran</span>
+      }
       @case ('none') {
         <button type="button" class="bb-btn bb-btn-sm" [disabled]="busy()" (click)="connect()">
           <ng-container i18n="@@friend.connect">Poveži se</ng-container>

@@ -3,12 +3,15 @@ import { Injectable, computed, inject, linkedSignal, resource, signal } from '@a
 import { Auth } from '../auth/auth';
 import { Supabase } from '../supabase/supabase';
 import { Friends } from './friends';
+import { Live } from './live';
+import { Messages } from './messages';
 import { Trades } from './trades';
 
 /**
  * The counts on the menu: friend requests and trade requests waiting for the signed-in
- * reader. Loaded when the reader changes and refreshed after navigation and after every
- * action (live updates come with Realtime later). A resource, so the server waits for it.
+ * reader, and unread messages. Loaded when the reader changes, refreshed after navigation,
+ * after every action and on every live update (Realtime). A resource, so the server waits
+ * for it.
  */
 @Injectable({ providedIn: 'root' })
 export class Badges {
@@ -16,6 +19,7 @@ export class Badges {
   private readonly supabase = inject(Supabase);
   private readonly friends = inject(Friends);
   private readonly trades = inject(Trades);
+  private readonly messages = inject(Messages);
 
   private readonly generation = signal(0);
 
@@ -26,9 +30,11 @@ export class Badges {
     },
     loader: ({ params }) => {
       const load = () =>
-        Promise.all([this.friends.incomingCount(), this.trades.incomingCount()]).catch(() => [
-          0, 0,
-        ]);
+        Promise.all([
+          this.friends.incomingCount(),
+          this.trades.incomingCount(),
+          this.messages.unreadCount(),
+        ]).catch(() => [0, 0, 0]);
       // the first load is rendered on the server; the browser reuses it during hydration
       return params.generation === 0 ? this.supabase.cached(`badges.${params.user}`, load) : load();
     },
@@ -44,13 +50,20 @@ export class Badges {
       signedIn: this.auth.signedIn(),
     }),
     computation: ({ value, signedIn }, previous) =>
-      signedIn ? (value ?? previous?.value ?? [0, 0]) : [0, 0],
+      signedIn ? (value ?? previous?.value ?? [0, 0, 0]) : [0, 0, 0],
   });
 
   readonly friendRequests = computed(() => this.last()[0] ?? 0);
   readonly tradeRequests = computed(() => this.last()[1] ?? 0);
+  readonly unreadMessages = computed(() => this.last()[2] ?? 0);
 
-  /** Asks the database again (after an action, or a navigation). */
+  constructor() {
+    // every live event can change a count: a message arrived, was deleted or was read (also
+    // in another tab), a request came in or was answered, or the connection came back
+    inject(Live).events.subscribe(() => this.refresh());
+  }
+
+  /** Asks the database again (after an action, a navigation or a live update). */
   refresh(): void {
     this.generation.update((value) => value + 1);
   }

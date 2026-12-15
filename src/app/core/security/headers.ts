@@ -34,6 +34,8 @@ export interface CspOptions {
 
 export function contentSecurityPolicy({ nonce, supabaseUrl }: CspOptions): string {
   const supabase = supabaseUrl ? new URL(supabaseUrl).origin : null;
+  // Realtime is a websocket to the same host (wss for https, ws for a local http stack)
+  const realtime = supabase ? supabase.replace(/^http/, 'ws') : null;
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': [
@@ -48,7 +50,7 @@ export function contentSecurityPolicy({ nonce, supabaseUrl }: CspOptions): strin
     // covers are hotlinked from Open Library and Google Books (https only); avatars come from
     // Supabase Storage; the avatar editor previews the picked file as a blob/data URL
     'img-src': ["'self'", 'data:', 'blob:', 'https:', ...(supabase ? [supabase] : [])],
-    'connect-src': ["'self'", ...(supabase ? [supabase] : [])],
+    'connect-src': ["'self'", ...(supabase && realtime ? [supabase, realtime] : [])],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
