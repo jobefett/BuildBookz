@@ -4,8 +4,11 @@ import { Auth } from '../auth/auth';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { Supabase } from '../supabase/supabase';
 
-export type TradeStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';
+export type TradeStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'completed';
+/** received: the other reader started the request; sent: the signed-in reader did. */
 export type TradeDirection = 'received' | 'sent';
+/** owner: gives the book; requester: receives it (and may give a book in return). */
+export type TradeRole = 'owner' | 'requester';
 
 export interface TradeBook {
   id: string;
@@ -20,6 +23,13 @@ export interface TradeCard {
   id: string;
   status: TradeStatus;
   direction: TradeDirection;
+  /** The signed-in reader's side: owner gives `book`, requester receives it. */
+  role: TradeRole;
+  /** Who started the request: the requester asked, or the owner offered. */
+  initiator: TradeRole;
+  /** Whether the signed-in reader / the other reader confirmed the trade was done. */
+  myDone: boolean;
+  otherDone: boolean;
   note: string | null;
   created_at: string;
   book: TradeBook;
@@ -41,10 +51,26 @@ export interface TradeRequestInput {
   note?: string | null;
 }
 
+/**
+ * The signed-in reader's open (pending) requests, keyed by pairKey(other reader, book): asked
+ * holds those where they would receive the book, offered those where they would give it; the
+ * value says who started the request.
+ */
+export interface OpenRequests {
+  asked: Map<string, TradeRole>;
+  offered: Map<string, TradeRole>;
+}
+
+/** The key of a reader and a book in OpenRequests. */
+export function pairKey(readerId: string, bookId: string): string {
+  return `${readerId}|${bookId}`;
+}
+
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
+const NO_OPEN: OpenRequests = { asked: new Map(), offered: new Map() };
 
 const CARD_COLUMNS = [
-  'id, status, direction, note, created_at',
+  'id, status, direction, my_role, initiator, my_done, other_done, note, created_at',
   'book_id, book_slug, book_title, book_authors, book_cover_url',
   'offered_book_id, offered_slug, offered_title, offered_authors, offered_cover_url',
   'other_id, other_username, other_display_name, other_city, other_avatar_url, other_contact',
@@ -74,14 +100,38 @@ export class Trades {
     return !error;
   }
 
-  /** The owner accepts or declines a pending request. */
-  respond(id: string, answer: 'accepted' | 'declined'): Promise<boolean> {
-    return this.setStatus(id, answer, 'owner_id');
+  /** The owner offers a book they own to a reader who wishes for it; true when it was stored. */
+  async offer(requesterId: string, bookId: string, note?: string | null): Promise<boolean> {
+    const me = this.auth.user()?.id;
+    if (!me || me === requesterId) return false;
+    const { error } = await this.supabase.db.from('trade_requests').insert({
+      requester_id: requesterId,
+      owner_id: me,
+      book_id: bookId,
+      initiator: 'owner',
+      note: note?.trim() || null,
+    });
+    return !error;
   }
 
-  /** The requester takes back a pending request. */
+  /** The reader a request was made to accepts or declines it (RLS checks the side). */
+  respond(id: string, answer: 'accepted' | 'declined'): Promise<boolean> {
+    return this.setStatus(id, answer);
+  }
+
+  /** The reader who started a request takes it back (RLS checks the side). */
   cancel(id: string): Promise<boolean> {
-    return this.setStatus(id, 'cancelled', 'requester_id');
+    return this.setStatus(id, 'cancelled');
+  }
+
+  /**
+   * The signed-in reader confirms an accepted trade is done: the database moves the books on
+   * their own shelf. Answers the new status, or null when it failed.
+   */
+  async complete(id: string): Promise<TradeStatus | null> {
+    if (!this.auth.user()) return null;
+    const { data, error } = await this.supabase.db.rpc('complete_trade', { trade: id });
+    return error ? null : (data as TradeStatus);
   }
 
   /** One page of received or sent requests, newest first. */
@@ -101,20 +151,26 @@ export class Trades {
     });
   }
 
-  /** Owners of this book whom the signed-in reader already asked (pending requests). */
-  async pendingOwners(bookId: string): Promise<Set<string>> {
+  /** The signed-in reader's open requests, optionally for one book only. */
+  async open(bookId?: string): Promise<OpenRequests> {
     const me = this.auth.user()?.id;
-    if (!me || !this.supabase.client) return new Set();
-    const ids = await this.supabase.cached(`trades.pending.${me}.${bookId}`, async () => {
-      const { data } = await this.supabase.db
+    if (!me || !this.supabase.client) return NO_OPEN;
+    const rows = await this.supabase.cached(`trades.open.${me}.${bookId ?? 'all'}`, async () => {
+      let query = this.supabase.db
         .from('trade_requests')
-        .select('owner_id')
-        .eq('requester_id', me)
-        .eq('book_id', bookId)
+        .select('owner_id, requester_id, book_id, initiator')
         .eq('status', 'pending');
-      return (data ?? []).map((row) => row.owner_id);
+      if (bookId) query = query.eq('book_id', bookId);
+      const { data } = await query.limit(500);
+      return data ?? [];
     });
-    return new Set(ids);
+    const open: OpenRequests = { asked: new Map(), offered: new Map() };
+    for (const row of rows) {
+      const initiator = row.initiator === 'owner' ? 'owner' : 'requester';
+      if (row.requester_id === me) open.asked.set(pairKey(row.owner_id, row.book_id), initiator);
+      else open.offered.set(pairKey(row.requester_id, row.book_id), initiator);
+    }
+    return open;
   }
 
   /** The signed-in reader's own books offered for trade (to offer in return), by title. */
@@ -144,15 +200,17 @@ export class Trades {
     );
   }
 
-  /** Received requests waiting for the signed-in reader's answer (the menu badge). */
+  /** Requests and offers waiting for the signed-in reader's answer (the menu badge). */
   async incomingCount(): Promise<number> {
     const me = this.auth.user()?.id;
     if (!me || !this.supabase.client) return 0;
     const { count } = await this.supabase.db
       .from('trade_requests')
       .select('id', { count: 'exact', head: true })
-      .eq('owner_id', me)
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .or(
+        `and(initiator.eq.requester,owner_id.eq.${me}),and(initiator.eq.owner,requester_id.eq.${me})`,
+      );
     return count ?? 0;
   }
 
@@ -182,18 +240,12 @@ export class Trades {
     return !error;
   }
 
-  private async setStatus(
-    id: string,
-    status: TradeStatus,
-    actor: 'owner_id' | 'requester_id',
-  ): Promise<boolean> {
-    const me = this.auth.user()?.id;
-    if (!me) return false;
+  private async setStatus(id: string, status: TradeStatus): Promise<boolean> {
+    if (!this.auth.user()) return false;
     const { error, count } = await this.supabase.db
       .from('trade_requests')
       .update({ status }, { count: 'exact' })
       .eq('id', id)
-      .eq(actor, me)
       .eq('status', 'pending');
     return !error && count === 1;
   }
@@ -203,6 +255,10 @@ interface CardRow {
   id: string;
   status: TradeStatus;
   direction: TradeDirection;
+  my_role: TradeRole;
+  initiator: TradeRole;
+  my_done: boolean | null;
+  other_done: boolean | null;
   note: string | null;
   created_at: string;
   book_id: string;
@@ -228,6 +284,10 @@ function toCard(row: CardRow): TradeCard {
     id: row.id,
     status: row.status,
     direction: row.direction,
+    role: row.my_role,
+    initiator: row.initiator,
+    myDone: !!row.my_done,
+    otherDone: !!row.other_done,
     note: row.note,
     created_at: row.created_at,
     book: {

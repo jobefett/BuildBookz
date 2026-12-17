@@ -41,6 +41,28 @@ export interface BookOwner {
   available_for_trade: boolean;
 }
 
+/** A reader who has the book on their wishlist. */
+export interface BookWisher {
+  reader: BookReader;
+}
+
+/** Which global trade list: books offered for trade, or books readers wish for. */
+export type TradeListing = 'offers' | 'wanted';
+
+/** One line of a global trade list: a book and every reader who offers or wants it. */
+export interface ListedBook {
+  updated_at: string;
+  book: {
+    id: string;
+    slug: string;
+    title: string;
+    authors: string[];
+    cover_url: string | null;
+  };
+  /** Newest change first. */
+  readers: BookReader[];
+}
+
 export interface BookReview {
   rating: number;
   body: string | null;
@@ -149,6 +171,47 @@ export class Books {
         .order('user_id', { ascending: true })
         .range(...rangeOf(page));
       return toPage(data, page.limit, count);
+    });
+  }
+
+  /** Readers who wish for the book (with a username), first wishes first. */
+  async wishers(bookId: string, page: PageRequest): Promise<Page<BookWisher>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`wishers.${bookId}.${page.offset}`, async () => {
+      const { data, count } = await this.supabase.db
+        .from('user_books')
+        .select(`reader:profiles!inner(${READER_COLUMNS})`, { count: 'exact' })
+        .eq('book_id', bookId)
+        .eq('status', 'wishlist')
+        .not('reader.username', 'is', null)
+        .order('created_at', { ascending: true })
+        .order('user_id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(data, page.limit, count);
+    });
+  }
+
+  /**
+   * Every book offered for trade, or every wished-for book, each once with all its readers;
+   * the newest change first (view trade_board, which leaves out the signed-in reader's own
+   * books). `viewer` is the signed-in reader's id, for the cache only.
+   */
+  async listed(
+    kind: TradeListing,
+    viewer: string | null,
+    page: PageRequest,
+  ): Promise<Page<ListedBook>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    const key = `listed.${kind}.${viewer ?? 'guest'}.${page.offset}`;
+    return this.supabase.cached(key, async () => {
+      const { data } = await this.supabase.db
+        .from('trade_board')
+        .select('book_id, slug, title, authors, cover_url, updated_at, readers')
+        .eq('kind', kind)
+        .order('updated_at', { ascending: false })
+        .order('book_id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage((data ?? []).flatMap(toListed), page.limit);
     });
   }
 
@@ -290,6 +353,31 @@ export class Books {
       code: status === 404 ? 'not_found' : status === 502 ? 'unavailable' : 'failed',
     };
   }
+}
+
+function toListed(row: {
+  book_id: string | null;
+  slug: string | null;
+  title: string | null;
+  authors: string[] | null;
+  cover_url: string | null;
+  updated_at: string | null;
+  readers: unknown;
+}): ListedBook[] {
+  if (!row.book_id || !row.slug || !row.title) return [];
+  return [
+    {
+      updated_at: row.updated_at ?? '',
+      book: {
+        id: row.book_id,
+        slug: row.slug,
+        title: row.title,
+        authors: row.authors ?? [],
+        cover_url: row.cover_url,
+      },
+      readers: Array.isArray(row.readers) ? (row.readers as BookReader[]) : [],
+    },
+  ];
 }
 
 function toCard(row: {

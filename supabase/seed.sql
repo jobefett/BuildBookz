@@ -176,6 +176,12 @@ values
 -- accepted through an update, so responded_at is set by the trigger
 update public.trade_requests set status = 'accepted' where id = '20000000-0000-4000-8000-000000000002';
 
+-- trades 2: jelena offers her 1984 to marko_sf, who has it on his wishlist (pending)
+insert into public.trade_requests (id, requester_id, owner_id, book_id, note, initiator, status, created_at)
+values
+  ('20000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000004',
+   '10000000-0000-4000-8000-000000000003', 'Pročitala sam je dvaput, tvoja je ako želiš.', 'owner', 'pending', '2026-12-08T12:00:00Z');
+
 -- messages (phase 10b): boban and marko_sf are friends (boban has not read marko's last
 -- message), boban and nikola.r arranged their trade, jelena wrote about her pending trade
 -- request (one message deleted, unread by boban)

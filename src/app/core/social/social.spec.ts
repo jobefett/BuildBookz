@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Auth } from '../auth/auth';
 import { Supabase } from '../supabase/supabase';
 import { Friends } from './friends';
-import { Trades } from './trades';
+import { Trades, pairKey } from './trades';
 
 /** Records the PostgREST calls and answers every awaited query with `result`. */
 function fakeDb(result: unknown) {
@@ -111,16 +111,60 @@ describe('Trades', () => {
     expect(await trades.request({ ownerId: 'me', bookId: 'b' })).toBe(false);
   });
 
-  it('lets the owner answer and the requester cancel, only while pending', async () => {
+  it('offers the owner’s own copy to a reader who wants it', async () => {
+    const { trades, calls } = setup({ error: null });
+    expect(await trades.offer('r', 'b', ' Tvoja je ')).toBe(true);
+    expect(calls).toContainEqual([
+      'insert',
+      [{ requester_id: 'r', owner_id: 'me', book_id: 'b', initiator: 'owner', note: 'Tvoja je' }],
+    ]);
+    expect(await trades.offer('me', 'b')).toBe(false);
+  });
+
+  it('answers and cancels only while pending (RLS decides the side)', async () => {
     let { trades, calls } = setup({ error: null, count: 1 });
     expect(await trades.respond('t1', 'accepted')).toBe(true);
     expect(calls).toContainEqual(['update', [{ status: 'accepted' }, { count: 'exact' }]]);
-    expect(calls).toContainEqual(['eq', ['owner_id', 'me']]);
+    expect(calls).toContainEqual(['eq', ['id', 't1']]);
     expect(calls).toContainEqual(['eq', ['status', 'pending']]);
     TestBed.resetTestingModule();
     ({ trades, calls } = setup({ error: null, count: 0 }));
     expect(await trades.cancel('t1')).toBe(false);
-    expect(calls).toContainEqual(['eq', ['requester_id', 'me']]);
+    expect(calls).toContainEqual(['update', [{ status: 'cancelled' }, { count: 'exact' }]]);
+  });
+
+  it('confirms a finished trade through complete_trade()', async () => {
+    const { trades, calls } = setup({ data: 'completed', error: null });
+    expect(await trades.complete('t1')).toBe('completed');
+    expect(calls).toContainEqual(['rpc', ['complete_trade', { trade: 't1' }]]);
+    TestBed.resetTestingModule();
+    const failing = setup({ data: null, error: { code: '22023' } }).trades;
+    expect(await failing.complete('t1')).toBeNull();
+  });
+
+  it('counts the requests and offers waiting for the reader’s answer', async () => {
+    const { trades, calls } = setup({ count: 3, error: null });
+    expect(await trades.incomingCount()).toBe(3);
+    expect(calls).toContainEqual([
+      'or',
+      ['and(initiator.eq.requester,owner_id.eq.me),and(initiator.eq.owner,requester_id.eq.me)'],
+    ]);
+  });
+
+  it('sorts open requests into asked (the reader receives) and offered (the reader gives)', async () => {
+    const { trades } = setup({
+      data: [
+        { owner_id: 'o', requester_id: 'me', book_id: 'b1', initiator: 'requester' },
+        { owner_id: 'o2', requester_id: 'me', book_id: 'b2', initiator: 'owner' },
+        { owner_id: 'me', requester_id: 'r', book_id: 'b3', initiator: 'owner' },
+      ],
+      error: null,
+    });
+    const open = await trades.open();
+    expect(open.asked.get(pairKey('o', 'b1'))).toBe('requester');
+    expect(open.asked.get(pairKey('o2', 'b2'))).toBe('owner');
+    expect(open.offered.get(pairKey('r', 'b3'))).toBe('owner');
+    expect(open.offered.size).toBe(1);
   });
 
   it('turns trade_cards rows into cards', async () => {
@@ -128,6 +172,10 @@ describe('Trades', () => {
       id: 't1',
       status: 'accepted',
       direction: 'sent',
+      my_role: 'requester',
+      initiator: 'requester',
+      my_done: false,
+      other_done: true,
       note: null,
       created_at: '2026-12-01',
       book_id: 'b1',
@@ -155,6 +203,10 @@ describe('Trades', () => {
       offered: null,
       other: { username: 'ana' },
       contact: '@ana',
+      role: 'requester',
+      initiator: 'requester',
+      myDone: false,
+      otherDone: true,
     });
   });
 
@@ -172,6 +224,9 @@ describe('Trades', () => {
     const { trades, calls } = setup({ error: null, count: 1 }, null);
     expect(await trades.request({ ownerId: 'o', bookId: 'b' })).toBe(false);
     expect(await trades.respond('t1', 'declined')).toBe(false);
+    expect(await trades.offer('r', 'b')).toBe(false);
+    expect(await trades.complete('t1')).toBeNull();
+    expect((await trades.open()).asked.size).toBe(0);
     expect(await trades.contact()).toBe('');
     expect(calls).toEqual([]);
   });

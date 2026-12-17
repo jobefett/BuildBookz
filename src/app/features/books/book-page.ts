@@ -22,7 +22,7 @@ import { AppSettled } from '../../core/data/settled';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
-import { Trades } from '../../core/social/trades';
+import { type OpenRequests, Trades, pairKey } from '../../core/social/trades';
 import { Avatar } from '../../shared/ui/avatar';
 import { LoadMore } from '../../shared/ui/load-more';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -33,15 +33,16 @@ import { RatingInput } from '../../shared/ui/rating-input';
 import { ReaderEntry } from '../../shared/ui/reader-entry';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
+import { openTradeDialog } from '../../shared/ui/trade-dialog';
 import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './review-dialog';
-import { TradeDialog, type TradeDialogData } from './trade-dialog';
 
-type Tab = 'reviews' | 'owners';
+type Tab = 'reviews' | 'owners' | 'wishers';
 
 const PAGE = 20;
 
 /**
- * One book: what it is, how readers rate it, who owns it, the signed-in reader's own copy
+ * One book: what it is, how readers rate it, who owns it and who wants it (an owner may offer
+ * them their copy), the signed-in reader's own copy
  * (add as owned or wished, mark as read, offer for trade, remove) and their own rating and
  * review (stars save at once; the text is written in a dialog).
  */
@@ -122,13 +123,13 @@ export class BookPage {
     loader: ({ params }) => this.reviews.mine(params.split('|')[0]),
   });
 
-  /** Owners of this book the reader already asked for a trade (pending requests). */
-  private readonly asked = resource({
+  /** The reader's open requests and offers about this book (pending). */
+  private readonly openOf = resource({
     params: () => (this.auth.user() ? this.mineKey() : undefined),
-    loader: ({ params }) => this.trades.pendingOwners(params.split('|')[0]),
+    loader: ({ params }) => this.trades.open(params.split('|')[0]),
   });
-  protected readonly askedOwners = linkedSignal<Set<string>>(() =>
-    this.asked.hasValue() ? this.asked.value() : new Set<string>(),
+  protected readonly open = linkedSignal<OpenRequests>(() =>
+    this.openOf.hasValue() ? this.openOf.value() : { asked: new Map(), offered: new Map() },
   );
 
   protected readonly page = computed(() => this.loaded.value() ?? null);
@@ -152,6 +153,15 @@ export class BookPage {
     pageSize: PAGE,
     load: (bookId, page) => this.books.owners(bookId, page),
   });
+
+  protected readonly wishers = pagedResource({
+    params: () => this.bookId(),
+    pageSize: PAGE,
+    load: (bookId, page) => this.books.wishers(bookId, page),
+  });
+
+  /** Whether the signed-in reader owns this book, so they may offer it to readers who want it. */
+  protected readonly canOffer = computed(() => this.entry()?.status === 'owned');
 
   /** The signed-in reader's written review as they see it now (also right after editing). */
   protected readonly ownReview = computed(() => {
@@ -186,6 +196,16 @@ export class BookPage {
 
   protected isMine(readerId: string): boolean {
     return readerId === this.auth.user()?.id;
+  }
+
+  /** Who started the open request with this owner (the reader would receive the book). */
+  protected askedOf(book: Book, ownerId: string): string | undefined {
+    return this.open().asked.get(pairKey(ownerId, book.id));
+  }
+
+  /** Who started the open request with this reader (the reader would give the book). */
+  protected offeredOf(book: Book, readerId: string): string | undefined {
+    return this.open().offered.get(pairKey(readerId, book.id));
   }
 
   /**
@@ -233,19 +253,34 @@ export class BookPage {
       await this.router.navigate(['/login'], { queryParams: this.loginLink() });
       return;
     }
-    const data: TradeDialogData = {
+    openTradeDialog(this.dialog, {
+      mode: 'ask',
       book: { id: book.id, title: book.title },
-      owner: { id: owner.id, name: owner.display_name || owner.username || '' },
-    };
-    const ref = this.dialog.open<boolean, TradeDialogData>(TradeDialog, {
-      data,
-      backdropClass: 'bb-backdrop',
-      panelClass: 'bb-dialog-panel',
-      ariaLabelledBy: 'trade-title',
-      autoFocus: '#trade-offered',
+      reader: { id: owner.id, name: owner.display_name || owner.username || '' },
+    }).subscribe((sent) => {
+      if (!sent) return;
+      this.open.update(({ asked, offered }) => ({
+        asked: new Map(asked).set(pairKey(owner.id, book.id), 'requester'),
+        offered,
+      }));
     });
-    ref.closed.subscribe((sent) => {
-      if (sent) this.askedOwners.update((owners) => new Set(owners).add(owner.id));
+  }
+
+  /** Offers the reader's own copy to a reader who wishes for the book. */
+  protected offerTo(
+    book: Book,
+    reader: { id: string; display_name: string; username: string | null },
+  ): void {
+    openTradeDialog(this.dialog, {
+      mode: 'offer',
+      book: { id: book.id, title: book.title },
+      reader: { id: reader.id, name: reader.display_name || reader.username || '' },
+    }).subscribe((sent) => {
+      if (!sent) return;
+      this.open.update(({ asked, offered }) => ({
+        asked,
+        offered: new Map(offered).set(pairKey(reader.id, book.id), 'owner'),
+      }));
     });
   }
 
@@ -369,6 +404,7 @@ export class BookPage {
       if (ok) {
         this.loaded.reload();
         this.owners.reload();
+        this.wishers.reload();
       } else this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
     } finally {
       this.busy.set(false);

@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 
-import { signIn } from './support';
+import { openHydrated, signIn } from './support';
 
 /**
  * Phase 10a: friends, trade requests and "Books for you". Each project uses its own pair of
@@ -123,9 +123,143 @@ test('"Books for you" recommends what readers of similar taste liked', async ({ 
   await expect(page.getByRole('link', { name: /Dina/ })).toHaveCount(0);
 });
 
-test('friends and trades are for signed-in readers only', async ({ page }) => {
+test('friends are for signed-in readers only', async ({ page }) => {
   await page.goto('/sr/friends');
   await expect(page).toHaveURL(/\/sr\/login\?next=%2Ffriends$/);
+});
+
+/** Puts a book on the signed-in reader's shelf as owned or wished for, or takes it off. */
+async function shelve(page: Page, slug: string, state: 'owned' | 'wishlist' | 'none') {
+  await openHydrated(page, `/sr/books/${slug}`);
+  const remove = page.getByRole('button', { name: 'Ukloni', exact: true });
+  if (await remove.isVisible()) {
+    await remove.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Ukloni' }).click();
+  }
+  if (state === 'none') {
+    await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
+  } else if (state === 'owned') {
+    await page.getByRole('button', { name: '+ Dodaj na policu' }).click();
+    await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
+  } else {
+    await page.getByRole('button', { name: 'Želim je' }).click();
+    await expect(page.getByText('Na listi želja ✓')).toBeVisible();
+  }
+}
+
+test('guests see what is offered and wanted; their own requests need sign-in', async ({ page }) => {
   await page.goto('/sr/trades');
-  await expect(page).toHaveURL(/\/sr\/login\?next=%2Ftrades$/);
+  await expect(page.getByRole('link', { name: 'Nude se' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Primljeni' })).toHaveCount(0);
+  const offers = page.getByRole('list', { name: 'Knjige ponuđene za razmenu' });
+  await expect(offers).toContainText('Zadužbina');
+  await offers
+    .getByRole('button', { name: /^Zatraži razmenu/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/sr\/login\?next=%2Ftrades%3Ftab%3Doffers$/);
+
+  await page.goto('/sr/trades?tab=wanted');
+  const wanted = page.getByRole('list', { name: 'Knjige koje čitaoci traže' });
+  await expect(wanted).toContainText('Želi je');
+  await expect(wanted.getByRole('button')).toHaveCount(0);
+
+  await page.goto('/sr/trades?tab=sent');
+  await expect(page.getByText('Zahtevi za razmenu su vidljivi samo tebi.')).toBeVisible();
+});
+
+test('a reader asks for a book from the list of offers, then withdraws', async ({
+  page,
+  isMobile,
+}) => {
+  // pairs that already share a trade request, so no new link between readers is made
+  const ask = isMobile
+    ? { reader: 'nikolar@example.test', title: 'Zadužbina', ownerName: 'Boban' }
+    : { reader: 'jelena@example.test', title: 'Solaris', ownerName: 'Marko Ilić' };
+  const note = `Sa liste ${Date.now()}`;
+
+  await signIn(page, ask.reader);
+  await openHydrated(page, '/sr/trades?tab=offers');
+  const row = page
+    .getByRole('list', { name: 'Knjige ponuđene za razmenu' })
+    .getByRole('listitem')
+    .filter({ hasText: ask.title })
+    .filter({ hasText: ask.ownerName });
+  await row.getByRole('button', { name: `Zatraži razmenu od ${ask.ownerName}` }).click();
+  await page.getByRole('dialog').getByLabel('Poruka (nije obavezna)').fill(note);
+  await page.getByRole('dialog').getByRole('button', { name: 'Pošalji zahtev' }).click();
+  await expect(row.getByRole('link', { name: 'Zahtev poslat' })).toBeVisible();
+
+  await page.goto('/sr/trades?tab=sent');
+  const sent = page.getByRole('listitem').filter({ hasText: note });
+  await expect(sent).toContainText(`Tražiš od ${ask.ownerName}`);
+  await sent.getByRole('button', { name: 'Povuci zahtev' }).click();
+  await expect(sent).toContainText('Povučeno.');
+});
+
+test('an owner offers a book to a reader who wants it, and both confirm the trade', async ({
+  page,
+  isMobile,
+}) => {
+  const trade = isMobile
+    ? {
+        owner: 'nikolar@example.test',
+        ownerName: 'Nikola Radić',
+        wisher: 'markosf@example.test',
+        wisherName: 'Marko Ilić',
+        slug: 'drina',
+        title: 'Na Drini ćuprija',
+      }
+    : {
+        owner: 'jelena@example.test',
+        ownerName: 'Jelena Marković',
+        wisher: 'milica@example.test',
+        wisherName: 'Milica Jovanović',
+        slug: 'dervis',
+        title: 'Derviš i smrt',
+      };
+  const note = `Ponuda ${Date.now()}`;
+
+  // the wisher wants the book, the owner has it (whatever an earlier run left behind)
+  await signIn(page, trade.wisher);
+  await shelve(page, trade.slug, 'wishlist');
+  await switchTo(page, trade.owner);
+  await shelve(page, trade.slug, 'owned');
+
+  await page.getByRole('tab', { name: /Ko je želi/ }).click();
+  await page.getByRole('button', { name: `Ponudi razmenu za ${trade.wisherName}` }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(`${trade.wisherName} želi „${trade.title}“`);
+  await dialog.getByLabel('Poruka (nije obavezna)').fill(note);
+  await dialog.getByRole('button', { name: 'Pošalji ponudu' }).click();
+  await expect(page.getByRole('link', { name: 'Ponuda poslata' })).toBeVisible();
+
+  // the reader who wants it accepts and confirms first
+  await switchTo(page, trade.wisher);
+  await openHydrated(page, '/sr/trades');
+  const offer = page.getByRole('listitem').filter({ hasText: note });
+  await expect(offer).toContainText(`Nudi ti ${trade.ownerName}`);
+  await offer.getByRole('button', { name: 'Prihvati' }).click();
+  await expect(offer).toContainText('Dogovoreno.');
+  await offer.getByRole('button', { name: 'Razmena obavljena' }).click();
+  await expect(page.getByRole('dialog')).toContainText(`Na tvoju policu dolazi „${trade.title}“.`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Potvrdi' }).click();
+  await expect(offer).toContainText('Tvoja potvrda je zabeležena.');
+
+  // the owner confirms too
+  await switchTo(page, trade.owner);
+  await openHydrated(page, '/sr/trades?tab=sent');
+  const sent = page.getByRole('listitem').filter({ hasText: note });
+  await expect(sent).toContainText('Druga strana je već potvrdila.');
+  await sent.getByRole('button', { name: 'Razmena obavljena' }).click();
+  await expect(page.getByRole('dialog')).toContainText(`Sa tvoje police odlazi „${trade.title}“.`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Potvrdi' }).click();
+  await expect(sent).toContainText('Razmena obavljena.');
+
+  // the book moved from one shelf to the other
+  await page.goto(`/sr/books/${trade.slug}`);
+  await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
+  await switchTo(page, trade.wisher);
+  await page.goto(`/sr/books/${trade.slug}`);
+  await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
 });

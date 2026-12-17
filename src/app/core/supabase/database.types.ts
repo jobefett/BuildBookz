@@ -424,6 +424,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'reviews_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
+          },
+          {
             foreignKeyName: 'reviews_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
@@ -495,9 +502,12 @@ export type Database = {
           book_id: string;
           created_at: string;
           id: string;
+          initiator: string;
           note: string | null;
           offered_book_id: string | null;
+          owner_done_at: string | null;
           owner_id: string;
+          requester_done_at: string | null;
           requester_id: string;
           responded_at: string | null;
           status: string;
@@ -507,9 +517,12 @@ export type Database = {
           book_id: string;
           created_at?: string;
           id?: string;
+          initiator?: string;
           note?: string | null;
           offered_book_id?: string | null;
+          owner_done_at?: string | null;
           owner_id: string;
+          requester_done_at?: string | null;
           requester_id: string;
           responded_at?: string | null;
           status?: string;
@@ -518,9 +531,12 @@ export type Database = {
           book_id?: string;
           created_at?: string;
           id?: string;
+          initiator?: string;
           note?: string | null;
           offered_book_id?: string | null;
+          owner_done_at?: string | null;
           owner_id?: string;
+          requester_done_at?: string | null;
           requester_id?: string;
           responded_at?: string | null;
           status?: string;
@@ -548,6 +564,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
+          },
+          {
             foreignKeyName: 'trade_requests_offered_book_id_fkey';
             columns: ['offered_book_id'];
             isOneToOne: false;
@@ -567,6 +590,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'books';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
           },
           {
             foreignKeyName: 'trade_requests_owner_id_fkey';
@@ -668,6 +698,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'books';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
           },
           {
             foreignKeyName: 'user_books_user_id_fkey';
@@ -793,6 +830,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'user_books_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
+          },
+          {
             foreignKeyName: 'user_books_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
@@ -826,6 +870,21 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      trade_board: {
+        Row: {
+          authors: string[];
+          book_id: string;
+          cover_url: string | null;
+          kind: string | null;
+          reader_count: number | null;
+          readers: Json | null;
+          slug: string;
+          title: string;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       trade_cards: {
         Row: {
           book_authors: string[];
@@ -836,6 +895,9 @@ export type Database = {
           created_at: string;
           direction: string | null;
           id: string;
+          initiator: string;
+          my_done: boolean | null;
+          my_role: string | null;
           note: string | null;
           offered_authors: string[] | null;
           offered_book_id: string | null;
@@ -846,6 +908,7 @@ export type Database = {
           other_city: string | null;
           other_contact: string | null;
           other_display_name: string;
+          other_done: boolean | null;
           other_id: string;
           other_username: string | null;
           responded_at: string | null;
@@ -875,6 +938,13 @@ export type Database = {
             referencedColumns: ['id'];
           },
           {
+            foreignKeyName: 'trade_requests_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
+          },
+          {
             foreignKeyName: 'trade_requests_offered_book_id_fkey';
             columns: ['offered_book_id'];
             isOneToOne: false;
@@ -895,6 +965,13 @@ export type Database = {
             referencedRelation: 'books';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'trade_requests_offered_book_id_fkey';
+            columns: ['offered_book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
+          },
         ];
       };
     };
@@ -902,6 +979,7 @@ export type Database = {
       blocked_with: { Args: { other: string }; Returns: boolean };
       book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
       can_message: { Args: { other: string }; Returns: boolean };
+      complete_trade: { Args: { trade: string }; Returns: string };
       immutable_unaccent: { Args: { value: string }; Returns: string };
       mark_conversation_read: { Args: { other: string }; Returns: undefined };
       my_connections: {
