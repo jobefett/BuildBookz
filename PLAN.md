@@ -219,6 +219,20 @@ Added 2026-12-17, from the user's notes:
    - Idea: a scheduled GitHub Actions workflow (e.g. every 3 days) that makes a small real query through the REST API with the publishable key (e.g. `site_totals`), and fails visibly if the database does not answer. No secret is needed, as the key is already public "config".
    - Notes: small. GitHub disables scheduled workflows in a public repository after 60 days without commits, so the workflow must be re-enabled then (GitHub sends an email first). A paid plan is never paused; restoring a paused Free project is possible for up to a year. `pg_cron` inside Supabase is not a reliable keep-alive (sources disagree on whether it counts).
 
+#### Order of work (agreed 2026-12-17)
+
+The improvements are done in five groups, **one group at a time**: one branch and one PR per group (like a phase), the items of a group together. Groups do not run in parallel, because almost every group changes `messages.sr.xlf` / `messages.en.xlf` and every group needs the user's review; the only exception is group 1, which touches neither the app nor the translations.
+
+| Group | Items | Size | Why here |
+|---|---|---|---|
+| 1. Supabase keep-alive | 15 | small | Protects the site already in use; only a GitHub Actions workflow. |
+| 2. Small fixes | 13 (English search examples), 4 (remove a rating), 5 (name keeps its capital) | small | Three quick, independent changes the friends notice at once. |
+| 3. Adding books and the catalogue | 6 (faster "Add a book"), 2 (one book instead of several editions), 1 (catalogue only books someone keeps) | medium | All three touch "Add a book", `lookup-book` and the catalogue. Editions (2) before many duplicates pile up; later they need a merge migration. |
+| 4. Look and navigation | 14 (grouped menu), 7 (back to where the reader came from), 8 (one font), 12 (spine titles), 3 (covers fade in) | medium | Prototypes in `design/` first, chosen in one review. 14 and 7 together: both decide which menu item is active. |
+| 5. Trades 2 | 9 (books offered for trade), 10 (who wants which book), 11 (finishing a trade) | medium to large | All change trades; 10 and 11 both change `trade_requests`, so one migration instead of two. |
+
+Next: group 1.
+
 Claude's other observations (no action planned):
 
 - **Email:** custom SMTP is off and Supabase's documentation says the built-in sender delivers only to organization members (about 2 emails an hour), yet it delivered confirmations to outside addresses (checked 2026-12-14: a friend's confirmation came from Supabase Auth). If friends stop receiving confirmation emails, switch to Gmail SMTP with an app password (dashboard only, no code).
