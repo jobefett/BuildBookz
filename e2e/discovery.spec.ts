@@ -71,10 +71,9 @@ test('statistics are rendered on the server in English', async ({ page }) => {
 // boban: auth.spec signs ana.cita out everywhere, which would end a parallel session
 test('similar taste asks a guest to sign in and shows a reader their matches', async ({ page }) => {
   await page.goto('/sr/similar');
-  await expect(page.getByRole('link', { name: 'Prijavi se', exact: true })).toHaveAttribute(
-    'href',
-    '/sr/login?next=%2Fsimilar',
-  );
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Prijavi se', exact: true }),
+  ).toHaveAttribute('href', '/sr/login?next=%2Fsimilar');
 
   await signIn(page, 'boban@example.test');
   await page.goto('/sr/similar');

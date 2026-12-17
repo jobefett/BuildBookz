@@ -54,4 +54,39 @@ describe('BookCover', () => {
     await fixture.whenStable();
     expect(host.querySelector('img')?.getAttribute('src')).toBe('https://example.test/2.jpg');
   });
+
+  it('fades in an image that was still loading, never one that was already there', async () => {
+    const { fixture, host } = await setup();
+    const img = host.querySelector('img')!;
+    // the test DOM never downloads images: complete follows what the test says
+    const loading = img.complete === false;
+    if (loading) {
+      expect(img.classList).toContain('opacity-0');
+      Object.defineProperty(img, 'naturalWidth', { value: 180 });
+      img.dispatchEvent(new Event('load'));
+      await fixture.whenStable();
+      expect(img.classList).not.toContain('opacity-0');
+      expect(img.classList).toContain('bb-cover-fade');
+    } else {
+      expect(img.classList).not.toContain('opacity-0');
+      expect(img.classList).not.toContain('bb-cover-fade');
+    }
+  });
+
+  it('shows a cover that is already loaded at once, without fading', async () => {
+    const proto = HTMLImageElement.prototype;
+    const complete = Object.getOwnPropertyDescriptor(proto, 'complete');
+    const width = Object.getOwnPropertyDescriptor(proto, 'naturalWidth');
+    Object.defineProperty(proto, 'complete', { configurable: true, get: () => true });
+    Object.defineProperty(proto, 'naturalWidth', { configurable: true, get: () => 180 });
+    try {
+      const { host } = await setup();
+      const img = host.querySelector('img')!;
+      expect(img.classList).not.toContain('opacity-0');
+      expect(img.classList).not.toContain('bb-cover-fade');
+    } finally {
+      if (complete) Object.defineProperty(proto, 'complete', complete);
+      if (width) Object.defineProperty(proto, 'naturalWidth', width);
+    }
+  });
 });

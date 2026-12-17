@@ -95,7 +95,7 @@ const MOTIFS = ['sun', 'planet', 'eye', 'bridge', 'moon', 'mountain'] as const;
         }
       </svg>
       <span
-        class="absolute top-[9%] right-[6%] left-[8%] font-serif leading-[1.02] font-semibold tracking-[0.02em] uppercase"
+        class="absolute top-[9%] right-[6%] left-[8%] leading-[1.02] font-extrabold tracking-[0.01em] uppercase"
         [style.font-size]="titleSize()"
         >{{ book().title }}</span
       >
@@ -107,6 +107,8 @@ const MOTIFS = ['sun', 'planet', 'eye', 'bridge', 'moon', 'mountain'] as const;
     @if (imageUrl(); as url) {
       <img
         class="absolute inset-0 block size-full object-cover"
+        [class.opacity-0]="reveal() === 'waiting'"
+        [class.bb-cover-fade]="reveal() === 'fading'"
         [src]="url"
         alt=""
         loading="lazy"
@@ -130,6 +132,17 @@ export class BookCover {
   readonly decorative = input(false, { transform: booleanAttribute });
   /** A big cover (the book page): Open Library's large image instead of the medium one. */
   readonly large = input(false, { transform: booleanAttribute });
+
+  /**
+   * How the image appears over the drawn cover. `shown`: at once (the server's page, and an
+   * image that was already loaded or cached when the browser took over); `waiting`: still
+   * loading, kept transparent; `fading`: it arrived and fades in (220 ms, none with reduced
+   * motion). So cached covers never fade on every visit, and no cover waits for JavaScript.
+   */
+  protected readonly reveal = linkedSignal<string | null, 'shown' | 'waiting' | 'fading'>({
+    source: () => this.book().cover_url,
+    computation: () => 'shown',
+  });
 
   /** The image failed to load, or was Open Library's 1×1 "no cover" placeholder. */
   protected readonly broken = linkedSignal({
@@ -167,12 +180,15 @@ export class BookCover {
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
     afterNextRender(() => {
       const img = host.nativeElement.querySelector('img');
-      if (img?.complete) this.check(img);
+      if (!img) return;
+      if (img.complete) this.check(img);
+      else this.reveal.set('waiting');
     });
   }
 
   protected onLoad(event: Event): void {
     this.check(event.target as HTMLImageElement);
+    if (this.reveal() === 'waiting') this.reveal.set('fading');
   }
 
   private check(img: HTMLImageElement): void {

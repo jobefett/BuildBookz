@@ -36,11 +36,12 @@
 
 .nav {
   position: relative;
-  margin-top: 56px;
+  margin-top: 48px;
   display: flex;
   flex-direction: column;
 }
-.nav a {
+.nav a,
+.nav summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -66,11 +67,58 @@
   letter-spacing: 0;
 }
 .nav a:hover,
+.nav summary:hover,
 .nav a[aria-current='page'] {
   color: var(--bb-ink);
 }
-.nav a:focus-visible {
+.nav a:focus-visible,
+.nav summary:focus-visible {
   outline-offset: -2px;
+}
+
+/* groups that fold (native details/summary) */
+.nav summary {
+  cursor: pointer;
+  list-style: none;
+}
+.nav summary::-webkit-details-marker {
+  display: none;
+}
+.nav summary .chev {
+  margin-left: auto;
+  transform: rotate(-90deg);
+  transition: transform 0.2s;
+}
+.nav details[open] > summary .chev {
+  transform: none;
+}
+.nav details > a {
+  padding-left: 42px;
+}
+.guest-note {
+  margin: 20px 20px 0;
+  max-width: 180px;
+  padding: 12px 14px;
+  border: 1px dashed var(--bb-line);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bb-muted);
+}
+/* the note sits inside the nav: its link is plain text, not a menu item */
+.nav .guest-note a {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  color: var(--bb-accent-text);
+  text-decoration: none;
+}
+.nav .guest-note a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .marker {
   position: absolute;
@@ -83,6 +131,12 @@
   transition:
     top 0.3s var(--bb-ease-spring),
     opacity 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marker,
+  .nav summary .chev {
+    transition: none;
+  }
 }
 
 .drawer-settings {

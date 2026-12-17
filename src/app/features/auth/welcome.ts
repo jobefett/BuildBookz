@@ -15,7 +15,7 @@ import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
   template: `
     <main class="sheet bb-paper">
       <bb-logo />
-      <h1 class="mt-8.5 font-serif text-[38px] font-normal" i18n="@@welcome.title">
+      <h1 class="mt-8.5 text-[34px] font-semibold tracking-[-0.025em]" i18n="@@welcome.title">
         Izaberi korisničko ime
       </h1>
       <p class="mt-3 text-[15px] text-muted" i18n="@@welcome.body">
