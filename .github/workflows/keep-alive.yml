@@ -1,0 +1,34 @@
+name: Keep Supabase awake
+
+# Supabase Free pauses a project after 7 days without database activity (PLAN.md, improvement 15).
+# Every 3 days this job makes one small real query through the REST API of the production
+# database, and fails when the database does not answer (GitHub then emails a failed run).
+# GitHub disables scheduled workflows in a public repository after 60 days without commits;
+# re-enable it on the Actions tab ("Keep Supabase awake" → "Enable workflow").
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Public config, not secrets: every page of the site sends these two values to the browser,
+      # and RLS decides what the publishable key may read.
+      SUPABASE_URL: https://qdffzxxebepykxwiupbr.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_YgPmcLQNxcg126CQwmtpMg_JgnShMf8
+    steps:
+      - name: Query site_totals
+        run: |
+          body=$(curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-all-errors --max-time 30 \
+            "$SUPABASE_URL/rest/v1/site_totals?select=book_count" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Accept: application/vnd.pgrst.object+json")
+          echo "$body"
+          echo "$body" | jq -e '.book_count | type == "number"' > /dev/null

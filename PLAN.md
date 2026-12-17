@@ -223,15 +223,17 @@ Added 2026-12-17, from the user's notes:
 
 The improvements are done in five groups, **one group at a time**: one branch and one PR per group (like a phase), the items of a group together. Groups do not run in parallel, because almost every group changes `messages.sr.xlf` / `messages.en.xlf` and every group needs the user's review; the only exception is group 1, which touches neither the app nor the translations.
 
+**Order chosen by the user (2026-12-17): 1, then the rest from the hardest down: 5 → 4 → 3 → 2.** Group 1 stays first because it protects production and is tiny. Hardest first also means the grouped menu (14) and the back link (7) in group 4 already cover any pages that trades 2 adds. The cost: the small fixes of group 2 wait longest, and editions (2) wait longer, so a few more duplicates may need merging.
+
 | Group | Items | Size | Why here |
 |---|---|---|---|
-| 1. Supabase keep-alive | 15 | small | Protects the site already in use; only a GitHub Actions workflow. |
+| 1. Supabase keep-alive | 15 | small | Protects the site already in use; only a GitHub Actions workflow. Done first. |
 | 2. Small fixes | 13 (English search examples), 4 (remove a rating), 5 (name keeps its capital) | small | Three quick, independent changes the friends notice at once. |
 | 3. Adding books and the catalogue | 6 (faster "Add a book"), 2 (one book instead of several editions), 1 (catalogue only books someone keeps) | medium | All three touch "Add a book", `lookup-book` and the catalogue. Editions (2) before many duplicates pile up; later they need a merge migration. |
 | 4. Look and navigation | 14 (grouped menu), 7 (back to where the reader came from), 8 (one font), 12 (spine titles), 3 (covers fade in) | medium | Prototypes in `design/` first, chosen in one review. 14 and 7 together: both decide which menu item is active. |
 | 5. Trades 2 | 9 (books offered for trade), 10 (who wants which book), 11 (finishing a trade) | medium to large | All change trades; 10 and 11 both change `trade_requests`, so one migration instead of two. |
 
-Next: group 1.
+The table lists the groups by number; the work order is 1, 5, 4, 3, 2. Next: group 1, then group 5.
 
 Claude's other observations (no action planned):
 
