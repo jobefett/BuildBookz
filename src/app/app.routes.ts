@@ -105,7 +105,6 @@ export const routes: Routes = [
       },
       {
         path: 'trades',
-        canActivate: [requireAuth],
         loadComponent: () => import('./features/trades/trades').then((m) => m.Trades),
         title: $localize`:@@title.trades:Razmene · BuildBookz`,
         data: { noindex: true },

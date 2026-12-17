@@ -100,6 +100,30 @@
     <button
       type="button"
       role="tab"
+      id="tab-trade"
+      aria-controls="panel"
+      [attr.aria-selected]="tab() === 'trade'"
+      [attr.tabindex]="tab() === 'trade' ? 0 : -1"
+      (click)="tab.set('trade')"
+      i18n="@@profile.tab.trade"
+    >
+      Za razmenu ({{ counts().trade }})
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tab-wish"
+      aria-controls="panel"
+      [attr.aria-selected]="tab() === 'wish'"
+      [attr.tabindex]="tab() === 'wish' ? 0 : -1"
+      (click)="tab.set('wish')"
+      i18n="@@profile.tab.wish"
+    >
+      Želi ({{ counts().wish }})
+    </button>
+    <button
+      type="button"
+      role="tab"
       id="tab-reviews"
       aria-controls="panel"
       [attr.aria-selected]="tab() === 'reviews'"
@@ -111,12 +135,8 @@
     </button>
   </div>
 
-  <div
-    id="panel"
-    role="tabpanel"
-    [attr.aria-labelledby]="tab() === 'books' ? 'tab-books' : 'tab-reviews'"
-  >
-    @if (tab() === 'books') {
+  <div id="panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+    @if (tab() !== 'reviews') {
       @if (entries.ready()) {
         @if (entries.items().length) {
           <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
@@ -142,8 +162,20 @@
           </div>
           <bb-load-more [list]="entries" />
         } @else {
-          <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noBooks">
-            Polica je još prazna.
+          <p class="mt-10 max-w-[460px] text-muted">
+            @switch (tab()) {
+              @case ('trade') {
+                <ng-container i18n="@@profile.noTrade"
+                  >Nijedna knjiga nije ponuđena za razmenu.</ng-container
+                >
+              }
+              @case ('wish') {
+                <ng-container i18n="@@profile.noWish">Lista želja je prazna.</ng-container>
+              }
+              @default {
+                <ng-container i18n="@@profile.noBooks">Polica je još prazna.</ng-container>
+              }
+            }
           </p>
         }
       } @else if (entries.pending()) {

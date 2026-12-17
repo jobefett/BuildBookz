@@ -144,7 +144,10 @@ select is(
 
 -- an outsider sees nothing and changes nothing
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
-select is((select count(*)::int from public.trade_requests), 0, 'an outsider sees no trade requests');
+select is(
+  (select count(*)::int from public.trade_requests
+   where '00000000-0000-4000-8000-000000000003' not in (requester_id, owner_id)),
+  0, 'an outsider sees no one else''s trade requests');
 update public.trade_requests set status = 'declined' where requester_id = '00000000-0000-4000-8000-000000000006';
 
 -- Ana: no contact of Milica's yet; she accepts

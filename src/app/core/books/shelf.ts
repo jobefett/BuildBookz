@@ -68,6 +68,19 @@ export class Shelf {
     });
   }
 
+  /** Which of these books the signed-in reader owns (empty for guests). */
+  async ownedAmong(bookIds: string[]): Promise<Set<string>> {
+    const user = this.auth.user();
+    if (!user || !this.supabase.client || !bookIds.length) return new Set();
+    const { data } = await this.supabase.db
+      .from('user_books')
+      .select('book_id')
+      .eq('user_id', user.id)
+      .eq('status', 'owned')
+      .in('book_id', bookIds);
+    return new Set((data ?? []).map((row) => row.book_id));
+  }
+
   async add(bookId: string, status: ShelfStatus): Promise<MyEntry | null> {
     const user = this.auth.user();
     if (!user) return null;

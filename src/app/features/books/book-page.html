@@ -200,13 +200,21 @@
     >
       Ko je ima ({{ owners.total() ?? 0 }})
     </button>
+    <button
+      type="button"
+      role="tab"
+      id="tab-wishers"
+      aria-controls="book-panel"
+      [attr.aria-selected]="tab() === 'wishers'"
+      [attr.tabindex]="tab() === 'wishers' ? 0 : -1"
+      (click)="tab.set('wishers')"
+      i18n="@@book.tab.wishers"
+    >
+      Ko je želi ({{ wishers.total() ?? 0 }})
+    </button>
   </div>
 
-  <div
-    id="book-panel"
-    role="tabpanel"
-    [attr.aria-labelledby]="tab() === 'reviews' ? 'tab-reviews' : 'tab-owners'"
-  >
+  <div id="book-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
     @if (tab() === 'reviews') {
       @if (ownReview(); as review) {
         <ng-container *ngTemplateOutlet="reviewCard; context: { $implicit: review, mine: true }" />
@@ -227,7 +235,7 @@
         }
       }
       <bb-load-more [list]="reviewList" skeleton="text" />
-    } @else {
+    } @else if (tab() === 'owners') {
       @if (owners.items().length) {
         <ol class="bb-index bb-busy" [attr.aria-busy]="owners.loading() && !owners.loadingMore()">
           @for (owner of owners.items(); track owner.reader.id; let i = $index) {
@@ -248,14 +256,24 @@
               >
               @if (owner.available_for_trade && !isMine(owner.reader.id)) {
                 <span class="bb-index-actions">
-                  @if (askedOwners().has(owner.reader.id)) {
-                    <a
-                      class="bb-btn bb-btn-sm bb-btn-done"
-                      routerLink="/trades"
-                      [queryParams]="{ tab: 'sent' }"
-                      i18n="@@book.tradeAsked"
-                      >Zahtev poslat</a
-                    >
+                  @if (askedOf(page.book, owner.reader.id); as initiator) {
+                    @if (initiator === 'requester') {
+                      <a
+                        class="bb-btn bb-btn-sm bb-btn-done"
+                        routerLink="/trades"
+                        [queryParams]="{ tab: 'sent' }"
+                        i18n="@@book.tradeAsked"
+                        >Zahtev poslat</a
+                      >
+                    } @else {
+                      <a
+                        class="bb-btn bb-btn-sm bb-btn-done"
+                        routerLink="/trades"
+                        [queryParams]="{ tab: 'received' }"
+                        i18n="@@book.tradeOffered"
+                        >Nudi ti je</a
+                      >
+                    }
                   } @else {
                     <button
                       type="button"
@@ -279,6 +297,63 @@
           Još niko nema ovu knjigu.
         </p>
       } @else if (owners.pending()) {
+        <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
+      }
+    } @else {
+      @if (wishers.items().length) {
+        <ol class="bb-index bb-busy" [attr.aria-busy]="wishers.loading() && !wishers.loadingMore()">
+          @for (wisher of wishers.items(); track wisher.reader.id; let i = $index) {
+            <li [class.bb-index-row]="canOffer() && !isMine(wisher.reader.id)">
+              <a
+                [routerLink]="['/u', wisher.reader.username]"
+                [style.animation-delay.ms]="(i % 20) * 40"
+                ><bb-reader-entry [reader]="wisher.reader">
+                  <span bbCol>{{ wisher.reader.city }}</span>
+                </bb-reader-entry></a
+              >
+              @if (canOffer() && !isMine(wisher.reader.id)) {
+                <span class="bb-index-actions">
+                  @if (offeredOf(page.book, wisher.reader.id); as initiator) {
+                    @if (initiator === 'owner') {
+                      <a
+                        class="bb-btn bb-btn-sm bb-btn-done"
+                        routerLink="/trades"
+                        [queryParams]="{ tab: 'sent' }"
+                        i18n="@@book.offerSent"
+                        >Ponuda poslata</a
+                      >
+                    } @else {
+                      <a
+                        class="bb-btn bb-btn-sm bb-btn-done"
+                        routerLink="/trades"
+                        [queryParams]="{ tab: 'received' }"
+                        i18n="@@book.offerAsked"
+                        >Traži je od tebe</a
+                      >
+                    }
+                  } @else {
+                    <button
+                      type="button"
+                      class="bb-btn bb-btn-sm"
+                      (click)="offerTo(page.book, wisher.reader)"
+                    >
+                      <ng-container i18n="@@book.offerTrade">Ponudi razmenu</ng-container>
+                      &ngsp;<span class="sr-only" i18n="@@book.offerTradeHint"
+                        >za {{ wisher.reader.display_name || wisher.reader.username }}</span
+                      >
+                    </button>
+                  }
+                </span>
+              }
+            </li>
+          }
+        </ol>
+        <bb-load-more [list]="wishers" skeleton="reader" />
+      } @else if (wishers.ready()) {
+        <p class="mt-10 max-w-[460px] text-muted" i18n="@@book.noWishers">
+          Još niko nije dodao ovu knjigu na listu želja.
+        </p>
+      } @else if (wishers.pending()) {
         <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
       }
     }

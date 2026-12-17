@@ -193,13 +193,13 @@ Collected after phase 9 (2026-12-14), from the user's questions and Claude's not
 8. **One font family.** Page titles, subtitles and a few headings use the serif `Newsreader` (`.bb-title`, `.bb-sub`, `font-serif` in some templates), while the menu, lists and book information use the sans-serif `Figtree` (asked 2026-12-14). This mix comes from design F (decision 2026-12-08: sans-serif for book information).
    - Idea: use one family everywhere (probably Figtree), or keep serif only for the home page wordmark. A small prototype in `design/` first, so the user can compare.
    - Notes: small (`styles.css` and the templates that use `font-serif`); drop the unused font file from the page so it is not downloaded; check the heading sizes and the Lighthouse score.
-9. **Find books offered for trade.** Today a reader sees their own trade books in "My library" → "Za razmenu", another reader's trade books only as the "za razmenu" label inside their whole shelf on the profile, and there is no list of every book offered for trade (asked 2026-12-14).
+9. **Find books offered for trade.** *(Done in group 5: profile tab "Za razmenu", `/trades` tab "Nude se".)* Today a reader sees their own trade books in "My library" → "Za razmenu", another reader's trade books only as the "za razmenu" label inside their whole shelf on the profile, and there is no list of every book offered for trade (asked 2026-12-14).
    - Idea: (a) a "Za razmenu" tab (or filter) on a reader's profile; (b) a global list of offered books, e.g. a "Za razmenu" tab on `/trades` or the catalogue, each book with its owners and the "Zatraži razmenu" button.
    - Notes: medium; a view over `user_books` where `available_for_trade` (public data already, readable by `anon`), paged 20, a pgTAP privilege test; translations and e2e.
-10. **See who wants which book.** Statistics → "Najželjenije" shows only how many readers want a book; the book page lists owners, not the readers who want it, and there is no global list of wishes (asked 2026-12-14).
+10. **See who wants which book.** *(Done in group 5: book page tab "Ko je želi", `/trades` tab "Traže se", owners offer with "Ponudi razmenu".)* Statistics → "Najželjenije" shows only how many readers want a book; the book page lists owners, not the readers who want it, and there is no global list of wishes (asked 2026-12-14).
    - Idea: a "Ko je želi" list on the book page and a global "Traže se" list (books on wishlists, newest or most wanted first, with the readers), so an owner can offer a trade; possibly "Ponudi razmenu" from there.
    - Notes: small to medium; wishlists are already public (`user_books` is readable by `anon`). Offering a book to someone who wants it would need a new request direction in `trade_requests` (today only the requester asks the owner).
-11. **Finishing a trade.** After the owner accepts, both readers see each other's contact and arrange the swap outside the app; the request stays "Prihvaćeno" for ever and both shelves stay as they were (each reader removes or adds the book by hand).
+11. **Finishing a trade.** *(Done in group 5: each reader confirms "Razmena obavljena", which moves only their own shelf; `completed` once both confirmed.)* After the owner accepts, both readers see each other's contact and arrange the swap outside the app; the request stays "Prihvaćeno" for ever and both shelves stay as they were (each reader removes or adds the book by hand).
    - Idea: a "Razmena obavljena" action on an accepted request (status `completed`), optionally moving the books: the given book leaves the owner's shelf and lands on the requester's as owned (and the offered book the other way), with a confirmation that says exactly what changes.
    - Notes: medium; a migration (new status, an RPC that moves the shelf rows in one transaction, RLS so each side changes only their own shelf or both must confirm), pgTAP tests, e2e.
 
@@ -233,7 +233,7 @@ The improvements are done in five groups, **one group at a time**: one branch an
 | 4. Look and navigation | 14 (grouped menu), 7 (back to where the reader came from), 8 (one font), 12 (spine titles), 3 (covers fade in) | medium | Prototypes in `design/` first, chosen in one review. 14 and 7 together: both decide which menu item is active. |
 | 5. Trades 2 | 9 (books offered for trade), 10 (who wants which book), 11 (finishing a trade) | medium to large | All change trades; 10 and 11 both change `trade_requests`, so one migration instead of two. |
 
-The table lists the groups by number; the work order is 1, 5, 4, 3, 2. Next: group 1, then group 5.
+The table lists the groups by number; the work order is 1, 5, 4, 3, 2. Done: group 1 (PR #24). In review: group 5. Next: group 4.
 
 Claude's other observations (no action planned):
 

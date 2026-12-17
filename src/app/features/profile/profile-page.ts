@@ -14,7 +14,7 @@ import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 
 import { Auth, type Profile } from '../../core/auth/auth';
-import { Shelf } from '../../core/books/shelf';
+import { Shelf, type ShelfGroup } from '../../core/books/shelf';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
 import { Profiles } from '../../core/profiles/profiles';
@@ -34,7 +34,7 @@ import { Stars } from '../../shared/ui/stars';
 import { EditProfileDialog } from './edit-profile-dialog';
 import { ProfileData } from './profile-data';
 
-type Tab = 'books' | 'reviews';
+type Tab = 'books' | 'trade' | 'wish' | 'reviews';
 
 const PAGE = 30;
 
@@ -89,10 +89,19 @@ export class ProfilePage {
 
   private readonly readerId = computed(() => this.loaded.value()?.profile.id);
 
+  /** The shelf tab: every book, the books offered for trade, or the wishlist. */
+  private readonly group = computed<ShelfGroup>(() => {
+    const tab = this.tab();
+    return tab === 'trade' || tab === 'wish' ? tab : 'all';
+  });
+
   protected readonly entries = pagedResource({
-    params: () => this.readerId(),
+    params: () => {
+      const id = this.readerId();
+      return id ? { id, group: this.group() } : undefined;
+    },
     pageSize: PAGE,
-    load: (id, page) => this.shelf.entries(id, {}, page),
+    load: ({ id, group }, page) => this.shelf.entries(id, { group }, page),
   });
 
   /** The signed-in reader's relation to this reader ('none' for guests). */
@@ -145,6 +154,8 @@ export class ProfilePage {
       read: counts?.read_count ?? 0,
       reviews: counts?.review_count ?? 0,
       books: counts?.book_count ?? 0,
+      trade: counts?.trade_count ?? 0,
+      wish: counts?.wishlist_count ?? 0,
     };
   });
 
