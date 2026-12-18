@@ -191,4 +191,4 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Improvements group 5 — trades 2, items 9, 10, 11 (PR #25, merged 2026-12-18; migrations `trades_2` and `trades_board` pushed to the cloud database the same day)
 - [x] Improvements group 4 — look and navigation, items 14, 7, 8, 12, 3 (PR #26, merged 2026-12-18)
 - [x] Improvements group 3 — adding books and the catalogue, items 6, 2, 1 (PR #27, merged 2026-12-18; migrations `book_works` and `catalogue_listed` pushed and `lookup-book` deployed as version 3 the same day)
-- [ ] Improvements group 2 — small fixes (items 13, 4, 5) on `improvements-2-small-fixes`, waiting for approval; the last improvements group
+- [x] Improvements group 2 — small fixes, items 13, 4, 5 (PR #28, merged 2026-12-18; no migrations; production checked as a guest the same day). All planned improvements are done.

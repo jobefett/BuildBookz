@@ -233,7 +233,7 @@ The improvements are done in five groups, **one group at a time**: one branch an
 | 4. Look and navigation | 14 (grouped menu), 7 (back to where the reader came from), 8 (one font), 12 (spine titles), 3 (covers fade in) | medium | Prototypes in `design/` first, chosen in one review. 14 and 7 together: both decide which menu item is active. |
 | 5. Trades 2 | 9 (books offered for trade), 10 (who wants which book), 11 (finishing a trade) | medium to large | All change trades; 10 and 11 both change `trade_requests`, so one migration instead of two. |
 
-The table lists the groups by number; the work order is 1, 5, 4, 3, 2. Done: group 1 (PR #24), group 5 (PR #25), group 4 (PR #26), group 3 (PR #27). In review: group 2, the last group.
+The table lists the groups by number; the work order is 1, 5, 4, 3, 2. Done: group 1 (PR #24), group 5 (PR #25), group 4 (PR #26), group 3 (PR #27), group 2 (PR #28). Every group is done.
 
 Claude's other observations (no action planned):
 
