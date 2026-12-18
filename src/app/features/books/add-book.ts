@@ -15,12 +15,14 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 
 import { Books, LOOKUP_PAGE_SIZE, type LookupHit } from '../../core/books/books';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { injectLang } from '../../core/i18n/locale';
 import { BookCover } from '../../shared/ui/book-cover';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookRow } from '../../shared/ui/book-row';
 import { LoadMore } from '../../shared/ui/load-more';
+import { ShelfActions, type ShelfActionChange } from '../../shared/ui/shelf-actions';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Toasts } from '../../shared/ui/toast';
 
@@ -30,11 +32,22 @@ const CATALOGUE_PAGE = 8;
 
 /**
  * "Add a book": search our catalogue and Open Library / Google Books by title, author or
- * ISBN. Choosing an outside hit stores it in the catalogue (lookup-book) and opens it.
+ * ISBN. Every result has "U biblioteku" / "Želim", so several books go on the shelf without
+ * leaving the page (an outside hit is stored in the catalogue first, through lookup-book).
+ * Choosing a result's title opens its book page.
  */
 @Component({
   selector: 'app-add-book',
-  imports: [RouterLink, LucideSearch, BookCover, BookRow, InputValue, LoadMore, Skeleton],
+  imports: [
+    RouterLink,
+    LucideSearch,
+    BookCover,
+    BookRow,
+    InputValue,
+    LoadMore,
+    ShelfActions,
+    Skeleton,
+  ],
   templateUrl: './add-book.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -52,6 +65,8 @@ export class AddBook {
   /** The query being searched (debounced, trimmed). */
   protected readonly term = signal('');
   protected readonly importing = signal<string | null>(null);
+  /** Outside hits stored in the catalogue on this page (by an action), by hit key. */
+  private readonly stored = signal<ReadonlyMap<string, { id: string; slug: string }>>(new Map());
 
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -77,12 +92,34 @@ export class AddBook {
     const local = new Set(this.catalogue.items().map((b) => b.slug));
     const seen = new Set<string>();
     return this.outside.items().filter((hit) => {
-      const key = `${hit.source}:${hit.id}`;
+      const key = hitKey(hit);
       if (seen.has(key) || (hit.slug && local.has(hit.slug))) return false;
       seen.add(key);
       return true;
     });
   });
+  /** Outside hits with the catalogue book they are (already, or stored on this page). */
+  protected readonly rows = computed(() => {
+    const stored = this.stored();
+    return this.hits().map((hit) => {
+      const key = hitKey(hit);
+      const book = stored.get(key);
+      return {
+        hit,
+        key,
+        slug: hit.slug ?? book?.slug ?? null,
+        book: { id: hit.book_id ?? book?.id ?? null, title: hit.title },
+        /** "U biblioteku" / "Želim" on a hit not in the catalogue yet stores it first. */
+        resolve: async () => (await this.store(hit))?.id ?? null,
+      };
+    });
+  });
+
+  protected readonly shelf = shelfLookup(() => [
+    ...this.catalogue.items().map((b) => b.id),
+    ...this.rows().flatMap((r) => (r.book.id ? [r.book.id] : [])),
+  ]);
+
   /** The first page of outside results failed (later pages offer to try again). */
   protected readonly outsideFailed = computed(() => this.outside.failed() && !this.outside.ready());
   protected readonly searching = computed(() => this.catalogue.loading() || this.outside.loading());
@@ -144,26 +181,38 @@ export class AddBook {
     return [hit.authors.join(', '), hit.year, hit.publisher].filter(Boolean).join(' · ');
   }
 
-  protected async choose(hit: LookupHit): Promise<void> {
+  protected async choose(row: { hit: LookupHit; slug: string | null }): Promise<void> {
     if (this.importing()) return;
-    if (hit.slug) {
-      await this.router.navigate(['/books', hit.slug]);
-      return;
-    }
+    const slug = row.slug ?? (await this.store(row.hit))?.slug;
+    if (slug) await this.router.navigate(['/books', slug]);
+  }
+
+  protected shelved(change: ShelfActionChange): void {
+    this.shelf.set(change.bookId, change.status);
+  }
+
+  /** Stores an outside hit in the catalogue (lookup-book); null after telling the reader why not. */
+  private async store(hit: LookupHit): Promise<{ id: string; slug: string } | null> {
+    const key = hitKey(hit);
+    const known = this.stored().get(key);
+    if (known) return known;
     this.importing.set(hit.id);
     try {
       const result = await this.books.import(hit);
       if (result.ok) {
-        await this.router.navigate(['/books', result.value]);
-      } else {
-        this.toasts.show(
-          result.code === 'unavailable'
-            ? $localize`:@@addBook.error.unavailable:Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.`
-            : $localize`:@@addBook.error.failed:Knjigu nije moguće dodati. Pokušaj ponovo.`,
-        );
+        this.stored.update((map) => new Map(map).set(key, result.value));
+        return result.value;
       }
+      this.toasts.show(
+        result.code === 'unavailable'
+          ? $localize`:@@addBook.error.unavailable:Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.`
+          : $localize`:@@addBook.error.failed:Knjigu nije moguće dodati. Pokušaj ponovo.`,
+      );
+      return null;
     } finally {
       this.importing.set(null);
     }
   }
 }
+
+const hitKey = (hit: LookupHit): string => `${hit.source}:${hit.id}`;

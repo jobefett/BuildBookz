@@ -9,6 +9,7 @@ import {
   cleanText,
   firstIsbn13,
   httpsUrl,
+  matchKey,
   parsePages,
   parseYear,
 } from './normalize.ts';
@@ -20,6 +21,8 @@ export type Fetch = typeof fetch;
 export interface Candidate {
   source: Source;
   id: string;
+  /** The Open Library work the hit belongs to (null for Google Books). */
+  work: string | null;
   title: string;
   authors: string[];
   year: number | null;
@@ -32,6 +35,8 @@ export interface Candidate {
 export interface BookRecord {
   external_source: Source;
   external_id: string;
+  /** The Open Library work (one catalogue row per work). */
+  work_id: string | null;
   title: string;
   authors: string[];
   publisher: string | null;
@@ -148,6 +153,7 @@ function olCandidate(doc: OlSearchDoc): Candidate[] {
     {
       source: 'openlibrary',
       id: key,
+      work: workId(doc.key),
       title,
       authors: cleanAuthors(doc.author_name),
       year: parseYear(edition?.publish_year?.[0] ?? doc.first_publish_year),
@@ -195,27 +201,27 @@ export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<Bo
   const work = workKey ? await getJson<OlWork>(fetchFn, `${OPEN_LIBRARY}${workKey}.json`) : null;
   if (isWork && !work) return null;
 
-  const authorKeys = (
-    edition?.authors?.map((a) => a.key) ??
-    work?.authors?.map((a) => a.author?.key).filter((k): k is string => !!k) ??
-    []
-  )
-    .filter((key) => /^\/authors\/OL\d{1,12}A$/.test(key))
-    .slice(0, 5);
-  const authors = await Promise.all(
-    authorKeys.map(async (key) => {
-      const author = await getJson<{ name?: string }>(fetchFn, `${OPEN_LIBRARY}${key}.json`);
-      return author?.name;
-    }),
+  // the edition's authors, or the work's when the edition names none (or only a placeholder
+  // such as "[author not identified]", which cleanAuthors drops)
+  const editionAuthors = await authorNames(
+    fetchFn,
+    edition?.authors?.map((a) => a.key),
   );
+  const authors = editionAuthors.length
+    ? editionAuthors
+    : await authorNames(
+        fetchFn,
+        work?.authors?.map((a) => a.author?.key).filter((k): k is string => !!k),
+      );
 
   const title = cleanText(edition?.title ?? work?.title, 300);
   if (!title) return null;
   return {
     external_source: 'openlibrary',
     external_id: id,
+    work_id: workId(workKey),
     title,
-    authors: cleanAuthors(authors),
+    authors,
     publisher: cleanText(edition?.publishers?.[0], 200),
     published_year: parseYear(edition?.publish_date ?? work?.first_publish_date),
     pages: parsePages(edition?.number_of_pages),
@@ -223,6 +229,24 @@ export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<Bo
     cover_url: olCover(edition?.covers?.[0] ?? work?.covers?.[0]),
     genres: mapGenres([...(work?.subjects ?? []), ...(edition?.subjects ?? [])]),
   };
+}
+
+/** Resolved, cleaned names of Open Library author keys (at most 5). */
+async function authorNames(fetchFn: Fetch, keys: readonly string[] | undefined): Promise<string[]> {
+  const valid = (keys ?? []).filter((key) => /^\/authors\/OL\d{1,12}A$/.test(key)).slice(0, 5);
+  const names = await Promise.all(
+    valid.map(async (key) => {
+      const author = await getJson<{ name?: string }>(fetchFn, `${OPEN_LIBRARY}${key}.json`);
+      return author?.name;
+    }),
+  );
+  return cleanAuthors(names);
+}
+
+/** "/works/OL893414W" → "OL893414W"; anything else → null. */
+function workId(key: string | null | undefined): string | null {
+  const id = key?.split('/').pop() ?? '';
+  return /^OL\d{1,12}W$/.test(id) ? id : null;
 }
 
 /** ISBN lookup: Open Library redirects /isbn/{isbn} to the edition. */
@@ -272,6 +296,7 @@ function googleRecord(volume: GoogleVolume): BookRecord | null {
   return {
     external_source: 'googlebooks',
     external_id: volume.id,
+    work_id: null,
     title,
     authors: cleanAuthors(info?.authors),
     publisher: cleanText(info?.publisher, 200),
@@ -333,6 +358,7 @@ export function toCandidate(record: BookRecord): Candidate {
   return {
     source: record.external_source,
     id: record.external_id,
+    work: record.work_id,
     title: record.title,
     authors: record.authors,
     year: record.published_year,
@@ -342,13 +368,17 @@ export function toCandidate(record: BookRecord): Candidate {
   };
 }
 
-/** Drops later candidates with an ISBN or (title + first author) already seen. */
+/**
+ * Keeps the first of each book: later candidates of the same Open Library work, with the same
+ * ISBN or with the same title and first author (any edition or year) are dropped.
+ */
 export function dedupeCandidates(candidates: readonly Candidate[]): Candidate[] {
   const seen = new Set<string>();
   return candidates.filter((c) => {
     const keys = [
+      c.work ? `work:${c.work}` : null,
       c.isbn13 ? `isbn:${c.isbn13}` : null,
-      `ta:${c.title.toLowerCase()}|${(c.authors[0] ?? '').toLowerCase()}|${c.year ?? ''}`,
+      `ta:${matchKey(c.title, c.authors[0])}`,
     ].filter((k): k is string => !!k);
     if (keys.some((k) => seen.has(k))) return false;
     keys.forEach((k) => seen.add(k));

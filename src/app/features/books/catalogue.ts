@@ -13,9 +13,11 @@ import { Auth } from '../../core/auth/auth';
 import { Books } from '../../core/books/books';
 import { isGenreId } from '../../core/books/genre-ids';
 import { genreLabel } from '../../core/books/genres';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { BookCover } from '../../shared/ui/book-cover';
 import { LoadMore } from '../../shared/ui/load-more';
+import { ShelfActions } from '../../shared/ui/shelf-actions';
 import { Skeleton } from '../../shared/ui/skeleton';
 
 const PAGE = 48;
@@ -24,7 +26,7 @@ const GENRE_TABS = 6;
 /** The catalogue: every book readers keep, most owned first, with genre tabs. */
 @Component({
   selector: 'app-catalogue',
-  imports: [RouterLink, DecimalPipe, BookCover, LoadMore, Skeleton],
+  imports: [RouterLink, DecimalPipe, BookCover, LoadMore, ShelfActions, Skeleton],
   templateUrl: './catalogue.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -55,4 +57,7 @@ export class Catalogue {
     pageSize: PAGE,
     load: ({ genre }, page) => this.books.catalogue(genre, page),
   });
+
+  /** The reader's shelf status of each listed book, for "U biblioteku" / "Želim". */
+  protected readonly shelf = shelfLookup(() => this.list.items().map((b) => b.id));
 }

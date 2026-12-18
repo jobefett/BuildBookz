@@ -81,6 +81,18 @@ export class Shelf {
     return new Set((data ?? []).map((row) => row.book_id));
   }
 
+  /** The signed-in reader's shelf status of each of these books (missing = not on the shelf). */
+  async statusAmong(bookIds: string[]): Promise<Map<string, ShelfStatus>> {
+    const user = this.auth.user();
+    if (!user || !this.supabase.client || !bookIds.length) return new Map();
+    const { data } = await this.supabase.db
+      .from('user_books')
+      .select('book_id, status')
+      .eq('user_id', user.id)
+      .in('book_id', bookIds);
+    return new Map((data ?? []).map((row) => [row.book_id, row.status as ShelfStatus]));
+  }
+
   async add(bookId: string, status: ShelfStatus): Promise<MyEntry | null> {
     const user = this.auth.user();
     if (!user) return null;

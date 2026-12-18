@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { openHydrated, signIn } from './support';
+import { openHydrated, shelve, signIn } from './support';
 
 test('a guest browses the catalogue and a book page', async ({ page }) => {
   await page.goto('/sr/books');
@@ -89,4 +89,48 @@ test('adding a book searches our own catalogue first', async ({ page, isMobile }
   // the ISBN finds the same book
   await page.getByRole('searchbox').fill('9788610039595');
   await expect(page.getByRole('link', { name: /Na Drini ćuprija/ })).toBeVisible();
+});
+
+test('a reader shelves several books from "Add a book" without leaving the page', async ({
+  page,
+  isMobile,
+}) => {
+  // books no other test counts; each project has its own reader
+  await signIn(page, isMobile ? 'nikolar@example.test' : 'markosf@example.test');
+  await shelve(page, 'margarita', 'none');
+  await shelve(page, 'prince', 'none');
+
+  await openHydrated(page, '/sr/books/add');
+  const search = page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' });
+  await search.fill('bulgakov');
+  await page.getByRole('button', { name: /U biblioteku.*Majstor i Margarita/ }).click();
+  await expect(page.getByText('„Majstor i Margarita“ je na tvojoj polici')).toBeVisible();
+  await expect(page.getByText(/U biblioteci.*Majstor i Margarita/)).toBeVisible();
+
+  await search.fill('mali princ');
+  await page.getByRole('button', { name: /Želim.*Mali princ/ }).click();
+  await expect(page.getByText('Dodato na listu želja')).toBeVisible();
+  await expect(page.getByText(/Želiš.*Mali princ/)).toBeVisible();
+  // a wish can still go to the library from here
+  await expect(page.getByRole('button', { name: /U biblioteku.*Mali princ/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/sr\/books\/add\?q=mali%20princ$/);
+
+  await page.goto('/sr/library');
+  await expect(page.getByRole('link', { name: /Majstor i Margarita/ })).toBeVisible();
+
+  await shelve(page, 'margarita', 'none');
+  await shelve(page, 'prince', 'none');
+});
+
+test('every catalogue book has the shelf buttons; a guest is sent to sign-in', async ({ page }) => {
+  await openHydrated(page, '/sr/books');
+  await page.getByRole('button', { name: /U biblioteku.*Hobit/ }).click();
+  await expect(page).toHaveURL(/\/sr\/login\?next=%2Fbooks$/);
+
+  // marko_sf owns Dina (no other test moves it), so the catalogue says so
+  await signIn(page, 'markosf@example.test');
+  await openHydrated(page, '/sr/books');
+  await expect(page.getByText(/U biblioteci.*Dina/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Želim.*Dina/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Želim.*Hobit/ })).toBeVisible();
 });

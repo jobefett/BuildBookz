@@ -7,6 +7,7 @@ import {
   cleanAuthors,
   cleanText,
   httpsUrl,
+  matchKey,
   parsePages,
   parseYear,
   slugCandidates,
@@ -50,6 +51,17 @@ describe('parsing', () => {
     expect(cleanText('   ', 10)).toBeNull();
     expect(cleanText('abcdef', 3)).toBe('abc');
     expect(cleanAuthors(['Ivo Andrić', ' Ivo Andrić ', '', null])).toEqual(['Ivo Andrić']);
+    expect(cleanAuthors(['[author not identified]', '[Unknown]', 'Kim Stanley Robinson'])).toEqual([
+      'Kim Stanley Robinson',
+    ]);
+  });
+  // the same examples as public.book_match_key() in supabase/tests/10_book_editions.test.sql
+  it('builds the title and first author key of a book', () => {
+    expect(matchKey('Na Drini ćuprija', 'Ivo Andrić')).toBe('na drini cuprija|ivo andric');
+    expect(matchKey('Derviš i smrt', 'Meša Selimović')).toBe('dervis i smrt|mesa selimovic');
+    expect(matchKey('Đavoli: roman', 'Đorđe X')).toBe('davoli|dorde x');
+    expect(matchKey('Dune: Deluxe Edition', 'Frank  Herbert')).toBe('dune|frank herbert');
+    expect(matchKey("Ender's Game", null)).toBe('ender s game|');
   });
   it('only lets https URLs through', () => {
     expect(httpsUrl('http://books.google.com/x?id=1')).toBe('https://books.google.com/x?id=1');

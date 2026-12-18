@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 
-import { openHydrated, signIn } from './support';
+import { openHydrated, shelve, signIn } from './support';
 
 /**
  * Phase 10a: friends, trade requests and "Books for you". Each project uses its own pair of
@@ -129,24 +129,6 @@ test('friends are for signed-in readers only', async ({ page }) => {
 });
 
 /** Puts a book on the signed-in reader's shelf as owned or wished for, or takes it off. */
-async function shelve(page: Page, slug: string, state: 'owned' | 'wishlist' | 'none') {
-  await openHydrated(page, `/sr/books/${slug}`);
-  const remove = page.getByRole('button', { name: 'Ukloni', exact: true });
-  if (await remove.isVisible()) {
-    await remove.click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Ukloni' }).click();
-  }
-  if (state === 'none') {
-    await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
-  } else if (state === 'owned') {
-    await page.getByRole('button', { name: '+ Dodaj na policu' }).click();
-    await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
-  } else {
-    await page.getByRole('button', { name: 'Želim je' }).click();
-    await expect(page.getByText('Na listi želja ✓')).toBeVisible();
-  }
-}
-
 test('guests see what is offered and wanted; their own requests need sign-in', async ({ page }) => {
   await page.goto('/sr/trades');
   await expect(page.getByRole('link', { name: 'Nude se' })).toHaveAttribute('aria-current', 'page');

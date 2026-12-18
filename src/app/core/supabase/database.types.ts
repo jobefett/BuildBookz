@@ -95,6 +95,7 @@ export type Database = {
           genres: string[];
           id: string;
           isbn13: string | null;
+          match_key: string | null;
           pages: number | null;
           published_year: number | null;
           publisher: string | null;
@@ -102,6 +103,7 @@ export type Database = {
           slug: string;
           title: string;
           updated_at: string;
+          work_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -113,6 +115,7 @@ export type Database = {
           genres?: string[];
           id?: string;
           isbn13?: string | null;
+          match_key?: never;
           pages?: number | null;
           published_year?: number | null;
           publisher?: string | null;
@@ -120,6 +123,7 @@ export type Database = {
           slug: string;
           title: string;
           updated_at?: string;
+          work_id?: string | null;
         };
         Update: {
           authors?: string[];
@@ -130,6 +134,7 @@ export type Database = {
           genres?: string[];
           id?: string;
           isbn13?: string | null;
+          match_key?: never;
           pages?: number | null;
           published_year?: number | null;
           publisher?: string | null;
@@ -137,6 +142,7 @@ export type Database = {
           slug?: string;
           title?: string;
           updated_at?: string;
+          work_id?: string | null;
         };
         Relationships: [];
       };
@@ -740,6 +746,7 @@ export type Database = {
           genres: string[];
           id: string;
           isbn13: string | null;
+          listed: boolean | null;
           owner_count: number | null;
           published_year: number | null;
           review_count: number | null;
@@ -978,10 +985,23 @@ export type Database = {
     Functions: {
       blocked_with: { Args: { other: string }; Returns: boolean };
       book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
+      book_match_key: { Args: { author: string; title: string }; Returns: string };
       can_message: { Args: { other: string }; Returns: boolean };
       complete_trade: { Args: { trade: string }; Returns: string };
       immutable_unaccent: { Args: { value: string }; Returns: string };
       mark_conversation_read: { Args: { other: string }; Returns: undefined };
+      match_books: {
+        Args: { items: Json };
+        Returns: {
+          external_id: string;
+          external_source: string;
+          id: string;
+          isbn13: string;
+          match_key: string;
+          slug: string;
+          work_id: string;
+        }[];
+      };
       my_connections: {
         Args: Record<PropertyKey, never>;
         Returns: {
