@@ -110,6 +110,20 @@
 .pb-line {
   stroke: var(--bb-line);
 }
+.pb-band {
+  fill: var(--bb-line);
+}
+.pb-band-accent {
+  fill: var(--bb-accent);
+  opacity: 0.85;
+}
+.pb-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  fill: var(--bb-muted);
+}
 
 @media (max-width: 860px) {
   .mono {

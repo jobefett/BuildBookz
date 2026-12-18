@@ -8,11 +8,12 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { CdkMenu, CdkMenuItem, CdkMenuItemCheckbox, CdkMenuTrigger } from '@angular/cdk/menu';
@@ -24,6 +25,7 @@ import { Auth } from '../auth/auth';
 import { injectLang } from '../i18n/locale';
 import { Badges } from '../social/badges';
 import { ThemeService } from '../theme/theme';
+import { NavHistory } from './nav-history';
 import { Avatar } from '../../shared/ui/avatar';
 import { Logo } from '../../shared/ui/logo';
 import { ToastHost, Toasts } from '../../shared/ui/toast';
@@ -33,6 +35,14 @@ interface NavItem {
   label: string;
   /** Which count of things waiting for the reader the item shows. */
   badge?: 'friends' | 'trades' | 'messages';
+  /** Guests see it too (the other items only lead to sign-in). */
+  public?: boolean;
+}
+
+interface NavGroup {
+  id: 'explore' | 'mine' | 'social';
+  label: string;
+  items: NavItem[];
 }
 
 const ABOVE: ConnectedPosition[] = [
@@ -52,6 +62,7 @@ const BELOW_END: ConnectedPosition[] = [
   imports: [
     RouterOutlet,
     RouterLink,
+    NgTemplateOutlet,
     CdkMenu,
     CdkMenuItem,
     CdkMenuItemCheckbox,
@@ -81,18 +92,61 @@ export class Shell {
   protected readonly above = ABOVE;
   protected readonly belowEnd = BELOW_END;
 
-  protected readonly nav: NavItem[] = [
-    { path: '/', label: $localize`:@@nav.home:Početna` },
-    { path: '/books', label: $localize`:@@nav.books:Knjige` },
-    { path: '/people', label: $localize`:@@nav.people:Čitaoci` },
-    { path: '/similar', label: $localize`:@@nav.similar:Sličan ukus` },
-    { path: '/stats', label: $localize`:@@nav.stats:Statistika` },
-    { path: '/friends', label: $localize`:@@nav.friends:Prijatelji`, badge: 'friends' },
-    { path: '/trades', label: $localize`:@@nav.trades:Razmene`, badge: 'trades' },
-    { path: '/messages', label: $localize`:@@nav.messages:Poruke`, badge: 'messages' },
-    { path: '/library', label: $localize`:@@nav.library:Moja biblioteka` },
-    { path: '/profile', label: $localize`:@@nav.profile:Moj profil` },
+  protected readonly home: NavItem = {
+    path: '/',
+    label: $localize`:@@nav.home:Početna`,
+    public: true,
+  };
+  private readonly allGroups: NavGroup[] = [
+    {
+      id: 'explore',
+      label: $localize`:@@nav.group.explore:Istraži`,
+      items: [
+        { path: '/books', label: $localize`:@@nav.books:Knjige`, public: true },
+        { path: '/people', label: $localize`:@@nav.people:Čitaoci`, public: true },
+        { path: '/stats', label: $localize`:@@nav.stats:Statistika`, public: true },
+      ],
+    },
+    {
+      id: 'mine',
+      label: $localize`:@@nav.group.mine:Moje`,
+      items: [
+        { path: '/library', label: $localize`:@@nav.library:Moja biblioteka` },
+        { path: '/profile', label: $localize`:@@nav.profile:Moj profil` },
+        { path: '/similar', label: $localize`:@@nav.similar:Sličan ukus` },
+      ],
+    },
+    {
+      id: 'social',
+      label: $localize`:@@nav.group.social:Društvo`,
+      items: [
+        { path: '/friends', label: $localize`:@@nav.friends:Prijatelji`, badge: 'friends' },
+        {
+          path: '/trades',
+          label: $localize`:@@nav.trades:Razmene`,
+          badge: 'trades',
+          public: true,
+        },
+        { path: '/messages', label: $localize`:@@nav.messages:Poruke`, badge: 'messages' },
+      ],
+    },
   ];
+
+  /** The groups and items this reader sees (a guest only the public ones). */
+  protected readonly groups = computed(() => {
+    const signedIn = this.auth.signedIn();
+    return this.allGroups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => signedIn || item.public),
+      }))
+      .filter((group) => group.items.length);
+  });
+
+  /** The sum of a group's counts, shown on it while it is closed. */
+  protected groupBadge(group: NavGroup): number {
+    return group.items.reduce((sum, item) => sum + this.badgeOf(item), 0);
+  }
 
   /** The number on a menu item (0: no badge). */
   protected badgeOf(item: NavItem): number {
@@ -114,20 +168,33 @@ export class Shell {
     { initialValue: this.router.url },
   );
 
-  /** The navigation item for the current page (a profile belongs to "My profile" or "Readers"). */
-  protected readonly activePath = computed(() => {
-    const url = this.url().split(/[?#]/)[0];
-    if (url.startsWith('/u/')) {
-      const mine = this.auth.profile()?.username;
-      return mine && url === `/u/${mine}` ? '/profile' : '/people';
-    }
-    if (url === '/') return '/';
-    return (
-      this.nav.find(
-        (item) => item.path !== '/' && (url === item.path || url.startsWith(`${item.path}/`)),
-      )?.path ?? null
-    );
+  /** The navigation item for the current page (a book page keeps the one it was opened from). */
+  protected readonly activePath = inject(NavHistory).section;
+
+  /**
+   * Open groups: the active page's group opens on every navigation, the others keep what
+   * the reader chose during this visit. Rendered on the server, so nothing jumps.
+   */
+  protected readonly openGroups = linkedSignal<string | undefined, ReadonlySet<string>>({
+    source: () =>
+      this.allGroups.find((group) => group.items.some((item) => item.path === this.activePath()))
+        ?.id,
+    computation: (active, previous) => {
+      const open = new Set(previous?.value);
+      if (active) open.add(active);
+      return open;
+    },
   });
+
+  protected toggled(id: string, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    if (open === this.openGroups().has(id)) return;
+    const next = new Set(this.openGroups());
+    if (open) next.add(id);
+    else next.delete(id);
+    this.openGroups.set(next);
+    if (this.browser) setTimeout(() => this.resetMarker());
+  }
 
   /** The same page in the other language (a full page load: each language is its own build). */
   protected readonly otherLang = computed(() => {
@@ -174,9 +241,12 @@ export class Shell {
       this.markerTop.set(link.offsetTop + (link.offsetHeight - 20) / 2);
   }
 
+  /** The marker sits on the active item, or on its group while that group is closed. */
   protected resetMarker(): void {
     const active = this.navEl().nativeElement.querySelector<HTMLElement>('[aria-current="page"]');
-    if (active) this.moveMarker(active);
+    const closed = active?.closest('details:not([open])')?.querySelector('summary');
+    if (closed instanceof HTMLElement) this.moveMarker(closed);
+    else if (active) this.moveMarker(active);
     else this.markerTop.set(null);
   }
 

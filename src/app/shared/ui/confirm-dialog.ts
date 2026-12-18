@@ -11,7 +11,7 @@ export interface ConfirmData {
 @Component({
   selector: 'bb-confirm-dialog',
   template: `
-    <h2 id="confirm-title" class="font-serif text-2xl">{{ data.title }}</h2>
+    <h2 id="confirm-title" class="text-2xl font-semibold tracking-[-0.02em]">{{ data.title }}</h2>
     <p class="mt-3 text-muted">{{ data.message }}</p>
     <div class="mt-7 flex justify-end gap-2.5">
       <button

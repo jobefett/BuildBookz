@@ -36,7 +36,7 @@
         >
       </h1>
       <div class="rule"></div>
-      <p class="mt-8 max-w-md font-serif text-lg text-muted" i18n="@@home.hero.subtitle">
+      <p class="mt-8 max-w-md text-lg text-muted" i18n="@@home.hero.subtitle">
         Vodi svoju policu, ocenjuj knjige i pronađi čitaoce sličnog ukusa.
       </p>
       <a class="bb-btn bb-btn-primary mt-6" routerLink="/register" i18n="@@home.hero.cta"
@@ -69,6 +69,26 @@
               y2="262"
               stroke-width="1"
             />
+            @for (band of book.bands; track $index) {
+              <rect
+                class="pb-band"
+                [class.pb-band-accent]="book.accent && $first"
+                [attr.x]="book.x + 8"
+                [attr.y]="band"
+                [attr.width]="book.w - 12"
+                height="3"
+              />
+            }
+            <text
+              class="pb-title"
+              [attr.x]="book.cx"
+              [attr.y]="book.cy"
+              text-anchor="middle"
+              dominant-baseline="central"
+              [attr.transform]="book.rotate"
+            >
+              {{ book.title }}
+            </text>
           </g>
         }
         <g class="mark">

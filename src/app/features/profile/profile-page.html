@@ -56,7 +56,9 @@
   </section>
 
   @if (profile.bio) {
-    <p class="mt-5.5 max-w-[560px] font-serif text-lg whitespace-pre-line">{{ profile.bio }}</p>
+    <p class="mt-5.5 max-w-[560px] text-base leading-relaxed whitespace-pre-line">
+      {{ profile.bio }}
+    </p>
   }
   <p class="mt-4.5 flex flex-wrap gap-4 text-sm text-muted sm:gap-7">
     <span i18n="@@profile.count.owned"
@@ -196,7 +198,7 @@
             </span>
             <bb-stars class="shrink-0" [value]="review.rating" />
           </header>
-          <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
+          <p class="mt-2.5 text-base leading-relaxed whitespace-pre-line">
             {{ review.body }}
           </p>
         </article>

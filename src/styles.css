@@ -121,12 +121,16 @@
   --ease-bb: var(--bb-ease);
   --ease-spring: var(--bb-ease-spring);
   --font-sans: 'Figtree', system-ui, sans-serif;
-  --font-serif: 'Newsreader', Georgia, serif;
   --animate-fade: bb-fade 0.35s ease-out;
   --animate-pop: bb-pop 0.16s ease-out;
   --animate-up: bb-up 0.45s var(--bb-ease) backwards;
 }
 
+@keyframes bb-cover-in {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes bb-fade {
   from {
     opacity: 0;
@@ -282,22 +286,31 @@
     }
   }
 
+  /* one font family everywhere (Figtree); titles get their weight from 600, not a serif */
   .bb-title {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: 44px;
+    font-weight: 600;
+    font-size: 40px;
     line-height: 1.1;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.025em;
   }
   .bb-sub {
-    font-family: var(--font-serif);
-    font-size: 19px;
+    font-size: 17px;
     color: var(--bb-muted);
     margin-top: 6px;
   }
   @media (max-width: 860px) {
     .bb-title {
-      font-size: 34px;
+      font-size: 31px;
+    }
+  }
+
+  /* a real cover fades in over the drawn one once it has loaded (shared/ui/book-cover.ts) */
+  .bb-cover-fade {
+    animation: bb-cover-in 0.22s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bb-cover-fade {
+      animation: none;
     }
   }
 

@@ -1,8 +1,18 @@
-<a
-  class="inline-flex items-center gap-1.5 text-sm text-muted no-underline transition-[color,gap] hover:gap-2.5 hover:text-ink"
-  routerLink="/books"
-  ><span aria-hidden="true">←</span> <ng-container i18n="@@book.back">Sve knjige</ng-container></a
->
+<!-- back to the page the reader came from in the app; "All books" after a direct visit -->
+@if (back(); as back) {
+  <a
+    class="inline-flex items-center gap-1.5 text-sm text-muted no-underline transition-[color,gap] hover:gap-2.5 hover:text-ink"
+    [routerLink]="back.link"
+    ><span aria-hidden="true">←</span>
+    <span><span class="sr-only" i18n="@@book.backTo">Nazad:</span> {{ back.title }}</span></a
+  >
+} @else {
+  <a
+    class="inline-flex items-center gap-1.5 text-sm text-muted no-underline transition-[color,gap] hover:gap-2.5 hover:text-ink"
+    routerLink="/books"
+    ><span aria-hidden="true">←</span> <ng-container i18n="@@book.back">Sve knjige</ng-container></a
+  >
+}
 
 @if (notFound()) {
   <h1 class="bb-title mt-6" i18n="@@book.notFound">Knjiga nije pronađena</h1>
@@ -387,7 +397,7 @@
         </span>
         <bb-stars [value]="review.rating" />
       </header>
-      <p class="mt-2.5 font-serif text-[17px] leading-normal whitespace-pre-line">
+      <p class="mt-2.5 text-base leading-relaxed whitespace-pre-line">
         {{ review.body }}
       </p>
       @if (mine) {

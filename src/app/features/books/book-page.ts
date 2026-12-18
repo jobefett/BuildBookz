@@ -18,6 +18,7 @@ import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
 import { genreLabel } from '../../core/books/genres';
 import { pagedResource } from '../../core/data/paged';
+import { NavHistory } from '../../core/layout/nav-history';
 import { AppSettled } from '../../core/data/settled';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
@@ -76,6 +77,13 @@ export class BookPage {
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
+  private readonly history = inject(NavHistory);
+
+  /** The in-app page the reader came from, with its tab and filters (none after a direct visit). */
+  protected readonly back = computed(() => {
+    const from = this.history.from();
+    return from ? { title: from.title, link: this.router.parseUrl(from.url) } : null;
+  });
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   protected readonly auth = inject(Auth);
 

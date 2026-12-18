@@ -21,36 +21,37 @@
         [style.top.px]="markerTop() ?? 0"
         [style.opacity]="markerTop() === null ? 0 : 1"
       ></span>
-      @for (item of nav; track item.path) {
-        <a
-          [routerLink]="item.path"
-          [attr.aria-current]="activePath() === item.path ? 'page' : null"
-          (mouseenter)="moveMarker($event.target)"
-          (focus)="moveMarker($event.target)"
-          >{{ item.label }}
-          @if (badgeOf(item); as count) {
-            <span class="count" aria-hidden="true">{{ count }}</span>
-            @if (item.badge === 'messages') {
-              <span class="sr-only" i18n="@@nav.unread"
+      <ng-container *ngTemplateOutlet="navLink; context: { $implicit: home }" />
+      @for (group of groups(); track group.id) {
+        <details [open]="openGroups().has(group.id)" (toggle)="toggled(group.id, $event)">
+          <summary (mouseenter)="moveMarker($event.target)" (focus)="moveMarker($event.target)">
+            {{ group.label }}
+            @if (!openGroups().has(group.id) && groupBadge(group); as count) {
+              <span class="count" aria-hidden="true">{{ count }}</span>
+              <span class="sr-only" i18n="@@nav.groupWaiting"
                 >({count, plural,
-                  one {{{ count }} nepročitana poruka}
-                  few {{{ count }} nepročitane poruke}
-                  other {{{ count }} nepročitanih poruka}
-
-                })</span
-              >
-            } @else {
-              <span class="sr-only" i18n="@@nav.waiting"
-                >({count, plural,
-                  one {{{ count }} novi zahtev}
-                  few {{{ count }} nova zahteva}
-                  other {{{ count }} novih zahteva}
+                  one {{{ count }} novo}
+                  few {{{ count }} nova}
+                  other {{{ count }} novih}
 
                 })</span
               >
             }
+            <svg lucideChevronDown class="chev size-3.5" aria-hidden="true"></svg>
+          </summary>
+          @for (item of group.items; track item.path) {
+            <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
           }
-        </a>
+        </details>
+      }
+      @if (!auth.signedIn()) {
+        <p class="guest-note">
+          <ng-container i18n="@@nav.guestNote"
+            >Posle prijave ovde su i tvoja biblioteka, prijatelji, poruke i sličan
+            ukus.</ng-container
+          >
+          &ngsp;<a routerLink="/login" i18n="@@nav.guestNote.signIn">Prijavi se</a>
+        </p>
       }
     </nav>
 
@@ -140,6 +141,38 @@
 
 <div class="scrim" [class.open]="drawerOpen()" (click)="closeDrawer()" aria-hidden="true"></div>
 <bb-toasts />
+
+<ng-template #navLink let-item>
+  <a
+    [routerLink]="item.path"
+    [attr.aria-current]="activePath() === item.path ? 'page' : null"
+    (mouseenter)="moveMarker($event.target)"
+    (focus)="moveMarker($event.target)"
+    >{{ item.label }}
+    @if (badgeOf(item); as count) {
+      <span class="count" aria-hidden="true">{{ count }}</span>
+      @if (item.badge === 'messages') {
+        <span class="sr-only" i18n="@@nav.unread"
+          >({count, plural,
+            one {{{ count }} nepročitana poruka}
+            few {{{ count }} nepročitane poruke}
+            other {{{ count }} nepročitanih poruka}
+
+          })</span
+        >
+      } @else {
+        <span class="sr-only" i18n="@@nav.waiting"
+          >({count, plural,
+            one {{{ count }} novi zahtev}
+            few {{{ count }} nova zahteva}
+            other {{{ count }} novih zahteva}
+
+          })</span
+        >
+      }
+    }
+  </a>
+</ng-template>
 
 <ng-template #topMenu>
   <div class="bb-menu" cdkMenu>
