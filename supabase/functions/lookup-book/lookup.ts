@@ -2,12 +2,13 @@
  * The lookup-book flow without Deno or database specifics (tested with Vitest):
  *  - search: catalogue first for an ISBN, then Open Library, then Google Books (only with a key);
  *    candidates that are already in the catalogue carry their slug.
- *  - import: an already stored record is returned as it is (the catalogue is the cache);
- *    otherwise the full record is fetched, gets a free slug and is inserted.
+ *  - import: an already stored book is returned as it is (the catalogue is the cache): the
+ *    same record, the same Open Library work, the same ISBN, or the same title and first
+ *    author (another edition); otherwise the full record gets a free slug and is inserted.
  */
 import { z } from 'npm:zod@4';
 
-import { slugCandidates, toIsbn13 } from './normalize.ts';
+import { matchKey, slugCandidates, toIsbn13 } from './normalize.ts';
 import {
   type BookRecord,
   type Candidate,
@@ -50,12 +51,24 @@ export interface StoredBook {
   isbn13: string | null;
   external_source: string;
   external_id: string | null;
+  work_id: string | null;
+  /** public.book_match_key(title, first author) */
+  match_key: string;
+}
+
+/** A title and first author to look up by public.book_match_key(). */
+export interface TitleAuthor {
+  title: string;
+  author: string | null;
 }
 
 /** What the function needs from the database (service role). */
 export interface BookStore {
   findByExternal(source: Source, ids: string[]): Promise<StoredBook[]>;
   findByIsbn(isbns: string[]): Promise<StoredBook[]>;
+  findByWork(works: string[]): Promise<StoredBook[]>;
+  /** Stored books with the same title and first author, oldest first. */
+  matchBooks(items: TitleAuthor[]): Promise<StoredBook[]>;
   takenSlugs(slugs: string[]): Promise<Set<string>>;
   /** Null when a unique constraint was hit (another request stored it first). */
   insert(book: BookRecord & { slug: string }): Promise<StoredBook | null>;
@@ -67,7 +80,8 @@ export interface LookupDeps {
   googleKey: string | null;
 }
 
-export type SearchHit = Candidate & { slug: string | null };
+/** A candidate with the catalogue book it already is (slug and id), if any. */
+export type SearchHit = Candidate & { slug: string | null; book_id: string | null };
 
 /** One page of search results; `hasMore` when the next page has more. */
 export interface SearchPage {
@@ -133,23 +147,50 @@ async function searchText(
   return { candidates: results, hasMore: page < MAX_PAGE && page * PAGE_SIZE < total };
 }
 
-/** Adds the catalogue slug to candidates that are already stored (by record or by ISBN). */
-async function markStored(store: BookStore, candidates: Candidate[]): Promise<SearchHit[]> {
+/**
+ * Adds the catalogue slug to candidates that are already stored: the same record, the same
+ * Open Library work, the same ISBN, or the same title and first author.
+ */
+export async function markStored(store: BookStore, candidates: Candidate[]): Promise<SearchHit[]> {
   if (!candidates.length) return [];
   const bySource = (source: Source) =>
     candidates.filter((c) => c.source === source).map((c) => c.id);
   const isbns = candidates.map((c) => c.isbn13).filter((i): i is string => !!i);
-  const [ol, google, byIsbn] = await Promise.all([
+  const works = candidates.map((c) => c.work).filter((w): w is string => !!w);
+  const [ol, google, byIsbn, byWork, byTitle] = await Promise.all([
     store.findByExternal('openlibrary', bySource('openlibrary')),
     store.findByExternal('googlebooks', bySource('googlebooks')),
     store.findByIsbn(isbns),
+    store.findByWork(works),
+    store.matchBooks(candidates.map(titleAuthor)),
   ]);
   return candidates.map((c) => {
+    const key = matchKey(c.title, c.authors[0]);
     const stored =
       [...ol, ...google].find((b) => b.external_source === c.source && b.external_id === c.id) ??
-      (c.isbn13 ? byIsbn.find((b) => b.isbn13 === c.isbn13) : undefined);
-    return { ...c, slug: stored?.slug ?? null };
+      (c.work ? byWork.find((b) => b.work_id === c.work) : undefined) ??
+      (c.isbn13 ? byIsbn.find((b) => b.isbn13 === c.isbn13) : undefined) ??
+      byTitle.find((b) => b.match_key === key);
+    return { ...c, slug: stored?.slug ?? null, book_id: stored?.id ?? null };
   });
+}
+
+const titleAuthor = (book: { title: string; authors: string[] }): TitleAuthor => ({
+  title: book.title,
+  author: book.authors[0] ?? null,
+});
+
+/** The book already in the catalogue for this record, if any (another edition counts). */
+async function storedCopy(store: BookStore, record: BookRecord): Promise<StoredBook | undefined> {
+  if (record.work_id) {
+    const sameWork = (await store.findByWork([record.work_id]))[0];
+    if (sameWork) return sameWork;
+  }
+  if (record.isbn13) {
+    const sameIsbn = (await store.findByIsbn([record.isbn13]))[0];
+    if (sameIsbn) return sameIsbn;
+  }
+  return (await store.matchBooks([titleAuthor(record)]))[0];
 }
 
 export async function importBook(
@@ -173,10 +214,8 @@ export async function importBook(
   }
   if (!record) throw new LookupError('not_found');
 
-  if (record.isbn13) {
-    const sameIsbn = (await deps.store.findByIsbn([record.isbn13]))[0];
-    if (sameIsbn) return pick(sameIsbn);
-  }
+  const copy = await storedCopy(deps.store, record);
+  if (copy) return pick(copy);
 
   // two tries: a parallel import of the same book or a slug taken in between
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -187,8 +226,7 @@ export async function importBook(
     const inserted = await deps.store.insert({ ...record, slug });
     if (inserted) return pick(inserted);
     const raced =
-      (await deps.store.findByExternal(source, [id]))[0] ??
-      (record.isbn13 ? (await deps.store.findByIsbn([record.isbn13]))[0] : undefined);
+      (await deps.store.findByExternal(source, [id]))[0] ?? (await storedCopy(deps.store, record));
     if (raced) return pick(raced);
   }
   throw new LookupError('conflict');

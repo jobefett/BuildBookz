@@ -67,12 +67,15 @@ export function cleanText(value: string | null | undefined, max: number): string
   return text.length > max ? text.slice(0, max).trimEnd() : text;
 }
 
-/** Distinct, trimmed author names (at most 10). */
+/**
+ * Distinct, trimmed author names (at most 10). Library placeholders in brackets, such as
+ * "[author not identified]" or "[Unknown]", are not names and are dropped.
+ */
 export function cleanAuthors(values: readonly (string | null | undefined)[] | undefined): string[] {
   const out: string[] = [];
   for (const value of values ?? []) {
     const name = cleanText(value, 200);
-    if (name && !out.includes(name)) out.push(name);
+    if (name && !/^\[.*\]$/.test(name) && !out.includes(name)) out.push(name);
     if (out.length === 10) break;
   }
   return out;
@@ -167,4 +170,24 @@ export function slugCandidates(title: string, authors: readonly string[]): strin
   const numbered = withAuthor ?? base;
   for (let n = 2; n <= 20; n++) out.push(`${numbered}-${n}`);
   return out;
+}
+
+/** Lower case without accents (đ → d as well) and without punctuation, spaces collapsed. */
+function plain(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * "Title|first author" without the subtitle, accents, punctuation or case: the same book from
+ * another edition or source has the same key. Mirrors public.book_match_key() in the database,
+ * which decides for stored books; this one only merges search results.
+ */
+export function matchKey(title: string, author: string | null | undefined): string {
+  return `${plain(title.split(':')[0] ?? '')}|${plain(author ?? '')}`;
 }

@@ -11,6 +11,7 @@ import {
   requestSchema,
   search,
 } from './lookup.ts';
+import { matchKey } from './normalize.ts';
 import type { BookRecord, Fetch } from './sources.ts';
 
 /** Answers known URLs (by path prefix) with JSON, everything else with 404. */
@@ -26,22 +27,33 @@ function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): Fetch
   }) as Fetch;
 }
 
-function memoryStore(initial: StoredBook[] = []) {
-  const books = [...initial];
+/** A stored row for tests: work and title-author key are optional. */
+type Row = Omit<StoredBook, 'work_id' | 'match_key'> &
+  Partial<Pick<StoredBook, 'work_id' | 'match_key'>>;
+
+function memoryStore(initial: Row[] = []) {
+  const books: StoredBook[] = initial.map((b) => ({ work_id: null, match_key: '', ...b }));
   const inserted: (BookRecord & { slug: string })[] = [];
   const store: BookStore = {
     findByExternal: async (source, ids) =>
       books.filter((b) => b.external_source === source && ids.includes(b.external_id ?? '')),
     findByIsbn: async (isbns) => books.filter((b) => b.isbn13 && isbns.includes(b.isbn13)),
+    findByWork: async (works) => books.filter((b) => b.work_id && works.includes(b.work_id)),
+    matchBooks: async (items) => {
+      const keys = items.map((i) => matchKey(i.title, i.author));
+      return books.filter((b) => keys.includes(b.match_key));
+    },
     takenSlugs: async (slugs) => new Set(books.map((b) => b.slug).filter((s) => slugs.includes(s))),
     insert: async (book) => {
       if (books.some((b) => b.slug === book.slug)) return null;
-      const row = {
+      const row: StoredBook = {
         id: `id-${books.length + 1}`,
         slug: book.slug,
         isbn13: book.isbn13,
         external_source: book.external_source,
         external_id: book.external_id,
+        work_id: book.work_id,
+        match_key: matchKey(book.title, book.authors[0]),
       };
       books.push(row);
       inserted.push(book);
@@ -118,6 +130,7 @@ describe('importBook', () => {
     expect(inserted[0]).toMatchObject({
       external_source: 'openlibrary',
       external_id: 'OL22597282M',
+      work_id: 'OL893414W',
       title: 'Dune',
       authors: ['Frank Herbert'],
       publisher: 'Ace Books',
@@ -162,6 +175,56 @@ describe('importBook', () => {
     const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
     expect(book).toEqual({ id: 'b2', slug: 'dina' });
     expect(inserted).toEqual([]);
+  });
+
+  it('returns the stored book of the same Open Library work (another edition)', async () => {
+    const { store, inserted } = memoryStore([
+      {
+        id: 'b3',
+        slug: 'dina',
+        isbn13: null,
+        external_source: 'openlibrary',
+        external_id: 'OL1M',
+        work_id: 'OL893414W',
+      },
+    ]);
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
+    expect(book).toEqual({ id: 'b3', slug: 'dina' });
+    expect(inserted).toEqual([]);
+  });
+
+  it('returns the stored book with the same title and first author from another source', async () => {
+    const { store, inserted } = memoryStore([
+      {
+        id: 'b4',
+        slug: 'dune',
+        isbn13: null,
+        external_source: 'googlebooks',
+        external_id: 'abcdEFGH12',
+        match_key: 'dune|frank herbert',
+      },
+    ]);
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
+    expect(book).toEqual({ id: 'b4', slug: 'dune' });
+    expect(inserted).toEqual([]);
+  });
+
+  it("takes the work's authors when the edition names only a placeholder", async () => {
+    const { store, inserted } = memoryStore();
+    const routes = {
+      ...OL_ROUTES,
+      'openlibrary.org/books/OL22597282M.json': {
+        ...OL_EDITION,
+        authors: [{ key: '/authors/OL2965820A' }],
+      },
+      'openlibrary.org/works/OL893414W.json': {
+        ...OL_WORK,
+        authors: [{ author: { key: '/authors/OL79034A' } }],
+      },
+      'openlibrary.org/authors/OL2965820A.json': { name: '[author not identified]' },
+    };
+    await importBook(deps(fakeFetch(routes), store), 'openlibrary', 'OL22597282M');
+    expect(inserted[0]?.authors).toEqual(['Frank Herbert']);
   });
 
   it('reports a missing record and an unavailable source', async () => {
@@ -234,9 +297,38 @@ describe('search', () => {
         publisher: 'Ace Books',
         isbn13: '9780441172719',
         cover_url: 'https://covers.openlibrary.org/b/id/15166231-M.jpg',
+        work: 'OL893414W',
         slug: 'dune',
+        book_id: 'b1',
       },
     ]);
+  });
+
+  it('shows one hit per book: other works with the same title and author are dropped', async () => {
+    const { store } = memoryStore([
+      {
+        id: 'b5',
+        slug: 'dina',
+        isbn13: null,
+        external_source: 'openlibrary',
+        external_id: 'OL1M',
+        work_id: 'OL893414W',
+      },
+    ]);
+    const doc = searchDoc.docs[0]!;
+    const twin = {
+      ...doc,
+      key: '/works/OL9W',
+      title: 'Dune: Deluxe Edition',
+      first_publish_year: 2019,
+      editions: { docs: [{ key: '/books/OL9M', title: 'Dune: Deluxe Edition' }] },
+    };
+    const { results } = await search(
+      deps(fakeFetch({ 'openlibrary.org/search.json': { docs: [doc, twin] } }), store),
+      'dune',
+      'sr',
+    );
+    expect(results.map((r) => [r.id, r.slug, r.book_id])).toEqual([['OL22597282M', 'dina', 'b5']]);
   });
 
   it('asks Google Books only with a key and when Open Library finds too little', async () => {

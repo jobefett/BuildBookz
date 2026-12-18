@@ -313,7 +313,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.sidebar" datatype="html">
@@ -360,53 +360,53 @@
         <source>Prijavi se</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">52,55</context>
+          <context context-type="linenumber">53,56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.lightTheme" datatype="html">
         <source>Svetla tema</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">61,62</context>
+          <context context-type="linenumber">62,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.darkTheme.short" datatype="html">
         <source>Tamna tema</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">63,65</context>
+          <context context-type="linenumber">64,66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.accountHint" datatype="html">
         <source>(moj nalog)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">88,90</context>
+          <context context-type="linenumber">89,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.signIn" datatype="html">
         <source>Prijavi se →</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">95,99</context>
+          <context context-type="linenumber">96,100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.search" datatype="html">
         <source>Pretraga</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">106,108</context>
+          <context context-type="linenumber">107,109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.open" datatype="html">
         <source>Meni</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">118,119</context>
+          <context context-type="linenumber">119,120</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">130,131</context>
+          <context context-type="linenumber">131,132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.unread" datatype="html">
@@ -418,14 +418,14 @@
           }" xid="5658082709715051264"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">155,162</context>
+          <context context-type="linenumber">156,163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7088649297430824891" datatype="html">
         <source>{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> nepročitana poruka} few {<x id="INTERPOLATION"/> nepročitane poruke} other {<x id="INTERPOLATION"/> nepročitanih poruka}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">155,158</context>
+          <context context-type="linenumber">156,159</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/messages/messages.html</context>
@@ -441,39 +441,39 @@
           }" xid="1165596296788475631"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">164,172</context>
+          <context context-type="linenumber">165,173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7695506939679758426" datatype="html">
         <source>{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> novi zahtev} few {<x id="INTERPOLATION"/> nova zahteva} other {<x id="INTERPOLATION"/> novih zahteva}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">164,167</context>
+          <context context-type="linenumber">165,168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.darkTheme" datatype="html">
         <source> Tamna tema </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">186,189</context>
+          <context context-type="linenumber">187,190</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.signOut" datatype="html">
         <source> Odjavi se </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">203,205</context>
+          <context context-type="linenumber">204,206</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">224,226</context>
+          <context context-type="linenumber">225,227</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.signIn" datatype="html">
         <source>Prijavi se</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">206,209</context>
+          <context context-type="linenumber">207,210</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
@@ -484,11 +484,11 @@
         <source>Moj profil</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">213,214</context>
+          <context context-type="linenumber">214,215</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">111</context>
+          <context context-type="linenumber">115</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
@@ -499,95 +499,95 @@
         <source>Moja biblioteka</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">215,218</context>
+          <context context-type="linenumber">216,219</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">110</context>
+          <context context-type="linenumber">114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.group.explore" datatype="html">
         <source>Istraži</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.books" datatype="html">
         <source>Knjige</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.people" datatype="html">
         <source>Čitaoci</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.stats" datatype="html">
         <source>Statistika</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.group.mine" datatype="html">
         <source>Moje</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">112</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.similar" datatype="html">
         <source>Sličan ukus</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">112</context>
+          <context context-type="linenumber">116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.group.social" datatype="html">
         <source>Društvo</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.friends" datatype="html">
         <source>Prijatelji</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">119</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.trades" datatype="html">
         <source>Razmene</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.messages" datatype="html">
         <source>Poruke</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.account" datatype="html">
         <source>Moj nalog</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">211</context>
+          <context context-type="linenumber">215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.signedOut" datatype="html">
         <source>Odjavljen si.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">262</context>
+          <context context-type="linenumber">266</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.default" datatype="html">
@@ -997,7 +997,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.hint" datatype="html">
-        <source> Prvo tražimo u našem katalogu, a zatim u Open Library. Knjigu koju izabereš dodajemo u katalog, pa je možeš staviti na policu. </source>
+        <source> Prvo tražimo u našem katalogu, a zatim u Open Library. Svaku knjigu odmah stavi u biblioteku ili na listu želja, ili otvori njenu stranicu. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
           <context context-type="linenumber">24,27</context>
@@ -1014,70 +1014,70 @@
         <source>Iz Open Library i Google Books</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">42,43</context>
+          <context context-type="linenumber">49,50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.adding" datatype="html">
         <source>Dodajem…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">60,61</context>
+          <context context-type="linenumber">69,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.open" datatype="html">
         <source>Otvori →</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">62,63</context>
+          <context context-type="linenumber">71,72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.choose" datatype="html">
         <source>Izaberi →</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">64,65</context>
+          <context context-type="linenumber">73,74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.searching" datatype="html">
         <source>Tražim…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">80,82</context>
+          <context context-type="linenumber">96,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.error.search" datatype="html">
         <source> Open Library trenutno ne odgovara. Pokušaj ponovo za koji trenutak. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">84,86</context>
+          <context context-type="linenumber">100,102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.nothing" datatype="html">
         <source> Nismo našli ništa za „<x id="INTERPOLATION" equiv-text="{{ term() }}"/>“. Probaj drugačiji naslov, samo prezime autora ili ISBN sa poleđine knjige. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">88,90</context>
+          <context context-type="linenumber">104,106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.toLibrary" datatype="html">
         <source>← Moja biblioteka</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">96,98</context>
+          <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.error.unavailable" datatype="html">
         <source>Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.error.failed" datatype="html">
         <source>Knjigu nije moguće dodati. Pokušaj ponovo.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">209</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.backTo" datatype="html">
@@ -1431,6 +1431,10 @@
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
           <context context-type="linenumber">159</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">185</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="review.ratingSaved" datatype="html">
         <source>Ocena je sačuvana.</source>
@@ -1460,12 +1464,20 @@
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
           <context context-type="linenumber">375</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">160</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="book.toast.wished" datatype="html">
         <source>Dodato na listu želja</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
           <context context-type="linenumber">335</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.toast.unread" datatype="html">
@@ -1592,7 +1604,7 @@
         <source>Ovde još nema knjiga.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
-          <context context-type="linenumber">61,63</context>
+          <context context-type="linenumber">68,70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.title.edit" datatype="html">
@@ -2495,7 +2507,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">77,81</context>
+          <context context-type="linenumber">79,83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.photo.uploading" datatype="html">
@@ -2636,7 +2648,7 @@
       &gt;"/>na polici</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">63,66</context>
+          <context context-type="linenumber">65,68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.count.read" datatype="html">
@@ -2644,7 +2656,7 @@
       &gt;"/>pročitano</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">67,70</context>
+          <context context-type="linenumber">69,72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.count.reviews" datatype="html">
@@ -2652,98 +2664,98 @@
       &gt;"/><x id="ICU" equiv-text="{counts().reviews, plural, one {recenzija} few {recenzije} other {recenzija}}" xid="5864832840294206903"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">71,75</context>
+          <context context-type="linenumber">73,77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5864832840294206903" datatype="html">
         <source>{VAR_PLURAL, plural, one {recenzija} few {recenzije} other {recenzija}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tabs" datatype="html">
         <source>Sadržaj profila</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">86,89</context>
+          <context context-type="linenumber">88,91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.books" datatype="html">
         <source> Knjige (<x id="INTERPOLATION" equiv-text="{{ counts().books }}"/>) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">98,100</context>
+          <context context-type="linenumber">100,102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.trade" datatype="html">
         <source> Za razmenu (<x id="INTERPOLATION" equiv-text="{{ counts().trade }}"/>) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">110,112</context>
+          <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.wish" datatype="html">
         <source> Želi (<x id="INTERPOLATION" equiv-text="{{ counts().wish }}"/>) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">122,124</context>
+          <context context-type="linenumber">124,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.reviews" datatype="html">
         <source> Recenzije (<x id="INTERPOLATION" equiv-text="{{ counts().reviews }}"/>) </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">134,136</context>
+          <context context-type="linenumber">136,138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.wants" datatype="html">
         <source>želi</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">147,149</context>
+          <context context-type="linenumber">149,151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.forTrade" datatype="html">
         <source>za razmenu</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">151,153</context>
+          <context context-type="linenumber">153,155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.rating" datatype="html">
         <source>Ocena</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">156,157</context>
+          <context context-type="linenumber">158,159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.noTrade" datatype="html">
         <source>Nijedna knjiga nije ponuđena za razmenu.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">169,170</context>
+          <context context-type="linenumber">171,172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.noWish" datatype="html">
         <source>Lista želja je prazna.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">173,174</context>
+          <context context-type="linenumber">175,176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.noBooks" datatype="html">
         <source>Polica je još prazna.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">176,177</context>
+          <context context-type="linenumber">178,179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.noReviews" datatype="html">
         <source> Još nema recenzija. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.html</context>
-          <context context-type="linenumber">206,208</context>
+          <context context-type="linenumber">208,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.profile" datatype="html">
@@ -3710,6 +3722,56 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/rating-input.ts</context>
           <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shelfActions.owned" datatype="html">
+        <source>U biblioteci</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">45,47</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shelfActions.own.title" datatype="html">
+        <source>Dodaj u svoju biblioteku</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">59,61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shelfActions.own" datatype="html">
+        <source>U biblioteku</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">63,64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shelfActions.wished" datatype="html">
+        <source>Želiš</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">72,73</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">74,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shelfActions.wish.title" datatype="html">
+        <source>Dodaj na listu želja</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">85,87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shelfActions.wish" datatype="html">
+        <source>Želim</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
+          <context context-type="linenumber">89,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="list.loading" datatype="html">

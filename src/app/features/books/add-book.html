@@ -21,8 +21,8 @@
 <div aria-live="polite" [attr.aria-busy]="searching()">
   @if (!searchable()) {
     <p class="mt-10 max-w-[460px] text-muted" i18n="@@addBook.hint">
-      Prvo tražimo u našem katalogu, a zatim u Open Library. Knjigu koju izabereš dodajemo u
-      katalog, pa je možeš staviti na policu.
+      Prvo tražimo u našem katalogu, a zatim u Open Library. Svaku knjigu odmah stavi u biblioteku
+      ili na listu želja, ili otvori njenu stranicu.
     </p>
   } @else {
     @if (catalogue.items().length) {
@@ -32,7 +32,14 @@
         [attr.aria-busy]="catalogue.loading() && !catalogue.loadingMore()"
       >
         @for (book of catalogue.items(); track book.id; let i = $index) {
-          <bb-book-row [book]="book" [index]="i" />
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <bb-book-row class="min-w-[240px] flex-1" [book]="book" [index]="i" />
+            <bb-shelf-actions
+              [book]="book"
+              [status]="shelf.of(book.id)"
+              (changed)="shelved($event)"
+            />
+          </div>
         }
       </div>
       <bb-load-more [list]="catalogue" />
@@ -41,30 +48,39 @@
     @if (hits().length) {
       <h2 class="bb-group-label" i18n="@@addBook.outside">Iz Open Library i Google Books</h2>
       <ul class="mt-4 max-w-[640px]">
-        @for (hit of hits(); track hit.source + hit.id; let i = $index) {
-          <li>
+        @for (row of rows(); track row.key; let i = $index) {
+          <li
+            class="flex animate-up flex-wrap items-center gap-x-4 gap-y-1 border-b border-line"
+            [style.animation-delay.ms]="(i % 10) * 30"
+          >
             <button
               type="button"
-              class="flex w-full animate-up items-center gap-4 border-b border-line py-3.5 text-left transition-[padding] hover:pl-3 focus-visible:pl-3 disabled:opacity-60"
-              [style.animation-delay.ms]="(i % 10) * 30"
+              class="flex min-w-[240px] flex-1 items-center gap-4 py-3.5 text-left transition-[padding] hover:pl-3 focus-visible:pl-3 disabled:opacity-60"
               [disabled]="importing() !== null"
-              (click)="choose(hit)"
+              (click)="choose(row)"
             >
-              <bb-book-cover class="w-10 shadow-cover" [book]="coverOf(hit)" decorative />
+              <bb-book-cover class="w-10 shadow-cover" [book]="coverOf(row.hit)" decorative />
               <span class="min-w-0 flex-1">
-                <b class="block truncate font-semibold">{{ hit.title }}</b>
-                <small class="block truncate text-[13px] text-muted">{{ details(hit) }}</small>
+                <b class="block truncate font-semibold">{{ row.hit.title }}</b>
+                <small class="block truncate text-[13px] text-muted">{{ details(row.hit) }}</small>
               </span>
               <span class="shrink-0 text-[13px] whitespace-nowrap text-accent-text">
-                @if (importing() === hit.id) {
+                @if (importing() === row.hit.id) {
                   <ng-container i18n="@@addBook.adding">Dodajem…</ng-container>
-                } @else if (hit.slug) {
+                } @else if (row.slug) {
                   <ng-container i18n="@@addBook.open">Otvori →</ng-container>
                 } @else {
                   <ng-container i18n="@@addBook.choose">Izaberi →</ng-container>
                 }
               </span>
             </button>
+            <bb-shelf-actions
+              class="pb-3 sm:pb-0"
+              [book]="row.book"
+              [status]="row.book.id ? shelf.of(row.book.id) : null"
+              [resolve]="row.resolve"
+              (changed)="shelved($event)"
+            />
           </li>
         }
       </ul>

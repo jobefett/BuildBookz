@@ -15,6 +15,7 @@ import {
   type StoredBook,
   LookupError,
   importBook,
+  markStored,
   requestSchema,
   search,
 } from './lookup.ts';
@@ -34,7 +35,7 @@ const admin = createClient(SUPABASE_URL, SECRET_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const STORED_COLUMNS = 'id, slug, isbn13, external_source, external_id';
+const STORED_COLUMNS = 'id, slug, isbn13, external_source, external_id, work_id, match_key';
 
 const store: BookStore = {
   async findByExternal(source, ids) {
@@ -50,6 +51,18 @@ const store: BookStore = {
   async findByIsbn(isbns) {
     if (!isbns.length) return [];
     const { data, error } = await admin.from('books').select(STORED_COLUMNS).in('isbn13', isbns);
+    if (error) throw error;
+    return (data ?? []) as StoredBook[];
+  },
+  async findByWork(works) {
+    if (!works.length) return [];
+    const { data, error } = await admin.from('books').select(STORED_COLUMNS).in('work_id', works);
+    if (error) throw error;
+    return (data ?? []) as StoredBook[];
+  },
+  async matchBooks(items) {
+    if (!items.length) return [];
+    const { data, error } = await admin.rpc('match_books', { items });
     if (error) throw error;
     return (data ?? []) as StoredBook[];
   },
@@ -120,27 +133,16 @@ async function signedIn(request: Request): Promise<boolean> {
   return !error && !!data?.claims?.sub && data.claims.role === 'authenticated';
 }
 
+/** Cached results: books stored since then (by anyone) get their slug. */
 async function refreshSlugs(results: SearchPage['results']): Promise<SearchPage['results']> {
-  const missing = results.filter((r) => !r.slug);
-  if (!missing.length) return results;
-  const [ol, google] = await Promise.all([
-    store.findByExternal(
-      'openlibrary',
-      missing.filter((r) => r.source === 'openlibrary').map((r) => r.id),
-    ),
-    store.findByExternal(
-      'googlebooks',
-      missing.filter((r) => r.source === 'googlebooks').map((r) => r.id),
-    ),
-  ]);
-  const stored = [...ol, ...google];
-  return results.map((r) => ({
-    ...r,
-    slug:
-      r.slug ??
-      stored.find((b) => b.external_source === r.source && b.external_id === r.id)?.slug ??
-      null,
-  }));
+  if (results.every((r) => r.slug)) return results;
+  const marked = await markStored(
+    store,
+    results.filter((r) => !r.slug),
+  );
+  return results.map((r) =>
+    r.slug ? r : (marked.find((m) => m.source === r.source && m.id === r.id) ?? r),
+  );
 }
 
 function remember(key: string, found: SearchPage): void {

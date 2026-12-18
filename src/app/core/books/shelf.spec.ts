@@ -9,7 +9,7 @@ import { Shelf } from './shelf';
 function fakeDb(result: unknown) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  for (const name of ['from', 'insert', 'update', 'delete', 'select', 'eq', 'single']) {
+  for (const name of ['from', 'insert', 'update', 'delete', 'select', 'eq', 'in', 'single']) {
     builder[name] = (...args: unknown[]) => {
       calls.push([name, args]);
       return builder;
@@ -55,10 +55,28 @@ describe('Shelf', () => {
     expect(await setup({ error: null, count: 0 }).shelf.remove('b1')).toBe(false);
   });
 
+  it('tells the reader’s status of several books in one request', async () => {
+    const { shelf, calls } = setup({
+      data: [
+        { book_id: 'b1', status: 'owned' },
+        { book_id: 'b3', status: 'wishlist' },
+      ],
+      error: null,
+    });
+    const found = await shelf.statusAmong(['b1', 'b2', 'b3']);
+    expect([...found]).toEqual([
+      ['b1', 'owned'],
+      ['b3', 'wishlist'],
+    ]);
+    expect(calls).toContainEqual(['in', ['book_id', ['b1', 'b2', 'b3']]]);
+    expect(calls.filter(([name]) => name === 'from')).toHaveLength(1);
+  });
+
   it('does nothing for guests', async () => {
     const { shelf, calls } = setup({ data: row, error: null }, null);
     expect(await shelf.add('b1', 'owned')).toBeNull();
     expect(await shelf.entry('b1')).toBeNull();
+    expect((await shelf.statusAmong(['b1'])).size).toBe(0);
     expect(calls).toEqual([]);
   });
 });

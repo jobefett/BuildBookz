@@ -42,3 +42,22 @@ export async function confirmationLink(to: string): Promise<string> {
   }
   throw new Error(`No confirmation email for ${to}`);
 }
+
+/** Puts a book on the signed-in reader's shelf (or takes it off), whatever an earlier run left. */
+export async function shelve(page: Page, slug: string, state: 'owned' | 'wishlist' | 'none') {
+  await openHydrated(page, `/sr/books/${slug}`);
+  const remove = page.getByRole('button', { name: 'Ukloni', exact: true });
+  if (await remove.isVisible()) {
+    await remove.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Ukloni' }).click();
+  }
+  if (state === 'none') {
+    await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
+  } else if (state === 'owned') {
+    await page.getByRole('button', { name: '+ Dodaj na policu' }).click();
+    await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
+  } else {
+    await page.getByRole('button', { name: 'Želim je' }).click();
+    await expect(page.getByText('Na listi želja ✓')).toBeVisible();
+  }
+}

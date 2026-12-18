@@ -91,7 +91,9 @@ export interface LookupHit {
   publisher: string | null;
   isbn13: string | null;
   cover_url: string | null;
+  /** The catalogue book this hit already is (another edition counts), or null. */
   slug: string | null;
+  book_id: string | null;
 }
 
 /** Hits per lookup-book page (PAGE_SIZE in supabase/functions/lookup-book/lookup.ts). */
@@ -237,7 +239,9 @@ export class Books {
   async catalogue(genre: string | null, page: PageRequest): Promise<Page<BookCard>> {
     if (!this.supabase.client) return EMPTY_PAGE;
     return this.supabase.cached(`catalogue.${genre ?? 'all'}.${page.offset}`, async () => {
-      let query = this.supabase.db.from('book_cards').select(CARD_COLUMNS);
+      // only books someone owns, wants or rated; a book stored by "Add a book" and then
+      // never shelved stays reachable by search and its own page
+      let query = this.supabase.db.from('book_cards').select(CARD_COLUMNS).eq('listed', true);
       if (genre) query = query.contains('genres', [genre]);
       const { data } = await query
         .order('owner_count', { ascending: false })
@@ -333,13 +337,16 @@ export class Books {
   }
 
   /** Stores the chosen hit in the catalogue (or finds it there) and returns its slug. */
-  async import(hit: Pick<LookupHit, 'source' | 'id'>): Promise<LookupResult<string>> {
-    const result = await this.invoke<{ book: { slug: string } }>({
+  /** Stores the hit in the catalogue (or finds it there) and returns the catalogue book. */
+  async import(
+    hit: Pick<LookupHit, 'source' | 'id'>,
+  ): Promise<LookupResult<{ id: string; slug: string }>> {
+    const result = await this.invoke<{ book: { id: string; slug: string } }>({
       action: 'import',
       source: hit.source,
       id: hit.id,
     });
-    return result.ok ? { ok: true, value: result.value.book.slug } : result;
+    return result.ok ? { ok: true, value: result.value.book } : result;
   }
 
   private async invoke<T>(body: Record<string, string | number>): Promise<LookupResult<T>> {

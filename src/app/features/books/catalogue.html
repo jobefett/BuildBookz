@@ -53,6 +53,13 @@
               >
             </span>
           </a>
+          <bb-shelf-actions
+            class="mt-2"
+            compact
+            [book]="book"
+            [status]="shelf.of(book.id)"
+            (changed)="shelf.set($event.bookId, $event.status)"
+          />
         </li>
       }
     </ul>
