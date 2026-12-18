@@ -82,4 +82,17 @@ test('a reader rates a book, writes a review, changes and deletes it', async ({
   await expect(page.getByRole('tab', { name: `Recenzije (${book.written})` })).toBeVisible();
   await expect(page.getByText(ratings(book.others.length))).toBeVisible();
   await expect(mine.getByRole('radio', { checked: true })).toHaveCount(0);
+
+  // a rating without text is removed right next to the stars
+  await mine.getByRole('radio', { name: '2 od 5' }).click();
+  await expect(page.getByText(ratings(book.others.length + 1))).toBeVisible();
+  await page.getByRole('button', { name: /^Ukloni ocenu/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Ukloniti ocenu?' })
+    .getByRole('button', { name: 'Ukloni' })
+    .click();
+  await expect(page.getByText('Ocena je uklonjena.')).toBeVisible();
+  await expect(page.getByText(ratings(book.others.length))).toBeVisible();
+  await expect(mine.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Ukloni ocenu/ })).toHaveCount(0);
 });

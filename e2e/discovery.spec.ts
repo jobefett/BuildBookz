@@ -7,9 +7,9 @@ test('a guest searches books and readers, without accents', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pretraga');
 
   // an example fills in the query
-  await page.getByRole('button', { name: 'Weir' }).click();
-  await expect(page).toHaveURL(/\/sr\/search\?q=Weir$/);
-  await expect(page.getByRole('link', { name: /Marsovac/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Asimov' }).click();
+  await expect(page).toHaveURL(/\/sr\/search\?q=Asimov$/);
+  await expect(page.getByRole('link', { name: /Zadužbina/ })).toBeVisible();
 
   const field = page.getByRole('searchbox', { name: 'Pojam za pretragu' });
   await field.fill('andric');

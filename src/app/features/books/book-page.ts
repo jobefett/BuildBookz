@@ -318,6 +318,55 @@ export class BookPage {
     });
   }
 
+  /**
+   * Removes the reader's rating after a confirmation. A rating with a written review goes
+   * with its text (one row), and the confirmation says so.
+   */
+  protected removeRating(book: Book): void {
+    const withText = !!this.review()?.body;
+    const data: ConfirmData = withText
+      ? {
+          title: $localize`:@@review.remove.title:Obrisati ocenu i recenziju?`,
+          message: $localize`:@@review.remove.message:Tvoja ocena i tekst za „${book.title}:title:“ biće obrisani.`,
+          confirm: $localize`:@@review.remove.confirm:Obriši`,
+        }
+      : {
+          title: $localize`:@@book.removeRating.title:Ukloniti ocenu?`,
+          message: $localize`:@@book.removeRating.message:Tvoja ocena za „${book.title}:title:“ biće obrisana.`,
+          confirm: $localize`:@@book.remove.confirm:Ukloni`,
+        };
+    const ref = this.dialog.open<boolean>(ConfirmDialog, {
+      data,
+      backdropClass: 'bb-backdrop',
+      panelClass: 'bb-dialog-panel',
+      ariaLabelledBy: 'confirm-title',
+    });
+    ref.closed.subscribe((yes) => {
+      if (yes) void this.deleteRating(book, withText);
+    });
+  }
+
+  private async deleteRating(book: Book, withText: boolean): Promise<void> {
+    if (this.rating()) return;
+    this.rating.set(true);
+    try {
+      if (!(await this.reviews.remove(book.id).catch(() => false))) {
+        this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
+        return;
+      }
+      this.review.set(null);
+      this.loaded.reload();
+      this.reviewList.reload();
+      this.toasts.show(
+        withText
+          ? $localize`:@@review.removed:Ocena i recenzija su obrisane.`
+          : $localize`:@@book.toast.ratingRemoved:Ocena je uklonjena.`,
+      );
+    } finally {
+      this.rating.set(false);
+    }
+  }
+
   protected meta(book: Book): string {
     const pages = book.pages ? $localize`:@@book.pages:${book.pages}:count: str.` : null;
     const isbn = book.isbn13 ? `ISBN ${book.isbn13}` : null;

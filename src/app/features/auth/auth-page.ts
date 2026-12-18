@@ -81,7 +81,12 @@ export class AuthPage {
           this.error.set('taken');
           return;
         }
-        const result = await this.auth.signUp(data.email, data.password, data.username);
+        const result = await this.auth.signUp(
+          data.email,
+          data.password,
+          data.username,
+          values.username,
+        );
         if (!result.ok) {
           this.error.set(result.code);
           return;
