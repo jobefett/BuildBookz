@@ -54,11 +54,13 @@ test.describe('new reader', () => {
   test.skip(({ isMobile }) => isMobile, 'desktop only');
 
   test('signs up, confirms the email, edits the profile', async ({ page }) => {
-    const username = `e2e.${Date.now().toString(36)}`;
+    // typed with a capital letter: the name keeps it, the username and address do not
+    const typed = `E2e.${Date.now().toString(36)}`;
+    const username = typed.toLowerCase();
     const email = `${username.replace('.', '')}@example.test`;
 
     await openHydrated(page, '/sr/register');
-    await page.getByLabel('Korisničko ime').fill(username);
+    await page.getByLabel('Korisničko ime').fill(typed);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Lozinka', { exact: true }).fill('e2e-password-123');
     await page.getByRole('button', { name: 'Napravi nalog' }).last().click();
@@ -66,10 +68,11 @@ test.describe('new reader', () => {
 
     await page.goto(await confirmationLink(email));
     await expect(page).toHaveURL(/\/sr\/?$/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(username);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(typed);
 
     await openHydrated(page, '/sr/profile');
     await expect(page).toHaveURL(new RegExp(`/sr/u/${username.replace('.', '\\.')}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(typed);
     await page.getByRole('button', { name: 'Uredi profil' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Grad').fill('Novi Sad');

@@ -41,7 +41,7 @@ import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
             <small id="welcome-username-hint" class="bb-error">{{ message }}</small>
           } @else {
             <small id="welcome-username-hint" i18n="@@auth.username.hint"
-              >Vidi se na tvom javnom profilu.</small
+              >Vidi se na tvom javnom profilu; adresa profila koristi mala slova.</small
             >
           }
         </label>

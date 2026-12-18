@@ -114,14 +114,20 @@ export class Auth {
    * Creates the account; the reader confirms the email address before the first sign-in.
    * An address that already has an account gets the same answer (no account enumeration).
    */
-  async signUp(email: string, password: string, username: string): Promise<AuthResult> {
+  /** `typed` is the username as the reader typed it, which becomes their display name. */
+  async signUp(
+    email: string,
+    password: string,
+    username: string,
+    typed: string,
+  ): Promise<AuthResult> {
     const client = this.supabase.client;
     if (!client) return { ok: false, code: 'unavailable' };
     const { error } = await client.auth.signUp({
       email,
       password,
       options: {
-        data: { username, display_name: username },
+        data: signUpMetadata(username, typed),
         emailRedirectTo: this.callbackUrl(),
       },
     });
@@ -165,4 +171,15 @@ function mapError(code: string | undefined): AuthErrorCode {
     default:
       return 'unknown';
   }
+}
+
+/**
+ * Sign-up metadata for handle_new_user(): the username stays lower case (it is the unique handle
+ * and the profile address), the display name keeps the case the reader typed ("Boban").
+ */
+export function signUpMetadata(
+  username: string,
+  typed: string,
+): { username: string; display_name: string } {
+  return { username, display_name: typed.trim() || username };
 }

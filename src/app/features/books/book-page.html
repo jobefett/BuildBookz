@@ -75,6 +75,17 @@
               <ng-container i18n="@@book.writeReview">Napiši recenziju</ng-container>
             }
           </button>
+          @if (review()) {
+            <button
+              type="button"
+              class="text-sm text-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-60"
+              [disabled]="rating()"
+              (click)="removeRating(page.book)"
+            >
+              <ng-container i18n="@@book.removeRating">Ukloni ocenu</ng-container>
+              <span class="sr-only">: {{ page.book.title }}</span>
+            </button>
+          }
         } @else {
           <a
             class="bb-link text-sm"

@@ -60,10 +60,10 @@ export class SearchPage {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly examples = [
-    $localize`:@@search.example.author:Andrić`,
-    $localize`:@@search.example.title:Dina`,
-    $localize`:@@search.example.city:Novi Sad`,
-    $localize`:@@search.example.surname:Weir`,
+    $localize`:@@search.example.author:Asimov`,
+    $localize`:@@search.example.title:Dune`,
+    $localize`:@@search.example.city:Beograd`,
+    $localize`:@@search.example.surname:Simmons`,
   ];
 
   /** The query when it is long enough and has at least one word. */
