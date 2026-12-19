@@ -27,7 +27,7 @@ const STARS = [1, 2, 3, 4, 5] as const;
         type="button"
         role="radio"
         class="inline-grid size-9 place-items-center text-[26px] leading-none transition-[color,transform] duration-150 enabled:hover:scale-125 disabled:cursor-default disabled:opacity-60"
-        [class.text-accent]="star <= shown()"
+        [class.text-star]="star <= shown()"
         [class.text-star-empty]="star > shown()"
         [attr.aria-checked]="star === value()"
         [attr.aria-label]="starLabel(star)"

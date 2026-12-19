@@ -1,9 +1,7 @@
 @if (auth.signedIn()) {
-  <section class="hero" (mousemove)="tilt($event)" (mouseleave)="resetTilt()">
+  <section>
     <div>
-      <h1
-        class="text-[40px] leading-[1.15] font-normal tracking-[-0.015em] max-[860px]:text-[32px]"
-      >
+      <h1 class="text-[52px] leading-[1.08] tracking-[-0.022em] max-[860px]:text-[38px]">
         <ng-container i18n="@@home.welcomeBack">Dobro došao nazad</ng-container
         >{{ firstName() ? ',' : '!' }}
         @if (firstName(); as name) {
@@ -14,20 +12,12 @@
         Pronađi svoju sledeću knjigu<br />ili nekog ko je takođe voli.
       </p>
     </div>
-    <div class="mono" aria-hidden="true">
-      <div class="mono-in" [style.transform]="monoTransform()">
-        <span>Build</span
-        ><span
-          ><span class="b">B<i class="rib"></i></span>ookz</span
-        >
-      </div>
-    </div>
   </section>
 } @else {
   <section class="guest-hero">
     <div>
       <h1
-        class="text-[52px] leading-[1.12] font-normal tracking-[-0.02em] max-[860px]:text-[38px]"
+        class="text-[60px] leading-[1.06] tracking-[-0.022em] max-[860px]:text-[40px]"
         i18n="@@home.hero.title"
       >
         Podeli svoje knjige.<br />Pronađi svoje<br /><em

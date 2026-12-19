@@ -13,9 +13,9 @@ import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
   selector: 'app-welcome',
   imports: [ReactiveFormsModule, Logo],
   template: `
-    <main class="sheet bb-paper">
+    <main class="sheet bb-panel">
       <bb-logo />
-      <h1 class="mt-8.5 text-[34px] font-semibold tracking-[-0.025em]" i18n="@@welcome.title">
+      <h1 class="text-[34px] leading-[1.12] tracking-[-0.022em]" i18n="@@welcome.title">
         Izaberi korisničko ime
       </h1>
       <p class="mt-3 text-[15px] text-muted" i18n="@@welcome.body">
@@ -51,7 +51,7 @@ import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
           </p>
         }
         <button
-          class="bb-btn bb-btn-primary mt-6 w-full py-3"
+          class="bb-btn bb-btn-primary mt-6 w-full"
           type="submit"
           [disabled]="busy()"
           i18n="@@welcome.submit"

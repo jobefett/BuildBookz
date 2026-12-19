@@ -4,27 +4,19 @@
 @if (totals.value(); as totals) {
   <dl class="mt-8 grid max-w-[720px] grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
     <div>
-      <dt class="text-xs tracking-[0.12em] text-muted uppercase" i18n="@@stats.total.books">
-        Knjiga u katalogu
-      </dt>
+      <dt class="text-sm text-muted" i18n="@@stats.total.books">Knjiga u katalogu</dt>
       <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.book_count | number }}</dd>
     </div>
     <div>
-      <dt class="text-xs tracking-[0.12em] text-muted uppercase" i18n="@@stats.total.readers">
-        Čitalaca
-      </dt>
+      <dt class="text-sm text-muted" i18n="@@stats.total.readers">Čitalaca</dt>
       <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.reader_count | number }}</dd>
     </div>
     <div>
-      <dt class="text-xs tracking-[0.12em] text-muted uppercase" i18n="@@stats.total.owned">
-        Primeraka na policama
-      </dt>
+      <dt class="text-sm text-muted" i18n="@@stats.total.owned">Primeraka na policama</dt>
       <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.owned_count | number }}</dd>
     </div>
     <div>
-      <dt class="text-xs tracking-[0.12em] text-muted uppercase" i18n="@@stats.total.ratings">
-        Ocena
-      </dt>
+      <dt class="text-sm text-muted" i18n="@@stats.total.ratings">Ocena</dt>
       <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.rating_count | number }}</dd>
     </div>
   </dl>
@@ -102,7 +94,7 @@
                 }
                 @default {
                   <span class="text-[15px] text-ink">
-                    <i class="text-accent not-italic" aria-hidden="true">★</i>
+                    <i class="text-star not-italic" aria-hidden="true">★</i>
                     <span class="sr-only" i18n="@@stats.avg">Prosečna ocena</span>
                     {{ book.avg_rating | number: '1.1-1' }}
                   </span>

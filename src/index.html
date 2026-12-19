@@ -1,23 +1,32 @@
 <!doctype html>
-<html lang="sr">
+<html lang="sr" data-tone="lampa" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <title>BuildBookz</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <script>
-      // Theme before the first paint: saved choice (cookie), otherwise the system preference.
+      // Colours before the first paint: the saved palette and theme (cookies, see
+      // core/theme/look.ts); without a saved theme, light or dark as the device is set.
       (function () {
-        var saved = document.cookie.match(/(?:^|; )bb-theme=(light|dark)/);
-        var dark = saved ? saved[1] === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var html = document.documentElement.dataset;
+        var tone = document.cookie.match(/(?:^|; )bb-tone=(papir|mahovina)/);
+        var theme = document.cookie.match(/(?:^|; )bb-theme=(light|dark)/);
+        var dark = theme ? theme[1] === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        if (tone) html.tone = tone[1];
+        html.theme = dark ? 'dark' : 'light';
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400..600&family=Onest:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- the wordmark on the ribbon: only its own letters -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&text=BuildBookz&display=swap"
       rel="stylesheet"
     />
   </head>

@@ -41,7 +41,7 @@ export type SkeletonKind = 'book' | 'cover' | 'reader' | 'text';
         </div>
       }
       @case ('reader') {
-        <div class="max-w-[720px] border-t border-ink" aria-hidden="true">
+        <div class="max-w-[720px] border-t border-line-2" aria-hidden="true">
           @for (i of items(); track i) {
             <div class="flex items-center gap-4 border-b border-line py-[18px]">
               <div class="bb-skel h-3 w-6"></div>

@@ -14,8 +14,7 @@ test('English home page renders on the server', async ({ page }) => {
 
 test('the language switch keeps the page', async ({ page }) => {
   await page.goto('/sr/u/boban');
-  await page.getByRole('button', { name: 'Meni' }).first().click();
-  await page.locator('a[hreflang="en"]:visible').click();
+  await page.getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/u\/boban$/);
   await expect(page.getByText('reviews').first()).toBeVisible();
 });

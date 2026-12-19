@@ -26,7 +26,7 @@ export type EntryReader = AvatarPerson;
         >
       </span>
     </span>
-    <span class="bb-index-col truncate text-xs tracking-[0.12em] text-muted uppercase">
+    <span class="bb-index-col truncate text-sm text-muted">
       <ng-content select="[bbCol]" />
     </span>
     <span class="flex items-center justify-end gap-3">

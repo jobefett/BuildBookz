@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 import { openHydrated, shelve, signIn } from './support';
 
 test('a guest browses the catalogue and a book page', async ({ page }) => {
-  await page.goto('/sr/books');
+  await openHydrated(page, '/sr/books');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Knjige');
   await expect(page.getByRole('link', { name: /Hobit/ })).toBeVisible();
 
+  // one button opens the panel with every genre and its number of books
+  await page.getByRole('button', { name: 'Žanr: Svi' }).click();
   await page
     .getByRole('navigation', { name: 'Žanrovi' })
     .getByRole('link', { name: 'Za decu' })
@@ -14,6 +16,12 @@ test('a guest browses the catalogue and a book page', async ({ page }) => {
   await expect(page).toHaveURL(/\/sr\/books\?genre=children$/);
   await expect(page.getByRole('link', { name: /Mali princ/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /1984/ })).toHaveCount(0);
+
+  // the chosen genre is on the button; × takes it off
+  await expect(page.getByRole('button', { name: 'Žanr: Za decu' })).toBeFocused();
+  await page.getByRole('link', { name: 'Ukloni žanr Za decu' }).click();
+  await expect(page).toHaveURL(/\/sr\/books$/);
+  await expect(page.getByRole('button', { name: 'Žanr: Svi' })).toBeFocused();
 
   await page.goto('/sr/books/1984');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1984');

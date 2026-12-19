@@ -8,22 +8,13 @@
   }
 </div>
 
-<nav class="bb-tabs bb-tabs-scroll" i18n-aria-label="@@catalogue.genres" aria-label="Žanrovi">
-  <a
-    routerLink="/books"
-    [attr.aria-current]="activeGenre() === null ? 'page' : null"
-    i18n="@@catalogue.all"
-    >Sve</a
-  >
-  @for (genre of tabs(); track genre) {
-    <a
-      routerLink="/books"
-      [queryParams]="{ genre }"
-      [attr.aria-current]="activeGenre() === genre ? 'page' : null"
-      >{{ genreLabel(genre) }}</a
-    >
-  }
-</nav>
+<div class="mt-7.5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+  <bb-genre-filter [genres]="genres.value() ?? []" [total]="total()" [value]="activeGenre()" />
+  <p class="text-sm text-muted" role="status" i18n="@@catalogue.count">
+    {{ shownCount() }}
+    {shownCount(), plural, one {knjiga} few {knjige} other {knjiga}}
+  </p>
+</div>
 
 @if (list.ready()) {
   @if (list.items().length) {
@@ -39,7 +30,7 @@
             <small class="block truncate text-[13px] text-muted">{{ book.authors[0] }}</small>
             <span class="mt-0.5 block text-xs text-muted">
               @if (book.avg_rating !== null) {
-                <i class="text-accent not-italic" aria-hidden="true">★</i>
+                <i class="text-star not-italic" aria-hidden="true">★</i>
                 <span class="sr-only" i18n="@@catalogue.avg">Prosečna ocena</span>
                 {{ book.avg_rating | number: '1.1-1' }} ·
               }

@@ -55,7 +55,7 @@ async function openLive(page: Page, url: string): Promise<void> {
  * between (textContent waits for an element that never comes back).
  */
 async function unread(page: Page): Promise<number> {
-  const [count] = await page.locator('nav a[href$="/messages"] .count').allTextContents();
+  const [count] = await page.locator('nav a[href$="/messages"] .bb-count').allTextContents();
   return count ? Number(count) : 0;
 }
 

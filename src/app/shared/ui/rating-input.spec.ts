@@ -52,7 +52,7 @@ describe('RatingInput', () => {
     expect(fixture.componentInstance.rating()).toBe(4);
     expect(stars()[3].getAttribute('aria-checked')).toBe('true');
     expect(stars()[3].tabIndex).toBe(0);
-    expect(stars().map((s) => s.classList.contains('text-accent'))).toEqual([
+    expect(stars().map((s) => s.classList.contains('text-star'))).toEqual([
       true,
       true,
       true,

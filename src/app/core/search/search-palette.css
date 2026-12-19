@@ -1,0 +1,126 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  max-height: 72dvh;
+  overflow: hidden;
+  border: 1px solid var(--bb-glass-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-surface);
+  color: var(--bb-ink);
+  box-shadow: var(--bb-shadow-panel);
+  animation: bb-pop 0.2s var(--bb-ease);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--bb-line);
+}
+.field svg {
+  flex: none;
+  color: var(--bb-muted);
+}
+input {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+}
+/* the whole dialog is about this field and it never loses focus, so it needs no frame */
+input:focus-visible {
+  outline: none;
+}
+input::placeholder {
+  color: var(--bb-muted);
+  opacity: 1;
+}
+.field button {
+  padding: 3px 8px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-s);
+  background: var(--bb-surface-2);
+  color: var(--bb-muted);
+  font-size: 12px;
+}
+.list {
+  padding: 6px 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.list p {
+  margin: 10px 10px 6px;
+  color: var(--bb-muted);
+  font-size: 12.5px;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--bb-radius);
+  cursor: pointer;
+}
+.option[aria-selected='true'] {
+  background: var(--bb-surface-2);
+}
+.cover {
+  width: 28px;
+}
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.text b,
+.text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.text b {
+  font-weight: 600;
+}
+.text small {
+  color: var(--bb-muted);
+  font-size: 13px;
+}
+.ico {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--bb-radius-s);
+  background: var(--bb-surface-2);
+  color: var(--bb-accent-text);
+}
+.enter {
+  opacity: 0;
+}
+.option[aria-selected='true'] .enter {
+  opacity: 0.6;
+}
+.foot {
+  padding: 10px 18px;
+  border-top: 1px solid var(--bb-line);
+  color: var(--bb-muted);
+  font-size: 13px;
+}
+.field button svg {
+  display: none;
+  color: inherit;
+}
+/* no arrows or Esc on a phone */
+@media (hover: none) {
+  .esc {
+    display: none;
+  }
+  .field button {
+    padding: 8px;
+  }
+  .field button svg {
+    display: block;
+  }
+  .foot:has(.keys) {
+    display: none;
+  }
+}

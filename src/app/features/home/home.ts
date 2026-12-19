@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Auth } from '../../core/auth/auth';
@@ -26,8 +26,8 @@ const paperBook = (x: number, top: number, w: number, title: string, accent = fa
 };
 
 /**
- * Home: guests see the invitation with paper books, signed-in readers a welcome with the
- * extruded wordmark. Search and popular books arrive with the catalogue (phases 5 and 7).
+ * Home: guests see the invitation with paper books, signed-in readers a welcome. Both get
+ * their new content (the wall of covers, the friends' feed) in step 3 of the redesign.
  */
 @Component({
   selector: 'app-home',
@@ -50,24 +50,4 @@ export class Home {
     const profile = this.auth.profile();
     return profile?.display_name.split(' ')[0] || profile?.username || '';
   });
-
-  private readonly pointer = signal<{ x: number; y: number } | null>(null);
-  protected readonly monoTransform = computed(() => {
-    const p = this.pointer();
-    return p ? `rotateY(${-14 + p.x * 16}deg) rotateX(${4 - p.y * 10}deg)` : null;
-  });
-
-  /** The wordmark follows the cursor a little (not with reduced motion). */
-  protected tilt(event: MouseEvent): void {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this.pointer.set({
-      x: (event.clientX - box.left) / box.width - 0.5,
-      y: (event.clientY - box.top) / box.height - 0.5,
-    });
-  }
-
-  protected resetTilt(): void {
-    this.pointer.set(null);
-  }
 }

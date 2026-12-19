@@ -165,6 +165,19 @@ bookz/
 - **10b — Messages** (Supabase Realtime), after 10a is approved; it may replace the trade contact for arranging trades and bring blocking with it. Possibly a mobile app later.
   - Decided (2026-12-14): messages between friends and readers who share a trade request; the trade contact stays and trades, friends and profiles link to the conversation; blocking ends friendships and pending requests and stops messages, friend and trade requests both ways (the blocked reader is not told); "Viđeno" and deleting one's own message. Pages `/messages` (conversations, blocked readers) and `/messages/:username`; menu item "Poruke" with the unread count; live updates through Broadcast from Database on a private topic per reader (the friend and trade counts are live too).
 
+**Phase 11 — Redesign "Čitaonica"** (approved 2026-12-19, in progress on `phase-11-redesign`)
+
+The look of `design/redesign/final/` moves into the app; routes, data access and rules stay. One branch, `phase-11-redesign`, merged into `main` **once, when every page has the new look**, because `main` is production and a half-changed site would confuse readers. Each step below ends with green tests and the user's review on the preview.
+
+1. **Foundation:** tokens for three palettes × light / dark, Literata + Onest, Figtree for the wordmark; the floating bar with the ribbon, dropdown groups, gear menu, bottom bar on phones; the choices live in cookies read before the first paint (as `bb-theme` today), "as the device" is the default. New CSP hash for the changed inline script. Shared parts: button, field, pill, tabs, dialog, toast, the genre filter button.
+2. **Books:** the cover in 3D, the fade over the drawn cover, the three views (Korice, Lista, Polica), the genre filter; catalogue, library, profile, "Knjige za tebe". Migration: two colours per cover in `books`, worked out by `lookup-book` on import and once for the existing books. The genre filter needs counts per list from the database, because lists are paged.
+3. **Home, book page and the wall of covers:** guest and signed-in home ("Nedavno na tvojoj polici", "Kod prijatelja", offered books the reader wants), the book page lit by its cover, reviews as quotes.
+4. **Trades and similar taste:** swap tickets, the board, mini shelves. Migration for the condition of a copy: `user_books.condition` gets the values `like_new` / `used` / `damaged`, a trigger asks for one when a book becomes offered (old offers stay valid), `trade_board` and `trade_cards` return it.
+5. **Pages the prototype does not show:** readers, statistics, friends, messages, search, "Add a book", sign-in, sign-up, welcome, edit profile, 404. They get the same parts; a page that needs a new idea gets a small prototype first.
+6. **Finish:** English texts, axe in all three palettes and both themes, Lighthouse (the moving wall and two more font families must not cost performance), the link-preview image, removing the styles of design F.
+
+To decide in step 3: the "Kod prijatelja" feed needs a source (worked out from shelves, ratings and reviews, or a table of events).
+
 ### Possible improvements (not scheduled; they may never happen)
 
 Collected after phase 9 (2026-12-14), from the user's questions and Claude's notes. None is a bug that blocks use; each is picked up only if the user asks for it.

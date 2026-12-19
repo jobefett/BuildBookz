@@ -41,7 +41,7 @@ export function openTradeDialog(
   imports: [ReactiveFormsModule, LucideX],
   template: `
     <div class="relative">
-      <h2 id="trade-title" class="pr-8 text-[26px] font-medium">
+      <h2 id="trade-title" class="pr-8 text-[26px] leading-tight tracking-[-0.018em]">
         @if (asking) {
           <ng-container i18n="@@trade.title">Zatraži razmenu</ng-container>
         } @else {

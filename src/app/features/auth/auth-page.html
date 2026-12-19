@@ -1,8 +1,8 @@
-<main class="sheet bb-paper">
+<main class="sheet bb-panel">
   <bb-logo />
 
   @if (registered()) {
-    <h1 class="mt-8.5 text-[34px] font-semibold tracking-[-0.025em]" i18n="@@auth.checkEmail.title">
+    <h1 class="text-[34px] leading-[1.12] tracking-[-0.022em]" i18n="@@auth.checkEmail.title">
       Proveri email
     </h1>
     <p class="mt-4 text-[15px]" i18n="@@auth.checkEmail.body">
@@ -23,7 +23,7 @@
       <a class="bb-link text-sm" routerLink="/login" i18n="@@auth.toLogin">Na prijavu</a>
     </div>
   } @else {
-    <h1 class="mt-8.5 text-[34px] font-semibold tracking-[-0.025em]">{{ title() }}</h1>
+    <h1 class="text-[34px] leading-[1.12] tracking-[-0.022em]">{{ title() }}</h1>
 
     <nav class="bb-tabs mt-5" i18n-aria-label="@@auth.tabs" aria-label="Prijava ili registracija">
       <a
@@ -167,7 +167,7 @@
         </div>
       }
 
-      <button class="bb-btn bb-btn-primary mt-6 w-full py-3" type="submit" [disabled]="busy()">
+      <button class="bb-btn bb-btn-primary mt-6 w-full" type="submit" [disabled]="busy()">
         @if (mode() === 'login') {
           <ng-container i18n="@@auth.login.submit">Prijavi se</ng-container>
         } @else {

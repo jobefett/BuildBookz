@@ -1,28 +1,22 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** The BuildBookz wordmark with the bookmark sign; links to the home page. */
+/**
+ * The logo: a ribbon that hangs from the top of the page with the wordmark on it, linking
+ * home. The place it hangs from gives it the offsets; `--logo-word-top` is the wordmark's
+ * distance from the ribbon's top, so it can sit level with the menu.
+ */
 @Component({
   selector: 'bb-logo',
   imports: [RouterLink],
   template: `
-    <a
-      routerLink="/"
-      class="group inline-flex items-center gap-2 text-[21px] tracking-[-0.01em] text-ink no-underline"
-      i18n-aria-label="@@logo.label"
-      aria-label="BuildBookz, početna"
-    >
-      <svg
-        class="h-5 w-3.5 text-accent transition-transform duration-300 group-hover:translate-y-[3px]"
-        viewBox="0 0 14 20"
-        fill="currentColor"
-        aria-hidden="true"
+    <a routerLink="/" i18n-aria-label="@@logo.label" aria-label="BuildBookz, početna">
+      <span class="word" aria-hidden="true"
+        ><span><b>Build</b>Bookz</span></span
       >
-        <path d="M0 1a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v19l-7-5-7 5z" />
-      </svg>
-      <span><b class="font-bold">Build</b>Bookz</span>
     </a>
   `,
+  styleUrl: './logo.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Logo {}

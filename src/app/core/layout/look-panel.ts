@@ -1,0 +1,120 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import {
+  LucideDynamicIcon,
+  type LucideIcon,
+  LucideMonitor,
+  LucideMoon,
+  LucideSun,
+} from '@lucide/angular';
+import { filter, map } from 'rxjs';
+
+import { injectLang } from '../i18n/locale';
+import { Look, type Mode, type Tone } from '../theme/look';
+
+/** The settings behind the gear: palette, light or dark, language. Every choice applies at once. */
+@Component({
+  selector: 'bb-look-panel',
+  imports: [LucideDynamicIcon],
+  template: `
+    <fieldset>
+      <legend i18n="@@look.tone">Boje</legend>
+      <div class="tones">
+        @for (tone of tones; track tone.id) {
+          <label>
+            <input
+              class="sr-only"
+              type="radio"
+              name="bb-tone"
+              [value]="tone.id"
+              [checked]="look.tone() === tone.id"
+              (change)="look.setTone(tone.id)"
+            />
+            <span class="card">
+              <span class="swatch" aria-hidden="true">
+                <span [attr.data-tone]="tone.id" data-theme="light"><i></i><i></i></span>
+                <span [attr.data-tone]="tone.id" data-theme="dark"><i></i><i></i></span>
+              </span>
+              <b>{{ tone.label }}</b>
+            </span>
+          </label>
+        }
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend i18n="@@look.mode">Tema</legend>
+      <div class="bb-seg">
+        @for (mode of modes; track mode.id) {
+          <label class="flex-auto">
+            <input
+              class="sr-only"
+              type="radio"
+              name="bb-theme"
+              [value]="mode.id"
+              [checked]="look.mode() === mode.id"
+              (change)="look.setMode(mode.id)"
+            />
+            <span class="bb-seg-item"
+              ><svg [lucideIcon]="mode.icon" class="size-4" aria-hidden="true"></svg
+              >{{ mode.label }}</span
+            >
+          </label>
+        }
+      </div>
+    </fieldset>
+    <div class="group" role="group" aria-labelledby="look-lang">
+      <p id="look-lang" i18n="@@look.lang">Jezik</p>
+      <div class="bb-seg">
+        @for (lang of langs(); track lang.code) {
+          <a
+            class="bb-seg-item"
+            [href]="lang.href"
+            [attr.hreflang]="lang.code"
+            [attr.lang]="lang.code"
+            [attr.aria-current]="lang.current || null"
+            >{{ lang.label }}</a
+          >
+        }
+      </div>
+    </div>
+  `,
+  styleUrl: './look-panel.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LookPanel {
+  protected readonly look = inject(Look);
+  private readonly router = inject(Router);
+  private readonly lang = injectLang();
+
+  protected readonly tones: { id: Tone; label: string }[] = [
+    { id: 'lampa', label: $localize`:@@look.tone.lampa:Lampa` },
+    { id: 'papir', label: $localize`:@@look.tone.papir:Papir` },
+    { id: 'mahovina', label: $localize`:@@look.tone.mahovina:Mahovina` },
+  ];
+  protected readonly modes: { id: Mode; label: string; icon: LucideIcon }[] = [
+    { id: 'light', label: $localize`:@@look.mode.light:Svetla`, icon: LucideSun },
+    { id: 'dark', label: $localize`:@@look.mode.dark:Tamna`, icon: LucideMoon },
+    { id: 'auto', label: $localize`:@@look.mode.auto:Kao uređaj`, icon: LucideMonitor },
+  ];
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** The same page in each language (a full page load: each language is its own build). */
+  protected readonly langs = computed(() =>
+    [
+      { code: 'sr', label: 'Srpski' },
+      { code: 'en', label: 'English' },
+    ].map((lang) => ({
+      ...lang,
+      href: `/${lang.code}${this.url()}`,
+      current: lang.code === this.lang,
+    })),
+  );
+}

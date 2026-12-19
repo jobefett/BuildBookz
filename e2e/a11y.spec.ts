@@ -4,8 +4,9 @@ import { type Page, expect, test } from '@playwright/test';
 import { signIn } from './support';
 
 /**
- * WCAG 2.1 A/AA checks with axe on every page, in the light and the dark theme. The theme
- * comes from the `bb-theme` cookie, which index.html reads before the first paint.
+ * WCAG 2.1 A/AA checks with axe on every page, in the light and the dark theme, and on a few
+ * pages in the other two palettes. Both come from cookies (`bb-theme`, `bb-tone`), which
+ * index.html reads before the first paint.
  */
 const GUEST_PAGES = [
   '/sr/',
@@ -43,10 +44,12 @@ const READER_PAGES = [
   '/sr/books/dune',
 ];
 
-async function useTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
-  await page
-    .context()
-    .addCookies([{ name: 'bb-theme', value: theme, url: 'http://localhost:4000' }]);
+async function useTheme(page: Page, theme: 'light' | 'dark', tone = 'lampa'): Promise<void> {
+  const url = 'http://localhost:4000';
+  await page.context().addCookies([
+    { name: 'bb-theme', value: theme, url },
+    { name: 'bb-tone', value: tone, url },
+  ]);
 }
 
 async function expectAccessible(page: Page, url: string, open = true): Promise<void> {
@@ -99,5 +102,37 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('dialog')).toBeVisible();
       await expectAccessible(page, 'trade dialog', false);
     });
+
+    test('the open menus and the search dialog', async ({ page, isMobile }) => {
+      await signIn(page, 'boban@example.test');
+      if (isMobile) {
+        await page.getByRole('button', { name: 'Meni' }).click();
+        await expectAccessible(page, 'menu sheet', false);
+        await page.getByRole('button', { name: 'Izgled', exact: true }).click();
+      } else {
+        await page.getByRole('button', { name: /^Društvo/ }).click();
+        await expectAccessible(page, 'menu group', false);
+        await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();
+      }
+      await expect(page.getByRole('radio', { name: 'Mahovina' })).toBeAttached();
+      await expect(page.getByText('Mahovina')).toBeVisible();
+      await expectAccessible(page, 'look settings', false);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Control+k');
+      await page.getByRole('combobox').fill('an');
+      await expect(page.getByRole('group', { name: 'Čitaoci' })).toBeVisible();
+      await expectAccessible(page, 'search dialog', false);
+    });
+
+    for (const tone of ['papir', 'mahovina']) {
+      test(`palette ${tone}`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await useTheme(page, theme, tone);
+        await signIn(page, 'boban@example.test');
+        for (const url of ['/sr/', '/sr/books', '/sr/books/dune', '/sr/friends', '/sr/trades']) {
+          await expectAccessible(page, url);
+        }
+      });
+    }
   });
 }

@@ -1,0 +1,136 @@
+<div class="bar">
+  <bb-logo />
+
+  <nav class="menu" i18n-aria-label="@@nav.main" aria-label="Glavna navigacija">
+    <a
+      class="top"
+      [routerLink]="menu.home.path"
+      [attr.aria-current]="menu.active() === menu.home.path ? 'page' : null"
+      >{{ menu.home.label }}</a
+    >
+    @for (group of menu.groups(); track group.id) {
+      <div bbDropdown>
+        <button type="button" class="top" bbDropdownTrigger [class.current]="menu.contains(group)">
+          {{ group.label }}
+          @if (menu.waiting(group); as count) {
+            <span class="dot" aria-hidden="true"></span>
+            <span class="sr-only" i18n="@@nav.groupWaiting"
+              >({count, plural,
+                one {{{ count }} novo}
+                few {{{ count }} nova}
+                other {{{ count }} novih}
+
+              })</span
+            >
+          }
+          <svg lucideChevronDown class="chev" aria-hidden="true"></svg>
+        </button>
+        <div class="panel" bbDropdownPanel>
+          @for (item of group.items; track item.path) {
+            <a
+              class="item"
+              [routerLink]="item.path"
+              [attr.aria-current]="menu.active() === item.path ? 'page' : null"
+            >
+              <span class="ico"
+                ><svg [lucideIcon]="item.icon" class="size-[18px]" aria-hidden="true"></svg
+              ></span>
+              <span class="grid">
+                <b>{{ item.label }} <bb-nav-badge [item]="item" /></b>
+                <small>{{ item.text }}</small>
+              </span>
+            </a>
+          }
+          @if (group.id === 'social' && !auth.signedIn()) {
+            <p class="guest-note">
+              <ng-container i18n="@@nav.guestNote"
+                >Posle prijave ovde su i tvoja biblioteka, prijatelji, poruke i sličan
+                ukus.</ng-container
+              >
+              &ngsp;<a class="bb-link" routerLink="/login" i18n="@@nav.guestNote.signIn"
+                >Prijavi se</a
+              >
+            </p>
+          }
+        </div>
+      </div>
+    }
+  </nav>
+
+  <div class="end">
+    <button
+      type="button"
+      class="search"
+      [class.short]="!auth.signedIn()"
+      aria-haspopup="dialog"
+      (click)="searchOpened.emit()"
+    >
+      <svg lucideSearch class="size-[18px]" aria-hidden="true"></svg>
+      <span class="label" i18n="@@nav.search">Traži knjige i čitaoce</span>
+      <kbd aria-hidden="true">{{ shortcut() }}</kbd>
+    </button>
+
+    <div bbDropdown #look="bbDropdown" class="look">
+      <button
+        type="button"
+        class="bb-icon-btn"
+        bbDropdownTrigger
+        i18n-aria-label="@@look.title"
+        aria-label="Podešavanja izgleda"
+        i18n-title="@@look.title"
+        title="Podešavanja izgleda"
+      >
+        <svg lucideSettings class="gear size-5" aria-hidden="true"></svg>
+      </button>
+      <div
+        class="panel"
+        bbDropdownPanel
+        role="group"
+        i18n-aria-label="@@look.title"
+        aria-label="Podešavanja izgleda"
+      >
+        <bb-look-panel />
+      </div>
+    </div>
+
+    @if (auth.signedIn()) {
+      <div bbDropdown class="account">
+        <button type="button" class="me" bbDropdownTrigger [attr.aria-label]="accountLabel()">
+          @if (auth.profile(); as profile) {
+            <bb-avatar [person]="profile" [size]="34" />
+          } @else {
+            <svg lucideUser class="size-5" aria-hidden="true"></svg>
+          }
+        </button>
+        <div class="panel" bbDropdownPanel>
+          @if (auth.profile(); as profile) {
+            <p class="who">
+              <bb-avatar [person]="profile" [size]="40" />
+              <span class="grid min-w-0">
+                <b class="truncate font-semibold">{{ profile.display_name || profile.username }}</b>
+                <small class="truncate text-muted">&#64;{{ profile.username }}</small>
+              </span>
+            </p>
+          }
+          <a class="item" routerLink="/profile">
+            <svg lucideUser class="size-[18px]" aria-hidden="true"></svg>
+            <span i18n="@@nav.profile">Moj profil</span>
+          </a>
+          <a class="item" routerLink="/library">
+            <svg lucideLibrary class="size-[18px]" aria-hidden="true"></svg>
+            <span i18n="@@nav.library">Moja biblioteka</span>
+          </a>
+          <button type="button" class="item" (click)="signedOut.emit()">
+            <svg lucideLogOut class="size-[18px]" aria-hidden="true"></svg>
+            <span i18n="@@menu.signOut">Odjavi se</span>
+          </button>
+        </div>
+      </div>
+    } @else {
+      <a class="bb-btn bb-btn-sm sign-in" routerLink="/login" i18n="@@menu.signIn">Prijavi se</a>
+      <a class="bb-btn bb-btn-primary bb-btn-sm" routerLink="/register" i18n="@@nav.signUp"
+        >Napravi nalog</a
+      >
+    }
+  </div>
+</div>

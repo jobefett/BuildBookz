@@ -40,7 +40,7 @@
           <bb-book-row [book]="book" [index]="i">
             @if (book.avg_rating !== null) {
               <span class="inline-flex items-center gap-1.5 text-[15px] whitespace-nowrap">
-                <i class="text-accent not-italic" aria-hidden="true">★</i>
+                <i class="text-star not-italic" aria-hidden="true">★</i>
                 <span class="sr-only" i18n="@@search.avg">Prosečna ocena</span>
                 {{ book.avg_rating | number: '1.1-1' }}
               </span>

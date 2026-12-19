@@ -38,42 +38,41 @@ async function render(
   return fixture.nativeElement as HTMLElement;
 }
 
+const ANA = {
+  id: '00000000-0000-4000-8000-000000000002',
+  display_name: 'Ana Petrović',
+  username: 'ana',
+  avatar_url: null,
+};
+
 describe('Shell account button', () => {
-  it('shows the first name of the signed-in reader', async () => {
-    const el = await render(true, {
-      id: '00000000-0000-4000-8000-000000000002',
-      display_name: 'Ana Petrović',
-      username: 'ana',
-      avatar_url: null,
-    });
-    expect(el.querySelector('.me-button')?.textContent).toContain('Ana');
+  const account = (el: HTMLElement) => el.querySelector('button.me');
+
+  it('names the signed-in reader', async () => {
+    const el = await render(true, ANA);
+    expect(account(el)?.getAttribute('aria-label')).toBe('Moj nalog, Ana Petrović');
   });
 
   // a reader whose profile row is missing (production lost two) still sees a usable button
   it('is never empty when the profile is missing', async () => {
     const el = await render(true, null);
-    expect(el.querySelector('.me-button')?.textContent?.trim()).toBe('Moj nalog');
-    expect(el.querySelector('.login-link')).toBeNull();
+    expect(account(el)?.getAttribute('aria-label')).toBe('Moj nalog');
+    expect(account(el)?.querySelector('svg')).not.toBeNull();
+    expect(el.querySelector('.sign-in')).toBeNull();
   });
 
   it('shows the sign-in link to guests', async () => {
     const el = await render(false, null);
-    expect(el.querySelector('.me-button')).toBeNull();
-    expect(el.querySelector('.login-link')).not.toBeNull();
+    expect(account(el)).toBeNull();
+    expect(el.querySelector('.sign-in')).not.toBeNull();
   });
 });
 
-describe('Shell menu groups', () => {
-  const ANA = {
-    id: '00000000-0000-4000-8000-000000000002',
-    display_name: 'Ana Petrović',
-    username: 'ana',
-    avatar_url: null,
-  };
-  const groups = (el: HTMLElement) =>
-    [...el.querySelectorAll('nav summary')].map((s) => s.textContent?.trim().split(/\s/)[0]);
-  const links = (el: HTMLElement) =>
-    [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim().split(/\s/)[0]);
+describe('Shell menu', () => {
+  const first = (node: Element) => node.textContent?.trim().split(/\s/)[0];
+  const menu = (el: HTMLElement) => el.querySelector('bb-top-bar nav')!;
+  const groups = (el: HTMLElement) => [...menu(el).querySelectorAll('button')].map(first);
+  const links = (el: HTMLElement) => [...menu(el).querySelectorAll('a')].map(first);
 
   it('shows a guest only the public pages and a note about the rest', async () => {
     const el = await render(false, null);
@@ -85,15 +84,24 @@ describe('Shell menu groups', () => {
   it('shows a signed-in reader three groups and no note', async () => {
     const el = await render(true, ANA);
     expect(groups(el)).toEqual(['Istraži', 'Moje', 'Društvo']);
-    expect(el.querySelectorAll('nav details a')).toHaveLength(9);
+    expect(menu(el).querySelectorAll('[bbDropdownPanel] a')).toHaveLength(9);
     expect(el.querySelector('.guest-note')).toBeNull();
   });
 
-  it('adds the counts up on a closed group', async () => {
+  it('adds the counts up on a closed group and on "Meni"', async () => {
     const el = await render(true, ANA, [1, 2, 0]);
-    const social = [...el.querySelectorAll('nav details')].at(-1)!;
-    expect(social.hasAttribute('open')).toBe(false);
-    expect(social.querySelector('summary .count')?.textContent).toBe('3');
-    expect(social.querySelector('summary .sr-only')?.textContent).toMatch(/\(3 /);
+    const social = [...menu(el).querySelectorAll('button')].at(-1)!;
+    expect(social.getAttribute('aria-expanded')).toBe('false');
+    expect(social.querySelector('.dot')).not.toBeNull();
+    expect(social.querySelector('.sr-only')?.textContent).toMatch(/\(3 /);
+    const more = [...el.querySelectorAll('bb-dock button')].at(-1)!;
+    expect(more.querySelector('.sr-only')?.textContent).toMatch(/\(3 /);
+  });
+
+  it('puts the library in the bottom bar, for guests the trades', async () => {
+    const dock = (el: HTMLElement) => [...el.querySelectorAll('bb-dock a')].map(first);
+    expect(dock(await render(true, ANA))).toEqual(['Početna', 'Knjige', 'Biblioteka']);
+    TestBed.resetTestingModule();
+    expect(dock(await render(false, null))).toEqual(['Početna', 'Knjige', 'Razmene']);
   });
 });
