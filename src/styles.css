@@ -10,6 +10,37 @@
 /* Dark mode follows the data-theme attribute on <html>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/*
+ * The colour of the room's light (body::before). Registered, so it can fade from one book's
+ * colour to the next; not inherited, so only the light is drawn again and not the whole page.
+ */
+@property --bb-room {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --bb-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bb-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes bb-tabs-fade {
+  from {
+    --bb-fade-start: 0px;
+    --bb-fade-end: 36px;
+  }
+  to {
+    --bb-fade-start: 36px;
+    --bb-fade-end: 0px;
+  }
+}
+
 /* Design tokens. Every colour, radius and shadow goes through these. */
 :root {
   /* corners: small, so panels and buttons read as paper and board, not as pills */
@@ -52,6 +83,9 @@
   --bb-star-empty: #7d869c;
   --bb-wait: #8a5a00;
   --bb-ok: #17603b;
+  --bb-ledge-top: #eef0f5;
+  --bb-ledge: #dfe3ec;
+  --bb-ledge-front: #c9cfdc;
 }
 [data-tone='lampa'][data-theme='dark'] {
   --bb-bg: #0f1526;
@@ -70,6 +104,9 @@
   --bb-star-empty: #5f6a8c;
   --bb-wait: #f3c26b;
   --bb-ok: #7fd1a8;
+  --bb-ledge-top: #3b4669;
+  --bb-ledge: #2a3452;
+  --bb-ledge-front: #1f2842;
 }
 
 /* Papir: warm grey paper and the ribbon's orange */
@@ -90,6 +127,9 @@
   --bb-star-empty: #85827c;
   --bb-wait: #a24211;
   --bb-ok: #17603b;
+  --bb-ledge-top: #ebe8e3;
+  --bb-ledge: #d9d5cd;
+  --bb-ledge-front: #c5bfb6;
 }
 [data-tone='papir'][data-theme='dark'] {
   --bb-bg: #171615;
@@ -108,6 +148,9 @@
   --bb-star-empty: #7f7b75;
   --bb-wait: #f49c66;
   --bb-ok: #8fd0a0;
+  --bb-ledge-top: #45413c;
+  --bb-ledge: #35322e;
+  --bb-ledge-front: #282522;
 }
 
 /* Mahovina: a green reading room with a brass star */
@@ -128,6 +171,9 @@
   --bb-star-empty: #788a80;
   --bb-wait: #80590a;
   --bb-ok: #1b6b47;
+  --bb-ledge-top: #e9efeb;
+  --bb-ledge: #d6e0da;
+  --bb-ledge-front: #bfcdc5;
 }
 [data-tone='mahovina'][data-theme='dark'] {
   --bb-bg: #0d1916;
@@ -146,6 +192,9 @@
   --bb-star-empty: #61776c;
   --bb-wait: #e3c565;
   --bb-ok: #8fdcb0;
+  --bb-ledge-top: #395349;
+  --bb-ledge: #284037;
+  --bb-ledge-front: #1c302a;
 }
 
 /* worked out from the palette's own colours */
@@ -172,6 +221,11 @@
   --bb-scrim: color-mix(in srgb, var(--bb-ink) 32%, transparent);
   --bb-shadow: 0 18px 50px -28px color-mix(in srgb, var(--bb-ink) 38%, transparent);
   --bb-lamplight: 13%;
+  /* books: the shadow and the glow of their accent colour, the pages, the shelf's shadow */
+  --bb-shadow-book: 0 16px 28px -16px color-mix(in srgb, var(--bb-ink) 52%, transparent);
+  --bb-glow-strength: 42%;
+  --bb-book-pages: #f3eee3;
+  --bb-ledge-shadow: color-mix(in srgb, var(--bb-ink) 18%, transparent);
   --bb-strip-edge: rgb(255 255 255 / 0.7);
   --bb-strip-shadow: drop-shadow(0 1px 1px color-mix(in srgb, var(--bb-ink) 30%, transparent));
   color-scheme: light;
@@ -183,6 +237,10 @@
   --bb-scrim: rgb(5 8 14 / 0.6);
   --bb-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.8);
   --bb-lamplight: 20%;
+  --bb-shadow-book: 0 16px 30px -16px rgb(0 0 0 / 0.85);
+  --bb-glow-strength: 58%;
+  --bb-book-pages: #d8d3c6;
+  --bb-ledge-shadow: rgb(0 0 0 / 0.5);
   --bb-strip-edge: rgb(255 255 255 / 0.07);
   --bb-strip-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
   color-scheme: dark;
@@ -217,11 +275,6 @@
   --animate-up: bb-up 0.45s var(--bb-ease) backwards;
 }
 
-@keyframes bb-cover-in {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes bb-fade {
   from {
     opacity: 0;
@@ -265,9 +318,12 @@
     font-size: 15px;
     line-height: 1.55;
     overflow-x: clip;
+    --bb-room: var(--bb-accent);
+    transition: --bb-room 0.9s var(--bb-ease);
   }
-  /* the room's light: one warm lamp, high on the right */
+  /* the room's light: one lamp, high on the right, in the colour core/theme/room-light.ts sets */
   body::before {
+    --bb-room: inherit;
     content: '';
     position: fixed;
     inset: 0;
@@ -276,12 +332,12 @@
     background:
       radial-gradient(
         1100px 640px at 88% -12%,
-        color-mix(in oklab, var(--bb-accent) var(--bb-lamplight), transparent),
+        color-mix(in oklab, var(--bb-room) var(--bb-lamplight), transparent),
         transparent 72%
       ),
       radial-gradient(
         900px 620px at -14% 46%,
-        color-mix(in oklab, var(--bb-accent) calc(var(--bb-lamplight) * 0.45), transparent),
+        color-mix(in oklab, var(--bb-room) calc(var(--bb-lamplight) * 0.45), transparent),
         transparent 70%
       );
   }
@@ -351,6 +407,18 @@
     opacity: 0.55;
   }
 
+  /*
+   * The page inside the shell. Pages of design F keep its one column; a page with the new
+   * layout has the class bb-wide and uses the whole width.
+   */
+  .bb-page {
+    max-width: 860px;
+    animation: bb-fade 0.35s ease-out;
+  }
+  .bb-page:has(> .bb-wide) {
+    max-width: none;
+  }
+
   /* page headline and the sentence under it */
   .bb-title {
     font-size: clamp(38px, 5vw, 62px);
@@ -379,13 +447,29 @@
     box-shadow: var(--bb-shadow);
   }
 
-  /* a real cover fades in over the drawn one once it has loaded (shared/ui/book-cover.ts) */
-  .bb-cover-fade {
-    animation: bb-cover-in 0.22s ease-out;
+  /*
+   * A book (bb-book) inside this element lifts and turns while the element is hovered or holds
+   * keyboard focus, as if taken by the hand; its accent colour glows under it.
+   */
+  .bb-turns:is(:focus-visible, :has(> a:focus-visible)) {
+    --bb-book-outline: 2px solid var(--bb-accent-text);
+  }
+  .bb-turns:is(:focus-visible, :has(> a:focus-visible), .bb-lit) {
+    --bb-ry: 26deg;
+    --bb-ty: -6px;
+    --bb-glow: 0 26px 70px -14px;
+  }
+  @media (hover: hover) {
+    .bb-turns:hover {
+      --bb-ry: 26deg;
+      --bb-ty: -6px;
+      --bb-glow: 0 26px 70px -14px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bb-cover-fade {
-      animation: none;
+    .bb-turns {
+      --bb-ry: 0deg !important;
+      --bb-ty: 0 !important;
     }
   }
 
@@ -732,7 +816,7 @@
     box-shadow: inset 0 -2px 0 var(--bb-accent);
   }
 
-  /* covers in grids and on the book page: the book turns like on a shelf */
+  /* the cover on the book page turns like on a shelf (until step 3 of the redesign) */
   .bb-cover-turn {
     box-shadow: 3px 4px 10px rgb(0 0 0 / 0.22);
     transform: perspective(600px);
@@ -746,6 +830,102 @@
   .bb-cover-turn:is(:hover) {
     transform: perspective(600px) translateY(-8px) rotateY(-14deg);
     box-shadow: 10px 18px 26px -6px rgb(0 0 0 / 0.3);
+  }
+
+  /* tabs that do not fit fade out at the edge where more of them wait (narrow screens) */
+  @supports (animation-timeline: scroll(self inline)) {
+    .bb-tabs {
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 var(--bb-fade-start) calc(100% - var(--bb-fade-end)),
+        transparent
+      );
+      animation: bb-tabs-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+
+  /* tabs with something at the right end of their line (the view switch) */
+  .bb-tabs-row {
+    display: flex;
+    align-items: end;
+    gap: 16px;
+    margin-top: 34px;
+    border-bottom: 1px solid var(--bb-line);
+  }
+  .bb-tabs-row > .bb-tabs {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+    border-bottom: 0;
+  }
+  .bb-tabs small {
+    color: var(--bb-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bb-tabs-end {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+  @media (max-width: 860px) {
+    .bb-tabs-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      border-bottom: 0;
+    }
+    .bb-tabs-row > .bb-tabs {
+      border-bottom: 1px solid var(--bb-line);
+    }
+    .bb-tabs-end {
+      margin: 14px 0 0;
+    }
+  }
+
+  /* a drop-down list of the browser, dressed like the other controls */
+  .bb-select {
+    position: relative;
+    flex: none;
+    /* browsers measure the longest option a little too short and then cut it */
+    padding-right: 6px;
+  }
+  .bb-select::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    width: 7px;
+    height: 7px;
+    border: solid var(--bb-muted);
+    border-width: 0 1.5px 1.5px 0;
+    pointer-events: none;
+    transform: translateY(-70%) rotate(45deg);
+  }
+  .bb-select > select {
+    width: calc(100% + 6px);
+    height: 40px;
+    padding: 0 34px 0 14px;
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-radius);
+    background: var(--bb-ghost);
+    color: var(--bb-ink);
+    font-size: 14.5px;
+    text-overflow: ellipsis;
+    appearance: none;
+  }
+  .bb-select > select:hover {
+    border-color: var(--bb-line-2);
+    background: var(--bb-active);
+  }
+  .bb-select option {
+    background: var(--bb-surface);
+    color: var(--bb-ink);
   }
 
   /* numbered reader list (owners, people, friends) */

@@ -21,22 +21,27 @@
     >
   </div>
 } @else {
-  <nav class="bb-tabs" i18n-aria-label="@@similar.tabs" aria-label="Sličan ukus">
-    <a
-      routerLink="/similar"
-      [queryParams]="{ tab: null }"
-      [attr.aria-current]="activeTab() === 'readers' ? 'page' : null"
-      i18n="@@similar.tab.readers"
-      >Čitaoci</a
-    >
-    <a
-      routerLink="/similar"
-      [queryParams]="{ tab: 'books' }"
-      [attr.aria-current]="activeTab() === 'books' ? 'page' : null"
-      i18n="@@similar.tab.books"
-      >Knjige za tebe</a
-    >
-  </nav>
+  <div class="bb-tabs-row">
+    <nav class="bb-tabs" i18n-aria-label="@@similar.tabs" aria-label="Sličan ukus">
+      <a
+        routerLink="/similar"
+        [queryParams]="{ tab: null }"
+        [attr.aria-current]="activeTab() === 'readers' ? 'page' : null"
+        i18n="@@similar.tab.readers"
+        >Čitaoci</a
+      >
+      <a
+        routerLink="/similar"
+        [queryParams]="{ tab: 'books' }"
+        [attr.aria-current]="activeTab() === 'books' ? 'page' : null"
+        i18n="@@similar.tab.books"
+        >Knjige za tebe</a
+      >
+    </nav>
+    @if (activeTab() === 'books') {
+      <div class="bb-tabs-end"><bb-view-switch /></div>
+    }
+  </div>
 
   @if (activeTab() === 'readers') {
     @if (list.items().length) {
@@ -86,25 +91,23 @@
     }
   } @else {
     @if (books.items().length) {
-      <div
-        class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
-        [attr.aria-busy]="books.loading() && !books.loadingMore()"
+      <bb-book-list
+        class="mt-7"
+        [items]="recommended()"
+        i18n-label="@@similar.tab.books"
+        label="Knjige za tebe"
+        [busy]="books.loading() && !books.loadingMore()"
+        [shelf]="shelf"
       >
-        @for (book of books.items(); track book.id; let i = $index) {
-          <bb-book-row [book]="book" [index]="i">
-            <span
-              class="text-[13px] whitespace-nowrap text-muted"
-              i18n="@@similar.likedBy"
-              >{book.recommender_count, plural,
-                one {sviđa se {{ book.recommender_count }} čitaocu}
-                few {sviđa se {{ book.recommender_count }} čitaoca}
-                other {sviđa se {{ book.recommender_count }} čitalaca}
-              }</span
-            >
-          </bb-book-row>
-        }
-      </div>
-      <bb-load-more [list]="books" />
+        <ng-template [bbBookNote]="recommended()" let-item>
+          <span i18n="@@similar.likedBy">{item.likedBy, plural,
+            one {sviđa se {{ item.likedBy }} čitaocu}
+            few {sviđa se {{ item.likedBy }} čitaoca}
+            other {sviđa se {{ item.likedBy }} čitalaca}
+          }</span>
+        </ng-template>
+      </bb-book-list>
+      <bb-load-more [list]="books" skeleton="books" />
     } @else if (books.ready()) {
       <div class="mt-10 max-w-[460px]">
         <p class="text-muted" i18n="@@similar.noBooks">
@@ -116,7 +119,7 @@
         >
       </div>
     } @else if (books.pending()) {
-      <bb-skeleton class="mt-9" [rows]="5" />
+      <bb-skeleton class="mt-7" kind="books" [rows]="8" />
     }
   }
 }

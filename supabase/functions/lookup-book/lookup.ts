@@ -4,10 +4,12 @@
  *    candidates that are already in the catalogue carry their slug.
  *  - import: an already stored book is returned as it is (the catalogue is the cache): the
  *    same record, the same Open Library work, the same ISBN, or the same title and first
- *    author (another edition); otherwise the full record gets a free slug and is inserted.
+ *    author (another edition); otherwise the full record gets a free slug and the two colours
+ *    of its cover, and is inserted.
  */
 import { z } from 'npm:zod@4';
 
+import { type Pixels, readCoverColors } from './colors.ts';
 import { matchKey, slugCandidates, toIsbn13 } from './normalize.ts';
 import {
   type BookRecord,
@@ -16,6 +18,7 @@ import {
   type Source,
   ID_PATTERNS,
   dedupeCandidates,
+  mediumCover,
   googleBooksByIsbn,
   googleBooksDetails,
   openLibraryByIsbn,
@@ -62,6 +65,14 @@ export interface TitleAuthor {
   author: string | null;
 }
 
+/** A row for the books table. */
+export interface NewBook extends BookRecord {
+  slug: string;
+  /** The cover's main and accent colour; both null when the image could not be read. */
+  cover_c1: string | null;
+  cover_c2: string | null;
+}
+
 /** What the function needs from the database (service role). */
 export interface BookStore {
   findByExternal(source: Source, ids: string[]): Promise<StoredBook[]>;
@@ -71,13 +82,15 @@ export interface BookStore {
   matchBooks(items: TitleAuthor[]): Promise<StoredBook[]>;
   takenSlugs(slugs: string[]): Promise<Set<string>>;
   /** Null when a unique constraint was hit (another request stored it first). */
-  insert(book: BookRecord & { slug: string }): Promise<StoredBook | null>;
+  insert(book: NewBook): Promise<StoredBook | null>;
 }
 
 export interface LookupDeps {
   fetch: Fetch;
   store: BookStore;
   googleKey: string | null;
+  /** Turns a JPEG into pixels (a library the pure modules do not import). */
+  decodeJpeg: (jpeg: Uint8Array) => Pixels;
 }
 
 /** A candidate with the catalogue book it already is (slug and id), if any. */
@@ -217,13 +230,21 @@ export async function importBook(
   const copy = await storedCopy(deps.store, record);
   if (copy) return pick(copy);
 
+  const cover = record.cover_url ? mediumCover(record.cover_url) : null;
+  const colors = await readCoverColors(deps.fetch, deps.decodeJpeg, cover);
+
   // two tries: a parallel import of the same book or a slug taken in between
   for (let attempt = 0; attempt < 2; attempt++) {
     const candidates = slugCandidates(record.title, record.authors);
     const taken = await deps.store.takenSlugs(candidates);
     const slug = candidates.find((s) => !taken.has(s));
     if (!slug) throw new LookupError('conflict');
-    const inserted = await deps.store.insert({ ...record, slug });
+    const inserted = await deps.store.insert({
+      ...record,
+      slug,
+      cover_c1: colors?.c1 ?? null,
+      cover_c2: colors?.c2 ?? null,
+    });
     if (inserted) return pick(inserted);
     const raced =
       (await deps.store.findByExternal(source, [id]))[0] ?? (await storedCopy(deps.store, record));

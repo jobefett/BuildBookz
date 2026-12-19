@@ -2,14 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 
 import { Auth } from '../../core/auth/auth';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { Readers } from '../../core/readers/readers';
 import { relationLookup } from '../../core/social/relations';
-import { BookRow } from '../../shared/ui/book-row';
+import { BookList, BookNote } from '../../shared/ui/book-list';
 import { FriendButton } from '../../shared/ui/friend-button';
 import { LoadMore } from '../../shared/ui/load-more';
 import { ReaderEntry } from '../../shared/ui/reader-entry';
 import { Skeleton } from '../../shared/ui/skeleton';
+import { ViewSwitch } from '../../shared/ui/view-switch';
 
 type Tab = 'readers' | 'books';
 
@@ -23,8 +25,18 @@ const PAGE = 20;
  */
 @Component({
   selector: 'app-similar',
-  imports: [RouterLink, BookRow, FriendButton, LoadMore, ReaderEntry, Skeleton],
+  imports: [
+    RouterLink,
+    BookList,
+    BookNote,
+    FriendButton,
+    LoadMore,
+    ReaderEntry,
+    Skeleton,
+    ViewSwitch,
+  ],
   templateUrl: './similar.html',
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Similar {
@@ -48,6 +60,12 @@ export class Similar {
     pageSize: PAGE,
     load: (_user, page) => this.readers.recommended(page),
   });
+
+  protected readonly recommended = computed(() =>
+    this.books.items().map((book) => ({ book, likedBy: book.recommender_count })),
+  );
+  /** The reader's shelf status of each recommended book, for "U biblioteku" / "Želim". */
+  protected readonly shelf = shelfLookup(() => this.books.items().map((book) => book.id));
 
   /** Connect / Accept / Friend buttons for the readers on screen. */
   protected readonly relations = relationLookup(() => this.list.items().map((reader) => reader.id));

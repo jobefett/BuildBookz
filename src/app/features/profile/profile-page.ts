@@ -12,9 +12,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
+import { LucidePencil } from '@lucide/angular';
 
 import { Auth, type Profile } from '../../core/auth/auth';
 import { Shelf, type ShelfGroup } from '../../core/books/shelf';
+import { shelfGenreFilter } from '../../core/books/shelf-genres';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
 import { Profiles } from '../../core/profiles/profiles';
@@ -23,37 +26,39 @@ import { Friends, type Relation } from '../../core/social/friends';
 import { Messages } from '../../core/social/messages';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { Avatar } from '../../shared/ui/avatar';
-import { BookCover } from '../../shared/ui/book-cover';
 import { BlockMenu } from '../../shared/ui/block-menu';
-import { BookRow } from '../../shared/ui/book-row';
+import { BookReviews } from '../../shared/ui/book-reviews';
 import { FriendButton } from '../../shared/ui/friend-button';
-import { LoadMore } from '../../shared/ui/load-more';
+import { GenreFilter } from '../../shared/ui/genre-filter';
+import { ShelfBooks } from '../../shared/ui/shelf-books';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
-import { Stars } from '../../shared/ui/stars';
+import { ViewSwitch } from '../../shared/ui/view-switch';
 import { EditProfileDialog } from './edit-profile-dialog';
-import { ProfileData } from './profile-data';
 
-type Tab = 'books' | 'trade' | 'wish' | 'reviews';
+type Tab = ShelfGroup | 'reviews';
 
 const PAGE = 30;
 
-/** A reader's public profile: who they are, their shelf and their reviews. */
+/** A reader's public profile: who they are, the parts of their shelf and their reviews. */
 @Component({
   selector: 'app-profile-page',
   imports: [
     RouterLink,
+    LucidePencil,
     Avatar,
     BlockMenu,
-    BookCover,
-    BookRow,
+    BookReviews,
     FriendButton,
-    LoadMore,
-    Stars,
+    GenreFilter,
+    ShelfBooks,
     Skeleton,
     TabList,
+    ViewSwitch,
   ],
   templateUrl: './profile-page.html',
+  styleUrl: './profile-page.css',
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePage {
@@ -61,7 +66,6 @@ export class ProfilePage {
   protected readonly settled = inject(AppSettled).settled;
 
   private readonly profiles = inject(Profiles);
-  private readonly data = inject(ProfileData);
   private readonly shelf = inject(Shelf);
   private readonly readers = inject(Readers);
   private readonly friends = inject(Friends);
@@ -72,8 +76,20 @@ export class ProfilePage {
 
   /** Route parameter. */
   readonly username = input.required<string>();
+  /** `?genre=` from the address. */
+  readonly genre = input<string | undefined>();
 
-  protected readonly tab = signal<Tab>('books');
+  protected readonly tab = signal<Tab>('owned');
+  protected readonly tabs: { id: Tab; label: string }[] = [
+    { id: 'owned', label: $localize`:@@profile.tab.owned:Polica` },
+    { id: 'read', label: $localize`:@@profile.tab.read:Pročitano` },
+    { id: 'trade', label: $localize`:@@profile.tab.trade:Za razmenu` },
+    { id: 'wish', label: $localize`:@@profile.tab.wish:Želi` },
+    { id: 'reviews', label: $localize`:@@profile.tab.reviews:Recenzije` },
+  ];
+  protected readonly tabLabel = computed(
+    () => this.tabs.find((tab) => tab.id === this.tab())?.label ?? '',
+  );
 
   private readonly loaded = resource({
     params: () => ({ username: this.username() }),
@@ -89,20 +105,33 @@ export class ProfilePage {
 
   private readonly readerId = computed(() => this.loaded.value()?.profile.id);
 
-  /** The shelf tab: every book, the books offered for trade, or the wishlist. */
   private readonly group = computed<ShelfGroup>(() => {
     const tab = this.tab();
-    return tab === 'trade' || tab === 'wish' ? tab : 'all';
+    return tab === 'reviews' ? 'owned' : tab;
+  });
+
+  protected readonly genres = shelfGenreFilter({
+    reader: this.readerId,
+    group: this.group,
+    total: () => this.counts()[this.group()],
+    chosen: this.genre,
   });
 
   protected readonly entries = pagedResource({
     params: () => {
       const id = this.readerId();
-      return id ? { id, group: this.group() } : undefined;
+      return id && this.genres.ready()
+        ? { id, group: this.group(), genre: this.genres.active() }
+        : undefined;
     },
     pageSize: PAGE,
-    load: ({ id, group }, page) => this.shelf.entries(id, { group }, page),
+    load: ({ id, ...query }, page) => this.shelf.entries(id, query, page),
   });
+
+  /** The visitor's own status of each book, for "U biblioteku" / "Želim". */
+  protected readonly myShelf = shelfLookup(() =>
+    this.isMe() ? [] : this.entries.items().map((entry) => entry.book.id),
+  );
 
   /** The signed-in reader's relation to this reader ('none' for guests). */
   private readonly relationOf = resource({
@@ -130,9 +159,9 @@ export class ProfilePage {
   );
 
   protected readonly reviews = pagedResource({
-    params: () => this.readerId(),
+    params: () => (this.tab() === 'reviews' ? this.readerId() : undefined),
     pageSize: PAGE,
-    load: (id, page) => this.data.reviews(id, page),
+    load: (id, page) => this.readers.reviews(id, page),
   });
 
   /** The profile as loaded, replaced by the saved one after editing. */
@@ -147,15 +176,14 @@ export class ProfilePage {
     return !!profile && profile.id === this.auth.user()?.id;
   });
 
-  protected readonly counts = computed(() => {
+  protected readonly counts = computed<Record<Tab, number>>(() => {
     const counts = this.loaded.value()?.counts;
     return {
       owned: counts?.owned_count ?? 0,
       read: counts?.read_count ?? 0,
-      reviews: counts?.review_count ?? 0,
-      books: counts?.book_count ?? 0,
       trade: counts?.trade_count ?? 0,
       wish: counts?.wishlist_count ?? 0,
+      reviews: counts?.review_count ?? 0,
     };
   });
 

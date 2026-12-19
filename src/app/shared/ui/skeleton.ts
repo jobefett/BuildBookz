@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
-/** The shape of the list that is loading. */
-export type SkeletonKind = 'book' | 'cover' | 'reader' | 'text';
+import { Look } from '../../core/theme/look';
+
+/** The shape of the list that is loading; `books` follows the chosen view of books. */
+export type SkeletonKind = 'book' | 'books' | 'reader' | 'text';
 
 /**
  * Grey outlines of the rows a list is about to show, while its first page (or the next one)
@@ -12,10 +14,10 @@ export type SkeletonKind = 'book' | 'cover' | 'reader' | 'text';
   selector: 'bb-skeleton',
   template: `
     <span class="sr-only" i18n="@@list.loading">Učitavanje…</span>
-    @switch (kind()) {
-      @case ('cover') {
+    @switch (shape()) {
+      @case ('covers') {
         <div
-          class="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-x-6 gap-y-8.5"
+          class="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-x-4.5 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(158px,1fr))] sm:gap-x-7.5 sm:gap-y-11"
           aria-hidden="true"
         >
           @for (i of items(); track i) {
@@ -24,6 +26,26 @@ export type SkeletonKind = 'book' | 'cover' | 'reader' | 'text';
               <div class="bb-skel mt-3 h-3.5 w-4/5"></div>
               <div class="bb-skel mt-2 h-3 w-1/2"></div>
             </div>
+          }
+        </div>
+      }
+      @case ('list') {
+        <div aria-hidden="true">
+          @for (i of items(); track i) {
+            <div class="flex items-center gap-4.5 border-b border-line py-[5px] sm:px-2.5">
+              <div class="bb-skel h-[45px] w-[30px] shrink-0"></div>
+              <div class="flex-1">
+                <div class="bb-skel h-4" [style.width.%]="45 - (i % 3) * 8"></div>
+                <div class="bb-skel mt-2 h-3 w-1/5"></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+      @case ('shelf') {
+        <div class="flex h-[306px] items-end gap-0.5 px-3 pb-[30px]" aria-hidden="true">
+          @for (i of items(); track i) {
+            <div class="bb-skel w-9 shrink-0" [style.height.px]="186 + ((i * 5) % 6) * 8"></div>
           }
         </div>
       }
@@ -71,8 +93,14 @@ export type SkeletonKind = 'book' | 'cover' | 'reader' | 'text';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Skeleton {
+  private readonly look = inject(Look);
+
   readonly kind = input<SkeletonKind>('book');
   readonly rows = input(4);
 
+  protected readonly shape = computed(() => {
+    const kind = this.kind();
+    return kind === 'books' ? this.look.view() : kind;
+  });
   protected readonly items = computed(() => Array.from({ length: this.rows() }, (_, i) => i));
 }

@@ -1,0 +1,162 @@
+/*
+ * Room for the covers that come out above the first row. At the sides hidden covers must not
+ * widen the page: they are cut where the page ends.
+ */
+:host {
+  display: block;
+  margin-inline: calc(-1 * var(--bb-gutter));
+  padding: 44px var(--bb-gutter) 0;
+  overflow-x: clip;
+}
+ul {
+  --row: 262px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 3px;
+  background: linear-gradient(
+      to bottom,
+      transparent 0 232px,
+      var(--bb-ledge-top) 232px 234px,
+      var(--bb-ledge) 234px 244px,
+      var(--bb-ledge-front) 244px 249px,
+      var(--bb-ledge-shadow) 249px,
+      transparent 262px
+    )
+    0 0 / 100% var(--row) repeat-y;
+  list-style: none;
+}
+li {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: var(--row);
+  padding: 0 1px 30px;
+}
+/* over the catalogue's sticky toolbar (9), under the bar of the site */
+li:is(:hover, :focus-within, .up) {
+  z-index: 10;
+}
+.spine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--w);
+  height: var(--h);
+  padding: 18px 0 12px;
+  border-radius: 3px 3px 1px 1px;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.3),
+      rgb(0 0 0 / 0) 14%,
+      rgb(255 255 255 / 0.16) 38%,
+      rgb(255 255 255 / 0) 64%,
+      rgb(0 0 0 / 0.24)
+    ),
+    var(--c1);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.18) inset,
+    1px 0 2px rgb(0 0 0 / 0.22);
+  color: var(--on);
+  text-decoration: none;
+  transition: transform 0.45s var(--bb-ease-spring);
+}
+/* two pairs of bands, above the title and above the author */
+.spine::before,
+.spine::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--band);
+  box-shadow: 0 5px 0 var(--band);
+}
+.spine::before {
+  top: 7px;
+}
+.spine::after {
+  bottom: 62px;
+}
+.title {
+  max-height: calc(var(--h) - 106px);
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  font: 600 12.5px / 1.2 var(--font-voice);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title.two {
+  max-width: 31px;
+  text-wrap: balance;
+  white-space: normal;
+}
+.author {
+  max-height: 49px;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.author.long {
+  font-size: 7.6px;
+}
+.peek {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  width: 96px;
+  opacity: 0;
+  pointer-events: none;
+  translate: calc(-50% + var(--shift, 0px)) 10px;
+  transition:
+    opacity 0.2s,
+    translate 0.35s var(--bb-ease);
+}
+.peek bb-book-cover {
+  box-shadow: 0 20px 34px -14px rgb(0 0 0 / 0.6);
+  transform: perspective(600px) rotateY(-70deg);
+  transform-origin: left center;
+  transition: transform 0.45s var(--bb-ease-spring);
+}
+.spine:focus-visible,
+.up .spine {
+  transform: translateY(-16px);
+}
+.spine:focus-visible .peek,
+.up .peek {
+  opacity: 1;
+  translate: calc(-50% + var(--shift, 0px)) 0;
+}
+.spine:focus-visible .peek bb-book-cover,
+.up .peek bb-book-cover {
+  transform: none;
+}
+@media (hover: hover) {
+  li:hover .spine {
+    transform: translateY(-16px);
+  }
+  li:hover .peek {
+    opacity: 1;
+    translate: calc(-50% + var(--shift, 0px)) 0;
+  }
+  li:hover .peek bb-book-cover {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek bb-book-cover {
+    transform: none;
+  }
+}
+@media (max-width: 560px) {
+  ul {
+    padding-inline: 4px;
+  }
+}

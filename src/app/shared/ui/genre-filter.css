@@ -88,6 +88,24 @@ nav a[aria-current] {
   box-shadow: inset 2px 0 0 var(--bb-accent);
   font-weight: 600;
 }
+/* next to the view switch the button is far right, so the panel opens to the left */
+:host-context(.bb-tabs-end) nav {
+  right: 0;
+  left: auto;
+}
+/* on narrow screens it opens under the whole row of tools, as wide as the row */
+@media (max-width: 860px) {
+  .bb-dd {
+    position: static;
+  }
+  nav,
+  :host-context(.bb-tabs-end) nav {
+    right: 0;
+    left: 0;
+    width: auto;
+    max-width: 440px;
+  }
+}
 @media (max-width: 560px) {
   nav a {
     padding: 10px 8px;

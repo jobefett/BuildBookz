@@ -4,6 +4,9 @@ import { NavigationEnd, Router } from '@angular/router';
 import {
   LucideDynamicIcon,
   type LucideIcon,
+  LucideLayoutGrid,
+  LucideLibrary,
+  LucideList,
   LucideMonitor,
   LucideMoon,
   LucideSun,
@@ -11,9 +14,12 @@ import {
 import { filter, map } from 'rxjs';
 
 import { injectLang } from '../i18n/locale';
-import { Look, type Mode, type Tone } from '../theme/look';
+import { type BookView, Look, type Mode, type Tone } from '../theme/look';
 
-/** The settings behind the gear: palette, light or dark, language. Every choice applies at once. */
+/**
+ * The settings behind the gear: palette, light or dark, the way books are shown, language.
+ * Every choice applies at once.
+ */
 @Component({
   selector: 'bb-look-panel',
   imports: [LucideDynamicIcon],
@@ -63,6 +69,27 @@ import { Look, type Mode, type Tone } from '../theme/look';
         }
       </div>
     </fieldset>
+    <fieldset>
+      <legend i18n="@@look.view">Prikaz knjiga</legend>
+      <div class="bb-seg">
+        @for (view of views; track view.id) {
+          <label class="flex-auto">
+            <input
+              class="sr-only"
+              type="radio"
+              name="bb-view"
+              [value]="view.id"
+              [checked]="look.view() === view.id"
+              (change)="look.setView(view.id)"
+            />
+            <span class="bb-seg-item"
+              ><svg [lucideIcon]="view.icon" class="size-4" aria-hidden="true"></svg
+              >{{ view.label }}</span
+            >
+          </label>
+        }
+      </div>
+    </fieldset>
     <div class="group" role="group" aria-labelledby="look-lang">
       <p id="look-lang" i18n="@@look.lang">Jezik</p>
       <div class="bb-seg">
@@ -96,6 +123,12 @@ export class LookPanel {
     { id: 'light', label: $localize`:@@look.mode.light:Svetla`, icon: LucideSun },
     { id: 'dark', label: $localize`:@@look.mode.dark:Tamna`, icon: LucideMoon },
     { id: 'auto', label: $localize`:@@look.mode.auto:Kao uređaj`, icon: LucideMonitor },
+  ];
+
+  protected readonly views: { id: BookView; label: string; icon: LucideIcon }[] = [
+    { id: 'covers', label: $localize`:@@view.covers:Korice`, icon: LucideLayoutGrid },
+    { id: 'list', label: $localize`:@@view.list:Lista`, icon: LucideList },
+    { id: 'shelf', label: $localize`:@@view.shelf:Polica`, icon: LucideLibrary },
   ];
 
   private readonly url = toSignal(

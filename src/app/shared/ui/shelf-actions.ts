@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  booleanAttribute,
+  computed,
   inject,
   input,
   output,
@@ -29,8 +29,9 @@ export interface ShelfActionChange {
  * "U biblioteku" / "Želim" for one book in a list, so a reader can shelve several books
  * without opening each one. A book already owned shows a label; a wished-for one can still be
  * moved to the library. A guest is sent to sign-in. `resolve` stores a search hit in the
- * catalogue first (it shows its own message and returns null when that fails). `compact`
- * shows icons only (the catalogue grid); the book's title is in every accessible name.
+ * catalogue first (it shows its own message and returns null when that fails). The looks
+ * `cover` (round buttons on a cover) and `row` (round buttons at the end of a line) show icons
+ * only; the book's title is in every accessible name.
  */
 @Component({
   selector: 'bb-shelf-actions',
@@ -38,21 +39,15 @@ export interface ShelfActionChange {
   template: `
     @let current = status();
     @if (current === 'owned') {
-      <span
-        class="state"
-        [class.compact]="compact()"
-        i18n-title="@@shelfActions.owned"
-        title="U biblioteci"
-      >
+      <span class="state" i18n-title="@@shelfActions.owned" title="U biblioteci">
         <svg lucideCheck aria-hidden="true"></svg>
-        <span [class.sr-only]="compact()" i18n="@@shelfActions.owned">U biblioteci</span>
+        <span [class.sr-only]="round()" i18n="@@shelfActions.owned">U biblioteci</span>
         <span class="sr-only">: {{ book().title }}</span>
       </span>
     } @else if (current !== undefined) {
       <button
         type="button"
         class="bb-btn bb-btn-sm"
-        [class.compact]="compact()"
         [disabled]="busy() !== null"
         [attr.aria-busy]="busy() === 'owned'"
         i18n-title="@@shelfActions.own.title"
@@ -60,25 +55,19 @@ export interface ShelfActionChange {
         (click)="put('owned')"
       >
         <svg lucideBookPlus aria-hidden="true"></svg>
-        <span [class.sr-only]="compact()" i18n="@@shelfActions.own">U biblioteku</span>
+        <span [class.sr-only]="round()" i18n="@@shelfActions.own">U biblioteku</span>
         <span class="sr-only">: {{ book().title }}</span>
       </button>
       @if (current === 'wishlist') {
-        <span
-          class="state"
-          [class.compact]="compact()"
-          i18n-title="@@shelfActions.wished"
-          title="Želiš"
-        >
+        <span class="state" i18n-title="@@shelfActions.wished" title="Želiš">
           <svg lucideHeart aria-hidden="true"></svg>
-          <span [class.sr-only]="compact()" i18n="@@shelfActions.wished">Želiš</span>
+          <span [class.sr-only]="round()" i18n="@@shelfActions.wished">Želiš</span>
           <span class="sr-only">: {{ book().title }}</span>
         </span>
       } @else {
         <button
           type="button"
           class="bb-btn bb-btn-sm"
-          [class.compact]="compact()"
           [disabled]="busy() !== null"
           [attr.aria-busy]="busy() === 'wishlist'"
           i18n-title="@@shelfActions.wish.title"
@@ -86,7 +75,7 @@ export interface ShelfActionChange {
           (click)="put('wishlist')"
         >
           <svg lucideHeart aria-hidden="true"></svg>
-          <span [class.sr-only]="compact()" i18n="@@shelfActions.wish">Želim</span>
+          <span [class.sr-only]="round()" i18n="@@shelfActions.wish">Želim</span>
           <span class="sr-only">: {{ book().title }}</span>
         </button>
       }
@@ -104,9 +93,6 @@ export interface ShelfActionChange {
       height: 15px;
       flex: none;
     }
-    .bb-btn.compact {
-      padding: 6px;
-    }
     .state {
       display: inline-flex;
       align-items: center;
@@ -116,7 +102,49 @@ export interface ShelfActionChange {
       color: var(--bb-accent-text);
       white-space: nowrap;
     }
+    /* round icons: on a cover dark glass, at the end of a line an outline; filled = it is so */
+    :host(.round) {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    :host(.round) :is(.bb-btn, .state) {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      min-height: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid var(--bb-line-2);
+      border-radius: 50%;
+      background: none;
+      color: var(--bb-ink-2);
+    }
+    :host(.round) svg {
+      width: 17px;
+      height: 17px;
+    }
+    :host(.round) .bb-btn:hover {
+      background: var(--bb-active);
+    }
+    :host(.cover) .bb-btn {
+      border-color: rgb(255 255 255 / 0.22);
+      background: rgb(10 14 26 / 0.72);
+      backdrop-filter: blur(8px);
+      color: #fff;
+    }
+    :host(.cover) .bb-btn:hover {
+      background: rgb(10 14 26 / 0.9);
+    }
+    :host(.round) .state {
+      border-color: transparent;
+      background: var(--bb-accent-fill);
+      color: var(--bb-accent-ink);
+    }
   `,
+  host: {
+    '[class.round]': 'round()',
+    '[class.cover]': "look() === 'cover'",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShelfActions {
@@ -128,8 +156,9 @@ export class ShelfActions {
   readonly book = input.required<ShelfActionBook>();
   /** The reader's status: null when not on the shelf; nothing is shown while undefined. */
   readonly status = input<ShelfStatus | null | undefined>();
+  readonly look = input<'text' | 'cover' | 'row'>('text');
   /** Icons only, with the label as tooltip and for screen readers. */
-  readonly compact = input(false, { transform: booleanAttribute });
+  protected readonly round = computed(() => this.look() !== 'text');
   /** Stores a search hit in the catalogue and returns its id (null: failed, already told). */
   readonly resolve = input<(() => Promise<string | null>) | null>(null);
   readonly changed = output<ShelfActionChange>();

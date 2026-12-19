@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Auth } from '../auth/auth';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { Supabase } from '../supabase/supabase';
-import { searchTerms } from './books';
+import { type GenreCount, type ListBook, searchTerms } from './books';
 
 export type ShelfStatus = 'owned' | 'wishlist';
 
@@ -14,30 +14,26 @@ export interface MyEntry {
   available_for_trade: boolean;
 }
 
-export interface LibraryBook {
-  id: string;
-  slug: string;
-  title: string;
-  authors: string[];
-  cover_url: string | null;
-}
-
 /** One line of a shelf ("My library", a profile): the copy, its owner's rating and the book. */
 export interface LibraryEntry extends MyEntry {
   created_at: string;
   rating: number | null;
-  book: LibraryBook;
+  book: ListBook;
 }
 
-/** Which part of a shelf to list. */
-export type ShelfGroup = 'all' | 'read' | 'wish' | 'trade';
-export type ShelfSort = 'added' | 'title' | 'rating';
+/** Which part of a shelf to list: owned, read, wished-for or offered books. */
+export type ShelfGroup = 'owned' | 'read' | 'wish' | 'trade';
+export type ShelfSort = 'added' | 'title' | 'author' | 'rating';
+
+/** The genres of each part of a shelf, the most frequent first. */
+export type ShelfGenres = Record<ShelfGroup, GenreCount[]>;
 
 export interface ShelfQuery {
   group?: ShelfGroup;
   sort?: ShelfSort;
   /** Words matched as prefixes of title, author or publisher (accents do not matter). */
   filter?: string;
+  genre?: string | null;
 }
 
 export type ShelfChange = Partial<MyEntry>;
@@ -133,22 +129,30 @@ export class Shelf {
 
   /**
    * One page of any reader's shelf (shelves are public) with their own ratings: newest
-   * first, by title, or best rated first (unrated last).
+   * first, by title, by the author's last name, or best rated first (unrated last).
    */
   async entries(userId: string, query: ShelfQuery, page: PageRequest): Promise<Page<LibraryEntry>> {
     if (!this.supabase.client) return { rows: [], hasMore: false, total: 0 };
-    const group = query.group ?? 'all';
+    const group = query.group ?? 'owned';
+    const genre = query.genre ?? null;
     const sort = query.sort ?? 'added';
     const terms = searchTerms(query.filter ?? '');
-    const key = `shelf.${userId}.${group}.${sort}.${terms}.${page.offset}`;
+    const key = `shelf.${userId}.${group}.${sort}.${genre ?? 'all'}.${terms}.${page.offset}`;
     return this.supabase.cached(key, async () => {
       let request = this.supabase.db.from('shelf_entries').select(SHELF_COLUMNS);
       request = request.eq('user_id', userId);
+      if (group === 'owned') request = request.eq('status', 'owned');
       if (group === 'read') request = request.eq('read', true);
       if (group === 'wish') request = request.eq('status', 'wishlist');
       if (group === 'trade') request = request.eq('available_for_trade', true);
+      if (genre) request = request.contains('genres', [genre]);
       if (terms) request = request.textSearch('search_vector', terms, { config: 'simple' });
       if (sort === 'title') request = request.order('title', { ascending: true });
+      if (sort === 'author') {
+        request = request
+          .order('author_key', { ascending: true })
+          .order('title', { ascending: true });
+      }
       if (sort === 'rating') {
         request = request.order('rating', { ascending: false, nullsFirst: false });
       }
@@ -159,10 +163,34 @@ export class Shelf {
       return toPage((data ?? []).flatMap(toLibraryEntry), page.limit);
     });
   }
+
+  /** How many books of each genre a reader has in every part of the shelf. */
+  async genres(userId: string): Promise<ShelfGenres> {
+    if (!this.supabase.client) return { owned: [], read: [], wish: [], trade: [] };
+    return this.supabase.cached(`shelf.genres.${userId}`, async () => {
+      const { data } = await this.supabase.db
+        .from('shelf_genre_counts')
+        .select('genre, owned_count, read_count, wish_count, trade_count')
+        .eq('user_id', userId);
+      const part = (count: (row: NonNullable<typeof data>[number]) => number | null) =>
+        (data ?? [])
+          .flatMap((row) => {
+            const books = count(row);
+            return row.genre && books ? [{ genre: row.genre, book_count: books }] : [];
+          })
+          .sort((a, b) => b.book_count - a.book_count || a.genre.localeCompare(b.genre));
+      return {
+        owned: part((row) => row.owned_count),
+        read: part((row) => row.read_count),
+        wish: part((row) => row.wish_count),
+        trade: part((row) => row.trade_count),
+      };
+    });
+  }
 }
 
 const SHELF_COLUMNS =
-  'book_id, status, read, available_for_trade, created_at, rating, slug, title, authors, cover_url';
+  'book_id, status, read, available_for_trade, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres';
 
 function toLibraryEntry(row: {
   book_id: string | null;
@@ -175,6 +203,10 @@ function toLibraryEntry(row: {
   title: string | null;
   authors: string[] | null;
   cover_url: string | null;
+  cover_c1: string | null;
+  cover_c2: string | null;
+  pages: number | null;
+  genres: string[] | null;
 }): LibraryEntry[] {
   if (!row.book_id || !row.slug || !row.title) return [];
   return [
@@ -192,6 +224,10 @@ function toLibraryEntry(row: {
         title: row.title,
         authors: row.authors ?? [],
         cover_url: row.cover_url,
+        cover_c1: row.cover_c1,
+        cover_c2: row.cover_c2,
+        pages: row.pages,
+        genres: row.genres ?? [],
       },
     },
   ];

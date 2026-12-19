@@ -76,6 +76,10 @@ async function getJson<T>(fetchFn: Fetch, url: string): Promise<T | null> {
 const olCover = (id: number | undefined, size: 'M' | 'L' = 'L') =>
   id && id > 0 ? `${OL_COVERS}/${id}-${size}.jpg` : null;
 
+/** The medium image of a stored cover: enough for its colours, and quick to read. */
+export const mediumCover = (url: string) =>
+  url.startsWith(`${OL_COVERS}/`) ? url.replace(/-L\.jpg$/, '-M.jpg') : url;
+
 // ---------------------------------------------------------------------------
 // Open Library
 // ---------------------------------------------------------------------------

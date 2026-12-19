@@ -52,6 +52,11 @@ async function useTheme(page: Page, theme: 'light' | 'dark', tone = 'lampa'): Pr
   ]);
 }
 
+/** Books as a list or on a shelf; every other test sees covers. */
+async function useView(page: Page, view: 'list' | 'shelf'): Promise<void> {
+  await page.context().addCookies([{ name: 'bb-view', value: view, url: 'http://localhost:4000' }]);
+}
+
 async function expectAccessible(page: Page, url: string, open = true): Promise<void> {
   if (open) {
     await page.goto(url);
@@ -63,9 +68,13 @@ async function expectAccessible(page: Page, url: string, open = true): Promise<v
   await page.waitForFunction(
     () =>
       !document.querySelector('[aria-busy="true"]') &&
-      document
-        .getAnimations()
-        .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+      document.getAnimations().every(
+        (a) =>
+          a.playState !== 'running' ||
+          // the fade at the edge of the tabs follows the scroll position, not the time
+          a.timeline !== document.timeline ||
+          a.effect?.getTiming().iterations === Infinity,
+      ),
   );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -92,6 +101,17 @@ for (const theme of ['light', 'dark'] as const) {
       await signIn(page, 'boban@example.test');
       for (const url of READER_PAGES) await expectAccessible(page, url);
     });
+
+    for (const view of ['list', 'shelf'] as const) {
+      test(`books in the view "${view}"`, async ({ page }) => {
+        test.setTimeout(90_000);
+        await useView(page, view);
+        await signIn(page, 'boban@example.test');
+        for (const url of ['/sr/books', '/sr/library', '/sr/u/marko_sf', '/sr/similar?tab=books']) {
+          await expectAccessible(page, url);
+        }
+      });
+    }
 
     test('the trade request dialog', async ({ page }) => {
       await signIn(page, 'boban@example.test');

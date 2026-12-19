@@ -4,19 +4,25 @@ import { Look, readLook } from './look';
 
 describe('readLook', () => {
   it('follows the device and starts with Lampa when nothing is saved', () => {
-    expect(readLook('')).toEqual({ tone: 'lampa', mode: 'auto' });
-    expect(readLook('other=1; sb-token=dark')).toEqual({ tone: 'lampa', mode: 'auto' });
+    const start = { tone: 'lampa', mode: 'auto', view: 'covers' };
+    expect(readLook('')).toEqual(start);
+    expect(readLook('other=1; sb-token=dark')).toEqual(start);
   });
 
-  it('reads the saved palette and theme among other cookies', () => {
-    expect(readLook('a=b; bb-theme=dark; bb-tone=mahovina')).toEqual({
+  it('reads the saved choices among other cookies', () => {
+    expect(readLook('a=b; bb-theme=dark; bb-view=shelf; bb-tone=mahovina')).toEqual({
       tone: 'mahovina',
       mode: 'dark',
+      view: 'shelf',
     });
   });
 
   it('ignores values it does not know', () => {
-    expect(readLook('bb-theme=pink; bb-tone=neon')).toEqual({ tone: 'lampa', mode: 'auto' });
+    expect(readLook('bb-theme=pink; bb-tone=neon; bb-view=pile')).toEqual({
+      tone: 'lampa',
+      mode: 'auto',
+      view: 'covers',
+    });
   });
 });
 
@@ -24,7 +30,8 @@ describe('Look', () => {
   const html = document.documentElement;
 
   afterEach(() => {
-    for (const name of ['bb-theme', 'bb-tone']) document.cookie = `${name}=; path=/; max-age=0`;
+    for (const name of ['bb-theme', 'bb-tone', 'bb-view'])
+      document.cookie = `${name}=; path=/; max-age=0`;
     delete html.dataset['theme'];
     delete html.dataset['tone'];
   });
@@ -34,7 +41,15 @@ describe('Look', () => {
     look.setTone('papir');
     look.setMode('dark');
     expect(html.dataset).toMatchObject({ tone: 'papir', theme: 'dark' });
-    expect(readLook(document.cookie)).toEqual({ tone: 'papir', mode: 'dark' });
+    expect(readLook(document.cookie)).toMatchObject({ tone: 'papir', mode: 'dark' });
+  });
+
+  it('remembers the way books are shown', () => {
+    const look = TestBed.inject(Look);
+    expect(look.view()).toBe('covers');
+    look.setView('shelf');
+    expect(look.view()).toBe('shelf');
+    expect(readLook(document.cookie).view).toBe('shelf');
   });
 
   it('forgets light or dark when the reader goes back to the device', () => {

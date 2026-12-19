@@ -7,6 +7,7 @@
  * POST { action: 'import', source, id }   → { book: { id, slug } }
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import jpeg from 'npm:jpeg-js@0.4.4';
 
 import {
   type BookStore,
@@ -79,6 +80,15 @@ const store: BookStore = {
   },
 };
 
+/** Covers are small; the limits only stop a file that claims to be huge. */
+const decodeJpeg: LookupDeps['decodeJpeg'] = (bytes) =>
+  jpeg.decode(bytes, {
+    useTArray: true,
+    formatAsRGBA: true,
+    maxResolutionInMP: 4,
+    maxMemoryUsageInMB: 64,
+  });
+
 /** Search results per query, kept for a while in this worker (Open Library is slow). */
 const searchCache = new Map<string, { at: number; found: SearchPage }>();
 const SEARCH_TTL_MS = 10 * 60 * 1000;
@@ -99,7 +109,7 @@ Deno.serve(async (request) => {
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json({ error: 'invalid_request' }, 400);
 
-  const deps: LookupDeps = { fetch, store, googleKey: GOOGLE_BOOKS_API_KEY };
+  const deps: LookupDeps = { fetch, store, googleKey: GOOGLE_BOOKS_API_KEY, decodeJpeg };
   try {
     if (parsed.data.action === 'search') {
       const { query, lang, page } = parsed.data;

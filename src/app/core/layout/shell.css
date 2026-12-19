@@ -30,11 +30,6 @@
   padding-bottom: 88px;
   outline: none;
 }
-/* pages that still have the one-column layout of design F */
-.page {
-  max-width: 860px;
-  animation: bb-fade 0.35s ease-out;
-}
 .foot {
   display: flex;
   justify-content: space-between;

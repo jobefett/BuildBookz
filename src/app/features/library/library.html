@@ -1,91 +1,100 @@
 <h1 class="bb-title" i18n="@@library.title">Moja biblioteka</h1>
-<p class="bb-sub" i18n="@@library.sub">Tvoje knjige, tvoje priče.</p>
+<p class="bb-sub">
+  @if (ready() && !empty()) {
+    <ng-container i18n="@@library.summary"
+      >{{ counts().owned }} {counts().owned, plural, one {knjiga} few {knjige} other {knjiga}} na
+      polici, {{ counts().read }} pročitano, {{ counts().trade }} za razmenu.</ng-container
+    >
+  } @else {
+    <ng-container i18n="@@library.sub">Tvoje knjige, tvoje priče.</ng-container>
+  }
+</p>
 
 @if (ready()) {
   @if (!empty()) {
-    <div class="flex flex-wrap items-end justify-between gap-x-6">
+    <div class="bb-tabs-row">
       <div
         class="bb-tabs"
         role="tablist"
         bbTabList
         i18n-aria-label="@@library.tabs"
-        aria-label="Grupe knjiga"
+        aria-label="Delovi biblioteke"
       >
-        @for (g of groups; track g.id) {
+        @for (item of tabs; track item.id) {
           <button
             type="button"
             role="tab"
+            [id]="'tab-' + item.id"
             aria-controls="library-panel"
-            [attr.aria-selected]="group() === g.id"
-            [attr.tabindex]="group() === g.id ? 0 : -1"
-            (click)="group.set(g.id)"
+            [attr.aria-selected]="tab() === item.id"
+            [attr.tabindex]="tab() === item.id ? 0 : -1"
+            (click)="tab.set(item.id)"
           >
-            {{ g.label }} ({{ counts()[g.id] }})
+            {{ item.label }} <small>{{ counts()[item.id] }}</small>
           </button>
         }
       </div>
-      <a class="bb-link mb-2.5 text-sm no-underline" routerLink="/books/add" i18n="@@library.add"
-        >+ Dodaj knjigu</a
-      >
+      @if (tab() !== 'reviews') {
+        <div class="bb-tabs-end"><bb-view-switch /></div>
+      }
     </div>
 
-    <div class="mt-5 flex max-w-[640px] items-center gap-2">
-      <label class="bb-field mt-0 flex-1">
-        <span class="sr-only" i18n="@@library.filter">Filtriraj biblioteku</span>
-        <input
-          type="search"
-          autocomplete="off"
-          i18n-placeholder="@@library.filter.placeholder"
-          placeholder="Filtriraj po naslovu ili autoru…"
-          [bbValue]="filterText()"
-          (input)="onFilter($any($event.target).value)"
+    @if (tab() !== 'reviews') {
+      <div class="tools">
+        <label class="bb-search filter">
+          <svg lucideSearch aria-hidden="true"></svg>
+          <span class="sr-only" i18n="@@library.filter">Filtriraj biblioteku</span>
+          <input
+            type="search"
+            autocomplete="off"
+            i18n-placeholder="@@library.filter.placeholder"
+            placeholder="Filtriraj po naslovu ili piscu"
+            [bbValue]="filterText()"
+            (input)="onFilter($any($event.target).value)"
+          />
+        </label>
+        @if (genres.genres().length) {
+          <bb-genre-filter
+            class="genres"
+            [genres]="genres.genres()"
+            [total]="counts()[tab()]"
+            [value]="genres.active()"
+          />
+        }
+        <label class="bb-select sort">
+          <span class="sr-only" i18n="@@list.sort">Redosled</span>
+          <select (change)="sort.set($any($event.target).value)">
+            @for (item of sorts; track item.id) {
+              <option [value]="item.id" [selected]="sort() === item.id">{{ item.label }}</option>
+            }
+          </select>
+        </label>
+        <a class="bb-btn bb-btn-primary add" routerLink="/books/add">
+          <svg lucidePlus class="size-[17px]" aria-hidden="true"></svg>
+          <span i18n="@@library.add">Dodaj knjigu</span>
+        </a>
+      </div>
+    }
+
+    <div id="library-panel" class="mt-7" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+      @if (tab() === 'reviews') {
+        <bb-book-reviews [list]="reviews" />
+      } @else if (list.items().length) {
+        <bb-shelf-books
+          [list]="list"
+          [label]="tabLabel()"
+          [shelf]="tab() === 'wish' ? wishes : null"
         />
-      </label>
-      <button
-        type="button"
-        class="bb-icon-btn"
-        [cdkMenuTriggerFor]="sortMenu"
-        [cdkMenuPosition]="belowEnd"
-        i18n-aria-label="@@library.sort"
-        aria-label="Sortiraj"
-      >
-        <svg lucideArrowUpDown class="size-5" aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <div id="library-panel" role="tabpanel">
-      @if (list.items().length) {
-        <div
-          class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
-          [attr.aria-busy]="list.loading() && !list.loadingMore()"
-        >
-          @for (entry of list.items(); track entry.book.id; let i = $index) {
-            <bb-book-row [book]="entry.book" [index]="i">
-              @if (entry.status === 'wishlist') {
-                <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@library.wants"
-                  >želim</span
-                >
-              } @else if (entry.rating) {
-                <span class="inline-flex items-center gap-1.5 text-[15px] whitespace-nowrap">
-                  <i class="text-star not-italic" aria-hidden="true">★</i>
-                  <span class="sr-only" i18n="@@library.myRating">Moja ocena</span>
-                  {{ entry.rating }}
-                </span>
-              } @else {
-                <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@library.unrated"
-                  >neocenjeno</span
-                >
-              }
-            </bb-book-row>
-          }
-        </div>
-        <bb-load-more [list]="list" />
       } @else if (!list.loading()) {
-        <p class="mt-10 max-w-[460px] text-muted" i18n="@@library.noMatch">
-          Ništa ne odgovara filteru.
-        </p>
+        @if (filterText().trim()) {
+          <p class="max-w-[460px] text-muted" i18n="@@library.noMatch">
+            Nijedna knjiga ne odgovara filteru.
+          </p>
+        } @else {
+          <p class="max-w-[460px] text-muted" i18n="@@library.emptyTab">Ovde još nema knjiga.</p>
+        }
       } @else if (list.pending()) {
-        <bb-skeleton class="mt-9" [rows]="5" />
+        <bb-skeleton kind="books" [rows]="8" />
       }
     </div>
   } @else {
@@ -99,21 +108,5 @@
     </div>
   }
 } @else if (settled()) {
-  <bb-skeleton class="mt-9" [rows]="5" />
+  <bb-skeleton class="mt-9" kind="books" [rows]="8" />
 }
-
-<ng-template #sortMenu>
-  <div class="bb-menu" cdkMenu>
-    @for (s of sorts; track s.id) {
-      <button
-        type="button"
-        class="bb-menu-item"
-        cdkMenuItemRadio
-        [cdkMenuItemChecked]="sort() === s.id"
-        (cdkMenuItemTriggered)="sort.set(s.id)"
-      >
-        {{ s.label }}
-      </button>
-    }
-  </div>
-</ng-template>

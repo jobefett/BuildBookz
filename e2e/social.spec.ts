@@ -118,7 +118,9 @@ test('"Books for you" recommends what readers of similar taste liked', async ({ 
   await expect(page).toHaveURL(/\/sr\/similar\?tab=books$/);
   const book = page.getByRole('link', { name: /Sto godina samoće/ });
   await expect(book).toBeVisible();
-  await expect(book).toContainText(/sviđa se \d+ čitao/);
+  await expect(page.getByRole('listitem').filter({ has: book })).toContainText(
+    /sviđa se \d+ čitao/,
+  );
   // books on the reader's own shelf are never recommended
   await expect(page.getByRole('link', { name: /Dina/ })).toHaveCount(0);
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type BookStore,
   type LookupDeps,
+  type NewBook,
   type StoredBook,
   LookupError,
   MAX_PAGE,
@@ -12,7 +13,7 @@ import {
   search,
 } from './lookup.ts';
 import { matchKey } from './normalize.ts';
-import type { BookRecord, Fetch } from './sources.ts';
+import type { Fetch } from './sources.ts';
 
 /** Answers known URLs (by path prefix) with JSON, everything else with 404. */
 function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): Fetch {
@@ -33,7 +34,7 @@ type Row = Omit<StoredBook, 'work_id' | 'match_key'> &
 
 function memoryStore(initial: Row[] = []) {
   const books: StoredBook[] = initial.map((b) => ({ work_id: null, match_key: '', ...b }));
-  const inserted: (BookRecord & { slug: string })[] = [];
+  const inserted: NewBook[] = [];
   const store: BookStore = {
     findByExternal: async (source, ids) =>
       books.filter((b) => b.external_source === source && ids.includes(b.external_id ?? '')),
@@ -90,7 +91,17 @@ const deps = (fetch: Fetch, store: BookStore, googleKey: string | null = null): 
   fetch,
   store,
   googleKey,
+  // the "JPEG" of a test cover: a dark board with an orange band
+  decodeJpeg: () => {
+    const data = new Uint8Array(40 * 60 * 4);
+    for (let i = 0; i < 40 * 60; i++) {
+      data.set(i % 40 > 30 ? [226, 120, 58, 255] : [22, 43, 77, 255], i * 4);
+    }
+    return { data, width: 40, height: 60 };
+  },
 });
+
+const jpegCover = () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), { status: 200 });
 
 describe('request schema', () => {
   it('accepts a search and an import', () => {
@@ -139,7 +150,19 @@ describe('importBook', () => {
       isbn13: '9780441172719',
       cover_url: 'https://covers.openlibrary.org/b/id/15166231-L.jpg',
       genres: ['science_fiction'],
+      // the cover image is not there: the book is stored all the same
+      cover_c1: null,
+      cover_c2: null,
     });
+  });
+
+  it('stores the two colours of the cover, read from its medium image', async () => {
+    const calls: string[] = [];
+    const { store, inserted } = memoryStore();
+    const routes = { ...OL_ROUTES, 'covers.openlibrary.org/b/id/15166231-M.jpg': jpegCover() };
+    await importBook(deps(fakeFetch(routes, calls), store), 'openlibrary', 'OL22597282M');
+    expect(inserted[0]).toMatchObject({ cover_c1: '#162b4d', cover_c2: '#e2783a' });
+    expect(calls.at(-1)).toBe('https://covers.openlibrary.org/b/id/15166231-M.jpg');
   });
 
   it('returns a stored record without asking Open Library', async () => {

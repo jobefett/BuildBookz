@@ -1,0 +1,65 @@
+/* stays under the floating bar while the books scroll */
+.toolbar {
+  position: sticky;
+  top: 86px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 30px;
+  padding: 8px;
+  border: 1px solid var(--bb-glass-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-glass);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+/* an open panel lies over the books that lift themselves */
+.toolbar:focus-within {
+  z-index: 20;
+}
+.count {
+  margin-right: auto;
+  padding-left: 6px;
+  color: var(--bb-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  .surprise span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 860px) {
+  .toolbar {
+    top: 74px;
+  }
+}
+/* phones, two rows: the genre and "Iznenadi me", then the order and the view */
+@media (max-width: 560px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .genres {
+    order: 1;
+    flex: 1 0 calc(100% - 64px);
+    max-width: calc(100% - 56px);
+  }
+  .surprise {
+    order: 2;
+    padding: 0 12px;
+  }
+  .sort {
+    order: 3;
+    flex: 1;
+  }
+  .views {
+    order: 4;
+  }
+  .count {
+    display: none;
+  }
+}

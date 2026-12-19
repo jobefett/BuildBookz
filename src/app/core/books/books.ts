@@ -16,17 +16,31 @@ export interface BookStats {
   avg_rating: number | null;
 }
 
-/** A cover in a list (catalogue grid, search results). */
-export interface BookCard {
+/** A book in a list: what its cover, spine and line need. */
+export interface ListBook {
   id: string;
   slug: string;
   title: string;
   authors: string[];
   cover_url: string | null;
+  /** The cover's main and accent colour, or null when they are not known. */
+  cover_c1: string | null;
+  cover_c2: string | null;
+  pages: number | null;
   genres: string[];
+}
+
+/** What the catalogue knows about a book's readers. */
+export interface BookFacts {
   owner_count: number;
   avg_rating: number | null;
 }
+
+export type BookCard = ListBook & BookFacts;
+
+/** The order of the catalogue: most owned (the default), best rated, newest, by title. */
+export const CATALOGUE_SORTS = ['owners', 'rating', 'new', 'title'] as const;
+export type CatalogueSort = (typeof CATALOGUE_SORTS)[number];
 
 export interface BookReader {
   id: string;
@@ -120,7 +134,8 @@ export interface RankedBook extends BookCard {
 
 const READER_COLUMNS = 'id, username, display_name, city, avatar_url';
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
-const CARD_COLUMNS = 'id, slug, title, authors, cover_url, genres, owner_count, avg_rating';
+const CARD_COLUMNS =
+  'id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, owner_count, avg_rating';
 const EMPTY_STATS: BookStats = {
   owner_count: 0,
   wishlist_count: 0,
@@ -235,16 +250,27 @@ export class Books {
     });
   }
 
-  /** Catalogue page: most owned first, optionally one genre. */
-  async catalogue(genre: string | null, page: PageRequest): Promise<Page<BookCard>> {
+  /** Catalogue page: most owned first unless sorted otherwise, optionally one genre. */
+  async catalogue(
+    genre: string | null,
+    page: PageRequest,
+    sort: CatalogueSort = 'owners',
+  ): Promise<Page<BookCard>> {
     if (!this.supabase.client) return EMPTY_PAGE;
-    return this.supabase.cached(`catalogue.${genre ?? 'all'}.${page.offset}`, async () => {
+    const key = `catalogue.${genre ?? 'all'}.${sort}.${page.offset}.${page.limit}`;
+    return this.supabase.cached(key, async () => {
       // only books someone owns, wants or rated; a book stored by "Add a book" and then
       // never shelved stays reachable by search and its own page
       let query = this.supabase.db.from('book_cards').select(CARD_COLUMNS).eq('listed', true);
       if (genre) query = query.contains('genres', [genre]);
+      if (sort === 'owners') query = query.order('owner_count', { ascending: false });
+      if (sort === 'new') query = query.order('created_at', { ascending: false });
+      if (sort === 'rating') {
+        query = query
+          .order('avg_rating', { ascending: false, nullsFirst: false })
+          .order('review_count', { ascending: false });
+      }
       const { data } = await query
-        .order('owner_count', { ascending: false })
         .order('title', { ascending: true })
         .order('id', { ascending: true })
         .range(...rangeOf(page));
@@ -336,7 +362,6 @@ export class Books {
       : result;
   }
 
-  /** Stores the chosen hit in the catalogue (or finds it there) and returns its slug. */
   /** Stores the hit in the catalogue (or finds it there) and returns the catalogue book. */
   async import(
     hit: Pick<LookupHit, 'source' | 'id'>,
@@ -387,16 +412,9 @@ function toListed(row: {
   ];
 }
 
-function toCard(row: {
-  id: string;
-  slug: string;
-  title: string;
-  authors: string[];
-  cover_url: string | null;
-  genres: string[];
-  owner_count: number | null;
-  avg_rating: number | null;
-}): BookCard {
+function toCard(
+  row: ListBook & { owner_count: number | null; avg_rating: number | null },
+): BookCard {
   return { ...row, owner_count: row.owner_count ?? 0 };
 }
 

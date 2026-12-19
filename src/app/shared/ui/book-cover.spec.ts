@@ -23,7 +23,7 @@ describe('BookCover', () => {
     expect(host.querySelector('img')?.getAttribute('src')).toBe(
       'https://covers.openlibrary.org/b/id/1-M.jpg',
     );
-    expect(host.querySelector('svg')).not.toBeNull();
+    expect(host.querySelector('.drawn')?.textContent).toContain('Dina');
     fixture.componentRef.setInput('large', true);
     await fixture.whenStable();
     expect(host.querySelector('img')?.getAttribute('src')).toBe(BOOK.cover_url);
@@ -38,12 +38,19 @@ describe('BookCover', () => {
     );
   });
 
+  it('draws the cover in the colours of the book', async () => {
+    const { host } = await setup({ ...BOOK, cover_c1: '#162b4d', cover_c2: '#e2783a' });
+    expect(host.style.getPropertyValue('--c1')).toBe('#162b4d');
+    expect(host.style.getPropertyValue('--c2')).toBe('#e2783a');
+    expect(host.style.getPropertyValue('--on')).toBe('#fbfaf8');
+  });
+
   it('draws a cover when the image fails to load', async () => {
     const { fixture, host } = await setup();
     host.querySelector('img')!.dispatchEvent(new Event('error'));
     await fixture.whenStable();
     expect(host.querySelector('img')).toBeNull();
-    expect(host.querySelector('svg')).not.toBeNull();
+    expect(host.querySelector('.drawn')?.textContent).toContain('Dina');
   });
 
   it('tries again when the book gets another cover', async () => {
@@ -56,20 +63,17 @@ describe('BookCover', () => {
   });
 
   it('fades in an image that was still loading, never one that was already there', async () => {
-    const { fixture, host } = await setup();
+    const { host } = await setup();
     const img = host.querySelector('img')!;
     // the test DOM never downloads images: complete follows what the test says
     const loading = img.complete === false;
     if (loading) {
-      expect(img.classList).toContain('opacity-0');
+      expect(img.classList).toContain('waiting');
       Object.defineProperty(img, 'naturalWidth', { value: 180 });
       img.dispatchEvent(new Event('load'));
-      await fixture.whenStable();
-      expect(img.classList).not.toContain('opacity-0');
-      expect(img.classList).toContain('bb-cover-fade');
+      await vi.waitFor(() => expect(img.classList).not.toContain('waiting'));
     } else {
-      expect(img.classList).not.toContain('opacity-0');
-      expect(img.classList).not.toContain('bb-cover-fade');
+      expect(img.classList).not.toContain('waiting');
     }
   });
 
@@ -82,8 +86,7 @@ describe('BookCover', () => {
     try {
       const { host } = await setup();
       const img = host.querySelector('img')!;
-      expect(img.classList).not.toContain('opacity-0');
-      expect(img.classList).not.toContain('bb-cover-fade');
+      expect(img.classList).not.toContain('waiting');
     } finally {
       if (complete) Object.defineProperty(proto, 'complete', complete);
       if (width) Object.defineProperty(proto, 'naturalWidth', width);

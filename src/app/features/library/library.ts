@@ -4,48 +4,54 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   resource,
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CdkMenu, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
-import type { ConnectedPosition } from '@angular/cdk/overlay';
-import { LucideArrowUpDown } from '@lucide/angular';
+import { LucidePlus, LucideSearch } from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
 import { Shelf, type ShelfGroup, type ShelfSort } from '../../core/books/shelf';
+import { shelfGenreFilter } from '../../core/books/shelf-genres';
+import type { ShelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
-import { type ReaderCounts, Readers } from '../../core/readers/readers';
+import { Readers } from '../../core/readers/readers';
 import { InputValue } from '../../shared/forms/input-value';
-import { BookRow } from '../../shared/ui/book-row';
-import { LoadMore } from '../../shared/ui/load-more';
+import { BookReviews } from '../../shared/ui/book-reviews';
+import { GenreFilter } from '../../shared/ui/genre-filter';
+import { ShelfBooks } from '../../shared/ui/shelf-books';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
+import { ViewSwitch } from '../../shared/ui/view-switch';
+
+type Tab = ShelfGroup | 'reviews';
 
 const PAGE = 30;
 const FILTER_DEBOUNCE_MS = 300;
 
-const BELOW_END: ConnectedPosition[] = [
-  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
-];
-
-/** "My library": the signed-in reader's shelf with tabs, a filter and sorting, page by page. */
+/**
+ * "My library": the signed-in reader's shelf with tabs, the three views, a text and a genre
+ * filter and sorting, page by page, and the reviews they wrote.
+ */
 @Component({
   selector: 'app-library',
   imports: [
     RouterLink,
-    CdkMenu,
-    CdkMenuItemRadio,
-    CdkMenuTrigger,
-    LucideArrowUpDown,
-    BookRow,
+    LucidePlus,
+    LucideSearch,
+    BookReviews,
+    GenreFilter,
     InputValue,
-    LoadMore,
+    ShelfBooks,
     Skeleton,
     TabList,
+    ViewSwitch,
   ],
   templateUrl: './library.html',
+  styleUrl: './library.css',
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Library {
@@ -56,54 +62,100 @@ export class Library {
   private readonly readers = inject(Readers);
   protected readonly auth = inject(Auth);
 
-  protected readonly belowEnd = BELOW_END;
-  protected readonly group = signal<ShelfGroup>('all');
+  /** `?genre=` from the address. */
+  readonly genre = input<string | undefined>();
+
+  protected readonly tab = signal<Tab>('owned');
   protected readonly sort = signal<ShelfSort>('added');
   /** What is typed in the filter field; `filter` follows it after a short pause. */
   protected readonly filterText = signal('');
   private readonly filter = signal('');
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly groups: { id: ShelfGroup; label: string }[] = [
-    { id: 'all', label: $localize`:@@library.tab.all:Sve` },
+  protected readonly tabs: { id: Tab; label: string }[] = [
+    { id: 'owned', label: $localize`:@@library.tab.owned:Polica` },
     { id: 'read', label: $localize`:@@library.tab.read:Pročitano` },
-    { id: 'wish', label: $localize`:@@library.tab.wish:Želim` },
     { id: 'trade', label: $localize`:@@library.tab.trade:Za razmenu` },
+    { id: 'wish', label: $localize`:@@library.tab.wish:Lista želja` },
+    { id: 'reviews', label: $localize`:@@library.tab.reviews:Recenzije` },
   ];
   protected readonly sorts: { id: ShelfSort; label: string }[] = [
     { id: 'added', label: $localize`:@@library.sort.added:Poslednje dodate` },
-    { id: 'title', label: $localize`:@@library.sort.title:Naslov A–Ž` },
-    { id: 'rating', label: $localize`:@@library.sort.rating:Moja ocena` },
+    { id: 'title', label: $localize`:@@library.sort.title:Po naslovu` },
+    { id: 'author', label: $localize`:@@library.sort.author:Po piscu` },
+    { id: 'rating', label: $localize`:@@library.sort.rating:Po mojoj oceni` },
   ];
+  protected readonly tabLabel = computed(
+    () => this.tabs.find((tab) => tab.id === this.tab())?.label ?? '',
+  );
+
+  private readonly userId = computed(() => this.auth.user()?.id);
+  private readonly group = computed<ShelfGroup>(() => {
+    const tab = this.tab();
+    return tab === 'reviews' ? 'owned' : tab;
+  });
 
   private readonly countsResource = resource({
-    params: () => this.auth.user()?.id,
+    params: () => this.userId(),
     loader: ({ params }) => this.readers.counts(params),
+  });
+  /** Counts per tab (the whole shelf, not only what the filter shows). */
+  protected readonly counts = computed<Record<Tab, number>>(() => {
+    const counts = this.countsResource.hasValue() ? this.countsResource.value() : null;
+    return {
+      owned: counts?.owned_count ?? 0,
+      read: counts?.read_count ?? 0,
+      trade: counts?.trade_count ?? 0,
+      wish: counts?.wishlist_count ?? 0,
+      reviews: counts?.review_count ?? 0,
+    };
+  });
+
+  protected readonly genres = shelfGenreFilter({
+    reader: this.userId,
+    group: this.group,
+    total: () =>
+      this.countsResource.isLoading() && !this.countsResource.hasValue()
+        ? undefined
+        : this.counts()[this.group()],
+    chosen: this.genre,
   });
 
   protected readonly list = pagedResource({
     params: () => {
-      const user = this.auth.user()?.id;
-      return user
-        ? { user, group: this.group(), sort: this.sort(), filter: this.filter().trim() }
+      const user = this.userId();
+      return user && this.genres.ready()
+        ? {
+            user,
+            group: this.group(),
+            sort: this.sort(),
+            filter: this.filter().trim(),
+            genre: this.genres.active(),
+          }
         : undefined;
     },
     pageSize: PAGE,
     load: ({ user, ...query }, page) => this.shelf.entries(user, query, page),
   });
-
-  /** Counts per tab (the whole shelf, not only what the filter shows). */
-  protected readonly counts = computed<Record<ShelfGroup, number>>(() => {
-    const counts: ReaderCounts | null | undefined = this.countsResource.value();
-    return {
-      all: counts?.book_count ?? 0,
-      read: counts?.read_count ?? 0,
-      wish: counts?.wishlist_count ?? 0,
-      trade: counts?.trade_count ?? 0,
-    };
+  protected readonly reviews = pagedResource({
+    params: () => (this.tab() === 'reviews' ? this.userId() : undefined),
+    pageSize: PAGE,
+    load: (user, page) => this.readers.reviews(user, page),
   });
+
+  /** On the wishlist a book that has arrived moves to the library with one click. */
+  protected readonly wishes: ShelfLookup = {
+    of: (bookId) =>
+      this.list.items().some((entry) => entry.book.id === bookId) ? 'wishlist' : undefined,
+    set: () => {
+      this.list.reload();
+      this.countsResource.reload();
+      this.genres.reload();
+    },
+  };
+
   protected readonly ready = computed(() => this.countsResource.hasValue() && this.list.ready());
-  protected readonly empty = computed(() => this.counts().all === 0);
+  protected readonly empty = computed(() => this.counts().owned + this.counts().wish === 0);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));

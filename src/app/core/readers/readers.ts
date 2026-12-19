@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { Auth } from '../auth/auth';
+import type { BookCard, ListBook } from '../books/books';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { plainText, searchWords } from '../search/words';
 import { Supabase } from '../supabase/supabase';
@@ -37,14 +38,17 @@ export interface SimilarReader {
 }
 
 /** A book on "Books for you": liked by readers of similar taste, not on the reader's shelf. */
-export interface RecommendedBook {
-  id: string;
-  slug: string;
-  title: string;
-  authors: string[];
-  cover_url: string | null;
+export type RecommendedBook = BookCard & {
   score: number;
   recommender_count: number;
+};
+
+/** A review the reader wrote, with the book it is about. */
+export interface BookReviewed {
+  rating: number;
+  body: string;
+  created_at: string;
+  book: ListBook;
 }
 
 export interface ReaderFilter {
@@ -138,6 +142,27 @@ export class Readers {
         .order('id', { ascending: true })
         .range(...rangeOf(page));
       return toPage(data, page.limit);
+    });
+  }
+
+  /** The reviews a reader wrote, newest first (ratings without text are not reviews). */
+  async reviews(readerId: string, page: PageRequest): Promise<Page<BookReviewed>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`reviews.by.${readerId}.${page.offset}`, async () => {
+      const { data } = await this.supabase.db
+        .from('reviews')
+        .select(
+          'rating, body, created_at, book:books!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres)',
+        )
+        .eq('user_id', readerId)
+        .not('body', 'is', null)
+        .order('created_at', { ascending: false })
+        .order('book_id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(
+        (data ?? []).map((row) => ({ ...row, body: row.body ?? '' })),
+        page.limit,
+      );
     });
   }
 }

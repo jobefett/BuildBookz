@@ -88,6 +88,8 @@ export type Database = {
       books: {
         Row: {
           authors: string[];
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
           external_id: string | null;
@@ -108,6 +110,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           authors?: string[];
+          cover_c1?: string | null;
+          cover_c2?: string | null;
           cover_url?: string | null;
           created_at?: string;
           external_id?: string | null;
@@ -127,6 +131,8 @@ export type Database = {
         };
         Update: {
           authors?: string[];
+          cover_c1?: string | null;
+          cover_c2?: string | null;
           cover_url?: string | null;
           created_at?: string;
           external_id?: string | null;
@@ -741,6 +747,8 @@ export type Database = {
         Row: {
           authors: string[];
           avg_rating: number | null;
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
           genres: string[];
@@ -748,6 +756,7 @@ export type Database = {
           isbn13: string | null;
           listed: boolean | null;
           owner_count: number | null;
+          pages: number | null;
           published_year: number | null;
           review_count: number | null;
           search_vector: unknown;
@@ -800,11 +809,16 @@ export type Database = {
       };
       shelf_entries: {
         Row: {
+          author_key: string | null;
           authors: string[];
           available_for_trade: boolean;
           book_id: string;
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
+          genres: string[];
+          pages: number | null;
           rating: number | null;
           read: boolean;
           search_vector: unknown;
@@ -843,6 +857,40 @@ export type Database = {
             referencedRelation: 'trade_board';
             referencedColumns: ['book_id'];
           },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
+      shelf_genre_counts: {
+        Row: {
+          genre: string | null;
+          owned_count: number | null;
+          read_count: number | null;
+          trade_count: number | null;
+          user_id: string;
+          wish_count: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
           {
             foreignKeyName: 'user_books_user_id_fkey';
             columns: ['user_id'];
@@ -1040,8 +1088,14 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           authors: string[];
+          avg_rating: number;
+          cover_c1: string;
+          cover_c2: string;
           cover_url: string;
+          genres: string[];
           id: string;
+          owner_count: number;
+          pages: number;
           recommender_count: number;
           score: number;
           slug: string;

@@ -76,7 +76,7 @@ test('a reader adds a book, marks it as read, finds it in the library and remove
   await page.goto('/sr/library');
   await page.getByRole('tab', { name: /Pročitano/ }).click();
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
-  await page.getByRole('tab', { name: /Želim/ }).click();
+  await page.getByRole('tab', { name: /Lista želja/ }).click();
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
 
   await page.goto(`/sr/books/${slug}`);
@@ -111,16 +111,25 @@ test('a reader shelves several books from "Add a book" without leaving the page'
   await openHydrated(page, '/sr/books/add');
   const search = page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' });
   await search.fill('bulgakov');
-  await page.getByRole('button', { name: /U biblioteku.*Majstor i Margarita/ }).click();
+  // our own catalogue comes first; Open Library may know more books with the same title
+  await page
+    .getByRole('button', { name: /U biblioteku.*Majstor i Margarita/ })
+    .first()
+    .click();
   await expect(page.getByText('„Majstor i Margarita“ je na tvojoj polici')).toBeVisible();
   await expect(page.getByText(/U biblioteci.*Majstor i Margarita/)).toBeVisible();
 
   await search.fill('mali princ');
-  await page.getByRole('button', { name: /Želim.*Mali princ/ }).click();
+  await page
+    .getByRole('button', { name: /Želim.*Mali princ/ })
+    .first()
+    .click();
   await expect(page.getByText('Dodato na listu želja')).toBeVisible();
   await expect(page.getByText(/Želiš.*Mali princ/)).toBeVisible();
   // a wish can still go to the library from here
-  await expect(page.getByRole('button', { name: /U biblioteku.*Mali princ/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /U biblioteku.*Mali princ/ }).first(),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/sr\/books\/add\?q=mali%20princ$/);
 
   await page.goto('/sr/library');

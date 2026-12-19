@@ -73,6 +73,28 @@ values
   ('10000000-0000-4000-8000-000000000015', 'crime', '9788610110866', 'Zločin i kazna', array['Fjodor Dostojevski']::text[], 'Laguna', 1866, 560, array['fiction', 'classics']::text[], 'openlibrary'),
   ('10000000-0000-4000-8000-000000000016', 'lefthand', '9788610118785', 'Leva ruka tame', array['Ursula K. Le Guin']::text[], 'Kontrast', 1969, 320, array['science_fiction']::text[], 'openlibrary');
 
+-- cover colours (Leva ruka tame has none: the app picks a pair itself)
+update public.books b
+set cover_c1 = c.c1, cover_c2 = c.c2
+from (values
+  ('dune', '#3b2a1a', '#c8873e'),
+  ('foundation', '#d9c7a8', '#4b5a26'),
+  ('1984', '#a59b8e', '#3a332c'),
+  ('martian', '#d8490e', '#f2c08a'),
+  ('hailmary', '#121010', '#e2512a'),
+  ('drina', '#aeb4ae', '#3a3f3a'),
+  ('dervis', '#94918b', '#2a2a28'),
+  ('margarita', '#886f49', '#c0392b'),
+  ('hazari', '#b68752', '#5a2a1a'),
+  ('solitude', '#1e1e1a', '#b39a62'),
+  ('hobbit', '#4c3f33', '#c2533a'),
+  ('neuromancer', '#2e85b2', '#b9e0f0'),
+  ('solaris', '#f3f0ea', '#ac2a25'),
+  ('prince', '#d9ceb4', '#4a6fa8'),
+  ('crime', '#693331', '#d8c5a8')
+) as c(slug, c1, c2)
+where b.slug = c.slug;
+
 -- shelves
 insert into public.user_books (user_id, book_id, status, read, available_for_trade, notes, created_at)
 values
