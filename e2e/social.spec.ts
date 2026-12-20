@@ -40,9 +40,11 @@ test('a reader asks another to be friends, who accepts; then the friendship ends
   await page.getByRole('button', { name: `Prihvati zahtev od ${a.name}` }).click();
   await expect(page.getByRole('heading', { name: /^Zahtevi/ })).toHaveCount(0);
   // the profile link (the row also has a "Poruka za …" link)
-  const friend = page.getByRole('link', { name: new RegExp(`^${a.name}`) });
-  await expect(friend).toBeVisible();
+  const friend = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: a.name, exact: true }) });
   await expect(friend).toContainText(/zajedni/);
+  await expect(friend.getByRole('list', { name: new RegExp(`${a.name}$`) })).toBeVisible();
 
   // the other side sees the friendship on the profile too
   await switchTo(page, a.email);

@@ -208,8 +208,6 @@
   --bb-skeleton-hi: color-mix(in srgb, var(--bb-surface-2) 60%, var(--bb-surface));
   --bb-shadow-panel: 0 30px 70px -24px rgb(0 0 0 / 0.6);
   --bb-shadow-cover: 2px 3px 7px rgb(0 0 0 / 0.28);
-  /* design F, until the pages that use it are redone: the paper strip under a book row */
-  --bb-strip: var(--bb-surface-2);
 }
 [data-tone][data-theme='light'] {
   --bb-danger: #b3361f;
@@ -226,8 +224,6 @@
   --bb-glow-strength: 42%;
   --bb-book-pages: #f3eee3;
   --bb-ledge-shadow: color-mix(in srgb, var(--bb-ink) 18%, transparent);
-  --bb-strip-edge: rgb(255 255 255 / 0.7);
-  --bb-strip-shadow: drop-shadow(0 1px 1px color-mix(in srgb, var(--bb-ink) 30%, transparent));
   color-scheme: light;
 }
 [data-tone][data-theme='dark'] {
@@ -243,8 +239,6 @@
   --bb-glow-strength: 58%;
   --bb-book-pages: #d8d3c6;
   --bb-ledge-shadow: rgb(0 0 0 / 0.5);
-  --bb-strip-edge: rgb(255 255 255 / 0.07);
-  --bb-strip-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
   color-scheme: dark;
 }
 
@@ -937,82 +931,6 @@
     color: var(--bb-ink);
   }
 
-  /* numbered reader list (owners, people, friends) */
-  .bb-index {
-    max-width: 720px;
-    margin-top: 30px;
-    border-top: 1px solid var(--bb-line-2);
-    counter-reset: bb-index;
-  }
-  .bb-index > li > a {
-    counter-increment: bb-index;
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1.5fr) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--bb-line);
-    color: var(--bb-ink);
-    text-decoration: none;
-    animation: bb-up 0.45s var(--bb-ease) backwards;
-    transition:
-      padding-left 0.5s var(--bb-ease),
-      color 0.3s;
-  }
-  .bb-index > li > a::before {
-    content: counter(bb-index, decimal-leading-zero);
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    color: var(--bb-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .bb-index > li > a:hover,
-  .bb-index > li > a:focus-visible {
-    padding-left: 12px;
-    color: var(--bb-accent-text);
-  }
-  @media (max-width: 640px) {
-    .bb-index > li > a {
-      grid-template-columns: 32px minmax(0, 1fr) auto;
-    }
-    .bb-index .bb-index-col {
-      display: none;
-    }
-  }
-  /*
-   * A row with buttons: a button must not sit inside the row's link, so the <li> holds the
-   * link and an actions cell side by side, and draws the line under both.
-   */
-  .bb-index > li.bb-index-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 12px;
-    border-bottom: 1px solid var(--bb-line);
-  }
-  .bb-index > li.bb-index-row > a {
-    border-bottom: 0;
-  }
-  .bb-index-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
-  }
-  @media (max-width: 640px) {
-    .bb-index > li.bb-index-row {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .bb-index > li.bb-index-row > a {
-      padding-bottom: 10px;
-    }
-    .bb-index-actions {
-      padding: 0 0 14px 44px;
-      justify-content: flex-start;
-    }
-  }
-
   /* search and filter fields: an icon inside the frame */
   .bb-search {
     position: relative;
@@ -1053,13 +971,19 @@
   .bb-search input::-webkit-search-cancel-button {
     display: none;
   }
-
-  /* the heading above a group of results or a part of a page */
-  .bb-group-label {
-    margin-top: 44px;
-    font-size: 26px;
-    line-height: 1.2;
-    letter-spacing: -0.018em;
+  /* the pages that are about searching */
+  .bb-search-big {
+    max-width: 760px;
+  }
+  .bb-search-big > svg {
+    left: 20px;
+    width: 23px;
+    height: 23px;
+  }
+  .bb-search-big input {
+    height: 60px;
+    padding-left: 58px;
+    font-size: 19px;
   }
 
   /* CDK overlay: dialog backdrop */

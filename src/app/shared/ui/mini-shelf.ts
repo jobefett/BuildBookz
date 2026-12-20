@@ -28,7 +28,7 @@ export interface MiniBook extends ColoredBook {
   selector: 'bb-mini-shelf',
   imports: [RouterLink, BookCover],
   template: `
-    <ul [attr.aria-label]="label()">
+    <ul [attr.aria-label]="label()" [class.even]="room()" [style.--room]="room()">
       @for (spine of spines(); track spine.book.id) {
         <li
           [class.up]="moves.up() === spine.book.id"
@@ -40,7 +40,7 @@ export interface MiniBook extends ColoredBook {
             [attr.tabindex]="stop() === spine.book.id ? 0 : -1"
             [style.--c1]="spine.colors.c1"
             [style.--c2]="spine.colors.c2"
-            [style.width.px]="spine.width"
+            [style.width.px]="room() ? null : spine.width"
             [style.height.px]="spine.height"
           >
             <span class="sr-only"
@@ -64,6 +64,11 @@ export class MiniShelf {
 
   readonly books = input.required<readonly MiniBook[]>();
   readonly label = input.required<string>();
+  /**
+   * For shelves that are compared by their length (genres): the number of books on the longest
+   * one. Every book is then equally wide, whatever its number of pages.
+   */
+  readonly room = input<number | null>(null);
 
   protected readonly sharedNote = $localize`:@@shelf.shared:, zajednička knjiga`;
 

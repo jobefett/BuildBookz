@@ -55,44 +55,38 @@
   @if (activeTab() === 'readers') {
     @if (list.items().length) {
       <ol
-        class="sims bb-busy"
+        class="bb-busy mt-6 grid gap-3.5"
         [bbShines]="shelved()"
         [attr.aria-busy]="list.loading() && !list.loadingMore()"
       >
         @for (reader of list.items(); track reader.id) {
-          <li class="sim">
-            <bb-match-ring [value]="reader.match" />
-            <div class="who">
-              <bb-avatar [person]="reader" [size]="40" />
-              <p>
-                <a [routerLink]="['/u', reader.username]">{{
-                  reader.display_name || reader.username
-                }}</a>
-                <small
-                  >{{ reader.city ? reader.city + ', ' : ''
-                  }}<ng-container i18n="@@similar.shared"
-                    >{{ reader.shared_count }}
-                    {reader.shared_count, plural,
-                      one {zajednička knjiga}
-                      few {zajedničke knjige}
-                      other {zajedničkih knjiga}
-                    }</ng-container
-                  ></small
-                >
-              </p>
-            </div>
-            <bb-mini-shelf [books]="reader.books" [label]="shelfLabel(reader)" />
-            <div class="act">
+          <li>
+            <bb-reader-card
+              [person]="reader"
+              [books]="reader.books"
+              [label]="shelfLabel(reader)"
+              [match]="reader.match"
+            >
+              {{ reader.city ? reader.city + ', ' : ''
+              }}<ng-container i18n="@@similar.shared"
+                >{{ reader.shared_count }}
+                {reader.shared_count, plural,
+                  one {zajednička knjiga}
+                  few {zajedničke knjige}
+                  other {zajedničkih knjiga}
+                }</ng-container
+              >
               <bb-friend-button
+                act
                 [reader]="reader"
                 [relation]="relations.of(reader.id)"
                 (changed)="relations.set(reader.id, $event)"
               />
-            </div>
+            </bb-reader-card>
           </li>
         }
       </ol>
-      <bb-load-more [list]="list" skeleton="reader" />
+      <bb-load-more [list]="list" skeleton="card" />
     } @else if (list.ready()) {
       <div class="mt-10 max-w-[460px]">
         <p class="text-muted" i18n="@@similar.empty">
@@ -103,7 +97,7 @@
         >
       </div>
     } @else if (list.pending()) {
-      <bb-skeleton class="mt-7.5" kind="reader" [rows]="5" />
+      <bb-skeleton class="mt-7.5" kind="card" [rows]="5" />
     }
   } @else {
     @if (books.items().length) {

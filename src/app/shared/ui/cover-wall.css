@@ -82,6 +82,11 @@ img {
   opacity: 0.55;
   filter: blur(0.6px);
 }
+:host(.deep) .row:nth-child(4) {
+  --h: 230px;
+  opacity: 0.7;
+  filter: none;
+}
 
 @media (max-width: 860px) {
   .row {

@@ -132,6 +132,11 @@ export interface GenreCount {
   book_count: number;
 }
 
+/** A genre on the statistics page: its books as they stand on its shelf, the most owned first. */
+export interface GenreShelf extends GenreCount {
+  books: Omit<ListBook, 'genres'>[];
+}
+
 /** A ranked book on the statistics page. */
 export interface RankedBook extends BookCard {
   wishlist_count: number;
@@ -371,6 +376,24 @@ export class Books {
       return (data ?? []).flatMap((g) =>
         g.genre ? [{ genre: g.genre, book_count: g.book_count ?? 0 }] : [],
       );
+    });
+  }
+
+  /**
+   * Every genre with its number of books and the books to draw on its shelf: all of them, or
+   * in proportion when the largest genre has more than `size`.
+   */
+  async genreShelves(size: number): Promise<GenreShelf[]> {
+    if (!this.supabase.client) return [];
+    return this.supabase.cached('genres.shelves', async () => {
+      const { data } = await this.supabase.db.rpc('genre_shelves', { size });
+      const shelves = new Map<string, GenreShelf>();
+      for (const { genre, book_count, ...book } of data ?? []) {
+        const shelf = shelves.get(genre) ?? { genre, book_count, books: [] };
+        shelf.books.push(book);
+        shelves.set(genre, shelf);
+      }
+      return [...shelves.values()];
     });
   }
 

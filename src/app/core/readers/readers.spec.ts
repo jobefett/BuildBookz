@@ -78,6 +78,37 @@ describe('Readers', () => {
     expect(calls[0]).toEqual(['rpc', ['similar_readers']]);
     expect(calls).toContainEqual(['order', ['match', { ascending: false }]]);
   });
+
+  it('puts every reader in a list with the books from their shelf', async () => {
+    const { readers, calls } = setup(null);
+    const answers = [
+      { data: [reader('a'), reader('b')], count: 2 },
+      { data: [{ reader_id: 'b', id: 'x' }] },
+    ];
+    vi.spyOn(readers['supabase'].db as unknown as { then: unknown }, 'then', 'get').mockReturnValue(
+      (resolve: (value: unknown) => void) => resolve(answers.shift()),
+    );
+    const page = await readers.listShelves({}, { offset: 0, limit: 5 });
+    expect(page.rows.map(({ id, books }) => [id, books.map((book) => book.id)])).toEqual([
+      ['a', []],
+      ['b', ['x']],
+    ]);
+    expect(calls).toContainEqual(['rpc', ['shelf_previews', { readers: ['a', 'b'], size: 30 }]]);
+  });
+
+  it('compares shelves only for a signed-in reader, and asks for nobody when there is nobody', async () => {
+    const guest = setup({ data: [] }, null);
+    expect((await guest.readers.sharedShelves(['a'])).get('a')).toEqual([]);
+    TestBed.resetTestingModule();
+    const { readers, calls } = setup({ data: [{ reader_id: 'a', id: 'x', shared: true }] });
+    expect((await readers.sharedShelves([])).size).toBe(0);
+    expect([...guest.calls, ...calls]).toEqual([]);
+
+    const shelves = await readers.sharedShelves(['a', 'b']);
+    expect(shelves.get('a')?.map((book) => book.shared)).toEqual([true]);
+    expect(shelves.get('b')).toEqual([]);
+  });
+
   it('lists recommendations best first for a signed-in reader only', async () => {
     const book = {
       id: 'b',

@@ -114,9 +114,14 @@ async function faintWords(page: Page): Promise<string[]> {
   );
 }
 
+// photographs keep the processor busy: one at a time, next to the other tests
+test.describe.configure({ mode: 'default' });
+
 for (const theme of ['light', 'dark'] as const) {
   for (const tone of ['lampa', 'papir', 'mahovina']) {
     test(`words over covers are readable, ${tone} ${theme}`, async ({ page }) => {
+      // a dozen pages, two photographs' worth of work on each
+      test.slow();
       const url = 'http://localhost:4000';
       await page.context().addCookies([
         { name: 'bb-theme', value: theme, url },
@@ -135,10 +140,25 @@ for (const theme of ['light', 'dark'] as const) {
         await standsStill(page);
         expect.soft(await faintWords(page), path).toEqual([]);
       };
-      for (const path of ['/sr/', '/sr/books', '/sr/u/boban', '/sr/books/dune', '/sr/trades'])
+      for (const path of [
+        '/sr/',
+        '/sr/books',
+        '/sr/u/boban',
+        '/sr/books/dune',
+        '/sr/trades',
+        '/sr/people',
+        '/sr/stats',
+      ])
         await check(path);
       await signIn(page, 'boban@example.test');
-      for (const path of ['/sr/', '/sr/library', '/sr/books/solaris', '/sr/trades', '/sr/similar'])
+      for (const path of [
+        '/sr/',
+        '/sr/library',
+        '/sr/books/solaris',
+        '/sr/trades',
+        '/sr/similar',
+        '/sr/friends',
+      ])
         await check(path);
     });
   }

@@ -81,3 +81,8 @@ export function firstShown<T extends WallBook>(
         : now.books.slice(0, WALL),
   });
 }
+
+/** The same book often stands on several readers' shelves; the wall shows it once. */
+export function uniqueBooks<T extends { id: string }>(books: readonly T[]): T[] {
+  return [...new Map(books.map((book) => [book.id, book])).values()];
+}

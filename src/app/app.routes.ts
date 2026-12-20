@@ -115,13 +115,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/messages/messages').then((m) => m.Messages),
         title: $localize`:@@title.messages:Poruke · BuildBookz`,
         data: { noindex: true },
-      },
-      {
-        path: 'messages/:username',
-        canActivate: [requireAuth],
-        loadComponent: () => import('./features/messages/conversation').then((m) => m.Conversation),
-        title: $localize`:@@title.messages:Poruke · BuildBookz`,
-        data: { noindex: true },
+        // the list stays on the left while conversations open on the right
+        children: [
+          {
+            path: ':username',
+            loadComponent: () =>
+              import('./features/messages/conversation').then((m) => m.Conversation),
+          },
+        ],
       },
       {
         path: 'library',

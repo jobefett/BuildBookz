@@ -22,6 +22,7 @@ import { RouterLink } from '@angular/router';
       >
     </div>
   `,
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyProfile {}

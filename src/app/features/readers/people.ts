@@ -10,16 +10,19 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { LucideSearch } from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
 import { pagedResource } from '../../core/data/paged';
-import { Readers } from '../../core/readers/readers';
+import { type PreviewBook, Readers } from '../../core/readers/readers';
 import { relationLookup } from '../../core/social/relations';
 import { InputValue } from '../../shared/forms/input-value';
-import { LoadMore } from '../../shared/ui/load-more';
-import { Skeleton } from '../../shared/ui/skeleton';
 import { FriendButton } from '../../shared/ui/friend-button';
-import { ReaderEntry } from '../../shared/ui/reader-entry';
+import { LoadMore } from '../../shared/ui/load-more';
+import { PageHead, firstShown, uniqueBooks } from '../../shared/ui/page-head';
+import { ReaderCard } from '../../shared/ui/reader-card';
+import { Shines } from '../../shared/ui/shines';
+import { Skeleton } from '../../shared/ui/skeleton';
 
 type Tab = 'all' | 'city';
 
@@ -27,13 +30,25 @@ const PAGE = 20;
 const DEBOUNCE_MS = 300;
 
 /**
- * Readers: everyone with a username, the most books first, with a filter (name, username or
- * city) and, for a signed-in reader with a city, the readers from their city.
+ * Readers: everyone with a username and their shelf in miniature, the most books first, with a
+ * filter (name, username or city) and, for a signed-in reader with a city, the readers from
+ * their city.
  */
 @Component({
   selector: 'app-people',
-  imports: [RouterLink, FriendButton, InputValue, LoadMore, ReaderEntry, Skeleton],
+  imports: [
+    RouterLink,
+    LucideSearch,
+    FriendButton,
+    InputValue,
+    LoadMore,
+    PageHead,
+    ReaderCard,
+    Shines,
+    Skeleton,
+  ],
   templateUrl: './people.html',
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class People {
@@ -61,8 +76,12 @@ export class People {
       excludeMe: true,
     }),
     pageSize: PAGE,
-    load: (filter, page) => this.readers.list(filter, page),
+    load: (filter, page) => this.readers.listShelves(filter, page),
   });
+
+  /** Every book on the shelves, for the light of the room. */
+  protected readonly shelved = computed(() => this.list.items().flatMap((reader) => reader.books));
+  protected readonly wall = firstShown<PreviewBook>(() => uniqueBooks(this.shelved()));
 
   /** Connect / Accept / Friend buttons for the readers on screen. */
   protected readonly relations = relationLookup(() => this.list.items().map((reader) => reader.id));
@@ -78,6 +97,10 @@ export class People {
       });
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  protected shelfLabel(reader: { display_name: string; username: string }): string {
+    return $localize`:@@home.shelfOf:Polica, ${reader.display_name || reader.username}:name:`;
   }
 
   protected onInput(value: string): void {

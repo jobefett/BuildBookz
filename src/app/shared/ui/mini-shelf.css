@@ -22,6 +22,11 @@ li {
 li:is(:hover, :focus-within, .up) {
   z-index: 2;
 }
+/* shelves compared by their length: the longest fills at most the whole ledge */
+.even li {
+  flex: none;
+  width: min(22px, 100% / var(--room));
+}
 /* not shared with the signed-in reader: it steps back, after a little space */
 li:not(.dim) + .dim {
   margin-left: 9px;
@@ -63,8 +68,12 @@ a:focus-visible {
   visibility: hidden;
   pointer-events: none;
   translate: calc(-50% + var(--shift, 0px)) 8px;
+  /* small while hidden, so that it never makes the page wider at the end of a shelf */
+  scale: 0.2;
+  transform-origin: 50% 100%;
   transition:
     opacity 0.2s,
+    scale 0.3s var(--bb-ease),
     translate 0.35s var(--bb-ease),
     visibility 0.2s;
 }
@@ -80,6 +89,7 @@ a:focus-visible .peek,
   opacity: 1;
   visibility: visible;
   translate: calc(-50% + var(--shift, 0px)) 0;
+  scale: 1;
 }
 @media (hover: hover) {
   li:hover a {
@@ -89,5 +99,6 @@ a:focus-visible .peek,
     opacity: 1;
     visibility: visible;
     translate: calc(-50% + var(--shift, 0px)) 0;
+    scale: 1;
   }
 }

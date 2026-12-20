@@ -1,29 +1,29 @@
-.sims {
-  display: grid;
-  gap: 14px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.sim {
+/* the buttons' column is as wide on every card, so the shelves stand under each other;
+   a page with more buttons sets --act */
+:host {
   position: relative;
   display: grid;
-  grid-template-columns: 72px minmax(0, 0.8fr) minmax(0, 1.4fr) 152px;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(var(--act, 152px), auto);
   align-items: center;
   gap: 24px;
   padding: 18px 22px;
   border: 1px solid var(--bb-line);
   border-radius: var(--bb-radius-l);
   background: var(--bb-surface);
+  transition: border-color 0.2s;
+}
+:host(.ringed) {
+  grid-template-columns: 72px minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(var(--act, 152px), auto);
 }
 /* the covers that come out of a shelf lie over the neighbouring cards */
-.sim:is(:hover, :focus-within) {
+:host(:is(:hover, :focus-within)) {
   z-index: 3;
+  border-color: var(--bb-line-2);
 }
 .who {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   min-width: 0;
 }
 .who p {
@@ -31,6 +31,8 @@
   min-width: 0;
 }
 .who a {
+  width: fit-content;
+  max-width: 100%;
   font: 600 21px / 1.2 var(--font-voice);
   text-decoration: none;
   overflow-wrap: break-word;
@@ -45,37 +47,60 @@
   color: var(--bb-muted);
   font-size: 13.5px;
 }
+.bare {
+  color: var(--bb-muted);
+  font-size: 14px;
+}
 .act {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 8px;
 }
 @media (max-width: 1060px) {
-  .sim {
+  :host {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 20px;
+  }
+  :host(.ringed) {
     grid-template-columns: 64px minmax(0, 1fr) auto;
   }
   bb-match-ring {
     --size: 64px;
   }
-  .sim bb-mini-shelf {
+  bb-mini-shelf,
+  .bare {
     grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  :host(.ringed) bb-mini-shelf {
     grid-column: 2 / -1;
   }
 }
 @media (max-width: 560px) {
-  .sim {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  :host(.ringed) {
     grid-template-columns: 56px minmax(0, 1fr);
     gap: 14px 16px;
-    padding: 16px;
   }
   bb-match-ring {
     --size: 56px;
   }
-  .sim bb-mini-shelf {
+  bb-mini-shelf,
+  .bare,
+  :host(.ringed) bb-mini-shelf {
     grid-row: auto;
     grid-column: 1 / -1;
   }
   .act {
     grid-column: 1 / -1;
     justify-content: flex-start;
+  }
+  /* a guest's card has no buttons */
+  .act:not(:has(button, a)) {
+    display: none;
   }
 }

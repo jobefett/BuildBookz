@@ -14,23 +14,46 @@ import { genreLabel } from '../../core/books/genres';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
 import { Stats } from '../../core/stats/stats';
-import { BookRow } from '../../shared/ui/book-row';
+import { BookObject } from '../../shared/ui/book';
+import { type ColoredBook, bookColors } from '../../shared/ui/book-colors';
+import type { WallBook } from '../../shared/ui/cover-wall';
 import { LoadMore } from '../../shared/ui/load-more';
+import { MiniShelf } from '../../shared/ui/mini-shelf';
+import { PageHead, firstShown, uniqueBooks } from '../../shared/ui/page-head';
+import { Shines } from '../../shared/ui/shines';
 import { Skeleton } from '../../shared/ui/skeleton';
+import { Stars } from '../../shared/ui/stars';
+import { Copies, copiesPerSpine } from './copies';
 
 type Tab = Ranking | 'genres';
 
 const PAGE = 20;
+/** Books on the longest genre shelf. */
+const GENRE_SHELF = 40;
 const TABS: readonly Tab[] = ['owned', 'rated', 'wanted', 'genres'];
 
 /**
- * Public statistics: catalogue-wide totals and, one tab at a time, the most owned, best rated
- * and most wished-for books (paged) and the genres by number of books.
+ * Public statistics, drawn with books: catalogue-wide totals and, one tab at a time, the most
+ * owned, best rated and most wished-for books (paged; a spine for every copy, an outline for
+ * every wish) and the genres, each a shelf as long as its number of books.
  */
 @Component({
   selector: 'app-stats-page',
-  imports: [RouterLink, DecimalPipe, BookRow, LoadMore, Skeleton],
+  imports: [
+    RouterLink,
+    DecimalPipe,
+    BookObject,
+    Copies,
+    LoadMore,
+    MiniShelf,
+    PageHead,
+    Shines,
+    Skeleton,
+    Stars,
+  ],
   templateUrl: './stats-page.html',
+  styleUrl: './stats-page.css',
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatsPage {
@@ -68,15 +91,30 @@ export class StatsPage {
     load: (kind, page) => this.books.ranking(kind, page),
   });
 
-  /** All genres with books (at most 21, so no paging), each with its share of the largest. */
+  /** Copies (or wishes) one spine stands for: the first book has the most. */
+  protected readonly unit = computed(() => {
+    const first = this.ranking.items()[0];
+    const tab = this.activeTab();
+    if (!first || tab === 'rated') return 1;
+    return copiesPerSpine(tab === 'wanted' ? first.wishlist_count : first.owner_count);
+  });
+
+  /** All genres with books (at most 21, so no paging), the largest first. */
   private readonly genreResource = resource({
     params: () => (this.activeTab() === 'genres' ? true : undefined),
-    loader: () => this.books.genres(),
+    loader: () => this.books.genreShelves(GENRE_SHELF),
   });
-  protected readonly genres = computed(() => {
-    const list = this.genreResource.value() ?? [];
-    const top = Math.max(1, ...list.map((g) => g.book_count));
-    return list.map((g) => ({ ...g, share: (g.book_count / top) * 100 }));
-  });
+  protected readonly genres = computed(() => this.genreResource.value() ?? []);
   protected readonly genresReady = computed(() => this.genreResource.hasValue());
+
+  /** The books on the genres' shelves, for the light of the room. */
+  protected readonly shelved = computed(() => uniqueBooks(this.genres().flatMap((g) => g.books)));
+  /** Behind the header: what the open tab showed first. */
+  protected readonly wall = firstShown<WallBook>(() =>
+    this.activeTab() === 'genres' ? this.shelved() : this.ranking.items(),
+  );
+
+  protected lightOf(book: ColoredBook): string {
+    return bookColors(book).c2;
+  }
 }

@@ -1,8 +1,11 @@
 @if (notFound()) {
-  <h1 class="bb-title" i18n="@@profile.notFound">Čitalac nije pronađen</h1>
-  <p class="bb-sub">
-    <a class="bb-link" routerLink="/people" i18n="@@profile.backToPeople">Nazad na čitaoce</a>
-  </p>
+  <bb-lost mark="?">
+    <h1 class="bb-title" i18n="@@profile.notFound">Čitalac nije pronađen</h1>
+    <p class="bb-sub" i18n="@@profile.notFound.sub">Niko ovde ne koristi to korisničko ime.</p>
+    <a class="bb-btn bb-btn-primary mt-6" routerLink="/people" i18n="@@profile.backToPeople"
+      >Nazad na čitaoce</a
+    >
+  </bb-lost>
 } @else if (profile(); as profile) {
   <bb-page-head [books]="wall()">
     <section class="head">

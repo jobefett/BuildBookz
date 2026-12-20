@@ -1091,6 +1091,21 @@ export type Database = {
           username: string;
         }[];
       };
+      genre_shelves: {
+        Args: { size?: number };
+        Returns: {
+          authors: string[];
+          book_count: number;
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          genre: string;
+          id: string;
+          pages: number;
+          slug: string;
+          title: string;
+        }[];
+      };
       immutable_unaccent: { Args: { value: string }; Returns: string };
       mark_conversation_read: { Args: { other: string }; Returns: undefined };
       match_books: {

@@ -147,6 +147,10 @@ test('a reader shelves several books from "Add a book" without leaving the page'
     page.getByRole('button', { name: /U biblioteku.*Mali princ/ }).first(),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/sr\/books\/add\?q=mali%20princ$/);
+  // both stand on the shelf of this visit, the last one first
+  const added = page.getByRole('list', { name: 'Dodato sada' }).getByRole('link');
+  await expect(added).toHaveText([/^Mali princ/, /^Majstor i Margarita/]);
+  await expect(page.getByText('1 knjiga na listi želja')).toBeVisible();
 
   await page.goto('/sr/library');
   await expect(page.getByRole('link', { name: /Majstor i Margarita/ })).toBeVisible();

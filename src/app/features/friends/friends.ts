@@ -1,31 +1,40 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 
-import { pagedResource } from '../../core/data/paged';
+import { type Page, type PageRequest, pagedResource } from '../../core/data/paged';
+import { type PreviewBook, Readers, type SharedBook } from '../../core/readers/readers';
 import { Badges } from '../../core/social/badges';
 import { type Connection, Friends as FriendsService } from '../../core/social/friends';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
 import { LoadMore } from '../../shared/ui/load-more';
-import { ReaderEntry } from '../../shared/ui/reader-entry';
+import { PageHead, firstShown, uniqueBooks } from '../../shared/ui/page-head';
+import { Person } from '../../shared/ui/person';
+import { ReaderCard } from '../../shared/ui/reader-card';
+import { Shines } from '../../shared/ui/shines';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Toasts } from '../../shared/ui/toast';
 
 const PAGE = 20;
 
+type FriendOnShelf = Connection & { books: SharedBook[] };
+
 /**
- * "Friends" (design F): requests waiting for an answer (Decline / Accept), requests the reader
- * sent (Withdraw) and the friends themselves with the books both keep (Remove). Every list is
- * paged; only signed-in readers get here (requireAuth).
+ * "Friends": requests waiting for an answer (Accept / Decline), the friends themselves with
+ * their shelves, the books both keep first (Message / Remove), and requests the reader sent
+ * (Withdraw). Every list is paged; only signed-in readers get here (requireAuth).
  */
 @Component({
   selector: 'app-friends',
-  imports: [RouterLink, LoadMore, ReaderEntry, Skeleton],
+  imports: [NgTemplateOutlet, RouterLink, LoadMore, PageHead, Person, ReaderCard, Shines, Skeleton],
   templateUrl: './friends.html',
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Friends {
   private readonly friends = inject(FriendsService);
+  private readonly readers = inject(Readers);
   private readonly badges = inject(Badges);
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
@@ -36,7 +45,7 @@ export class Friends {
   protected readonly incoming = pagedResource({
     params: () => 'incoming' as const,
     pageSize: PAGE,
-    load: (relation, page) => this.friends.list(relation, page),
+    load: (relation, page) => this.listShelves(relation, page),
   });
 
   protected readonly sent = pagedResource({
@@ -48,8 +57,28 @@ export class Friends {
   protected readonly list = pagedResource({
     params: () => 'friend' as const,
     pageSize: PAGE,
-    load: (relation, page) => this.friends.list(relation, page),
+    load: (relation, page) => this.listShelves(relation, page),
   });
+
+  /** A list of readers with their shelves in miniature, the shared books first. */
+  private async listShelves(
+    relation: 'friend' | 'incoming',
+    page: PageRequest,
+  ): Promise<Page<FriendOnShelf>> {
+    const { rows, ...rest } = await this.friends.list(relation, page);
+    const shelves = await this.readers.sharedShelves(rows.map(({ id }) => id));
+    return { rows: rows.map((row) => ({ ...row, books: shelves.get(row.id) ?? [] })), ...rest };
+  }
+
+  /** Every book on the shelves, for the light of the room. */
+  protected readonly shelved = computed(() =>
+    [...this.incoming.items(), ...this.list.items()].flatMap((reader) => reader.books),
+  );
+  protected readonly wall = firstShown<PreviewBook>(() => uniqueBooks(this.shelved()));
+
+  protected shelfLabel(reader: FriendOnShelf): string {
+    return $localize`:@@similar.shelf:Polica, zajedničke knjige prve: ${this.name(reader)}:name:`;
+  }
 
   protected name(reader: Connection): string {
     return reader.display_name || reader.username;

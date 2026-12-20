@@ -41,6 +41,12 @@ test('a guest lists readers and filters them by city', async ({ page }) => {
   await expect(page).toHaveURL(/\/sr\/people\?q=nis$/);
   await expect(page.getByRole('link', { name: /Jelena Marković/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /Boban/ })).toHaveCount(0);
+  // her shelf in miniature: the books themselves, each a link to its page
+  const shelf = page.getByRole('list', { name: 'Polica, Jelena Marković' });
+  await expect(shelf.getByRole('link', { name: /^1984/ })).toHaveAttribute(
+    'href',
+    '/sr/books/1984',
+  );
   // a guest has no city, so no "from my city" tab
   await expect(page.getByRole('link', { name: 'Iz mog grada' })).toHaveCount(0);
 });
@@ -48,7 +54,7 @@ test('a guest lists readers and filters them by city', async ({ page }) => {
 test('a guest sees the statistics and switches between the lists', async ({ page }) => {
   await page.goto('/sr/stats');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Statistika');
-  await expect(page.getByText('Knjiga u katalogu')).toBeVisible();
+  await expect(page.getByText(/\d+ čitalaca, \d+ prim\S+ na policama/)).toBeVisible();
   const tabs = page.getByRole('navigation', { name: 'Statistika' });
   await expect(tabs.getByRole('link', { name: 'Najposedovanije' })).toHaveAttribute(
     'aria-current',
@@ -58,6 +64,10 @@ test('a guest sees the statistics and switches between the lists', async ({ page
 
   await tabs.getByRole('link', { name: 'Žanrovi' }).click();
   await expect(page).toHaveURL(/\/sr\/stats\?tab=genres$/);
+  // a genre is a shelf with its books on it
+  const genre = page.getByRole('listitem').filter({ has: page.getByText('Klasici') });
+  const count = Number((await genre.getByText(/^\s*\d+ knjig/).textContent())?.match(/\d+/)?.[0]);
+  await expect(page.getByRole('list', { name: 'Klasici' }).getByRole('link')).toHaveCount(count);
   await page.getByRole('link', { name: /Naučna fantastika/ }).click();
   await expect(page).toHaveURL(/\/sr\/books\?genre=science_fiction$/);
 });

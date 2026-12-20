@@ -59,6 +59,16 @@ describe('MiniShelf', () => {
     host.remove();
   });
 
+  it('gives every book the same width on shelves compared by their length', async () => {
+    const { fixture, host, links } = await render();
+    expect(links.every((link) => link.style.width !== '')).toBe(true);
+    fixture.componentRef.setInput('room', 10);
+    await fixture.whenStable();
+    expect(links.every((link) => link.style.width === '')).toBe(true);
+    expect(host.querySelector('ul')?.style.getPropertyValue('--room')).toBe('10');
+    host.remove();
+  });
+
   it('names the shelf and its books', async () => {
     const { host, links } = await render();
     expect(host.querySelector('ul')?.getAttribute('aria-label')).toBe('Polica, Ana');

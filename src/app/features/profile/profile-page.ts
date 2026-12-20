@@ -29,6 +29,7 @@ import { Avatar } from '../../shared/ui/avatar';
 import { BlockMenu } from '../../shared/ui/block-menu';
 import { BookReviews } from '../../shared/ui/book-reviews';
 import { FriendButton } from '../../shared/ui/friend-button';
+import { Lost } from '../../shared/ui/lost';
 import { PageHead, firstShown } from '../../shared/ui/page-head';
 import { GenreFilter } from '../../shared/ui/genre-filter';
 import { ShelfBooks } from '../../shared/ui/shelf-books';
@@ -45,6 +46,7 @@ const PAGE = 30;
 @Component({
   selector: 'app-profile-page',
   imports: [
+    Lost,
     RouterLink,
     LucidePencil,
     Avatar,

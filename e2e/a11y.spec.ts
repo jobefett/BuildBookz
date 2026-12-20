@@ -14,6 +14,8 @@ const GUEST_PAGES = [
   '/sr/books/dune',
   '/sr/people',
   '/sr/stats',
+  '/sr/stats?tab=rated',
+  '/sr/stats?tab=wanted',
   '/sr/stats?tab=genres',
   '/sr/search?q=dina',
   '/sr/trades',
@@ -22,6 +24,7 @@ const GUEST_PAGES = [
   '/sr/login',
   '/sr/register',
   '/sr/no-such-page',
+  '/sr/u/no-such-reader',
   '/en/stats',
 ];
 
@@ -41,6 +44,8 @@ const READER_PAGES = [
   '/sr/messages/jelena',
   '/sr/u/marko_sf',
   '/sr/books/add',
+  '/sr/books/add?q=andric',
+  '/sr/search?q=beograd',
   '/sr/books/dune',
 ];
 

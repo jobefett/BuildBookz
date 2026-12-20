@@ -15,13 +15,15 @@
 
 @if (notFound()) {
   <ng-container *ngTemplateOutlet="backLink" />
-  <h1 class="bb-title mt-6" i18n="@@book.notFound">Knjiga nije pronađena</h1>
-  <p class="bb-sub" i18n="@@book.notFound.sub">Možda je adresa pogrešna. Probaj da je dodaš.</p>
-  @if (auth.signedIn()) {
-    <a class="bb-btn bb-btn-primary mt-6" routerLink="/books/add" i18n="@@book.addNew">
-      + Dodaj knjigu
-    </a>
-  }
+  <bb-lost mark="?">
+    <h1 class="bb-title" i18n="@@book.notFound">Knjiga nije pronađena</h1>
+    <p class="bb-sub" i18n="@@book.notFound.sub">Možda je adresa pogrešna. Probaj da je dodaš.</p>
+    @if (auth.signedIn()) {
+      <a class="bb-btn bb-btn-primary mt-6" routerLink="/books/add" i18n="@@book.addNew">
+        + Dodaj knjigu
+      </a>
+    }
+  </bb-lost>
 } @else if (page(); as page) {
   @let book = page.book;
   <section class="top" aria-labelledby="book-title">

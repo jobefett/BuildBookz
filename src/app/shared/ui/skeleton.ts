@@ -2,8 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 
 import { Look } from '../../core/theme/look';
 
-/** The shape of the list that is loading; `books` follows the chosen view of books. */
-export type SkeletonKind = 'book' | 'books' | 'reader' | 'text';
+/**
+ * The shape of the list that is loading: a line per book, books in the chosen view, readers in
+ * lines or on cards with their shelf, or text.
+ */
+export type SkeletonKind = 'book' | 'books' | 'reader' | 'card' | 'text';
 
 /**
  * Grey outlines of the rows a list is about to show, while its first page (or the next one)
@@ -49,25 +52,27 @@ export type SkeletonKind = 'book' | 'books' | 'reader' | 'text';
           }
         </div>
       }
-      @case ('book') {
-        <div class="flex max-w-[640px] flex-col gap-6.5" aria-hidden="true">
+      @case ('card') {
+        <div class="grid gap-3.5" aria-hidden="true">
           @for (i of items(); track i) {
-            <div class="flex min-h-[74px] items-center gap-5.5 rounded-md bg-surface-2/50 px-6">
-              <div class="bb-skel h-16 w-11 shrink-0 rounded-[3px]"></div>
-              <div class="flex-1">
-                <div class="bb-skel h-4" [style.width.%]="60 - (i % 3) * 10"></div>
-                <div class="bb-skel mt-2 h-3 w-1/3"></div>
+            <div
+              class="flex min-h-[98px] items-center gap-5 rounded-[var(--bb-radius-l)] border border-line bg-surface px-5.5"
+            >
+              <div class="bb-skel size-11 shrink-0 rounded-full"></div>
+              <div class="w-1/4 min-w-[120px]">
+                <div class="bb-skel h-4.5" [style.width.%]="90 - (i % 3) * 14"></div>
+                <div class="bb-skel mt-2 h-3 w-1/2"></div>
               </div>
+              <div class="bb-skel hidden h-11 flex-1 sm:block"></div>
             </div>
           }
         </div>
       }
       @case ('reader') {
-        <div class="max-w-[720px] border-t border-line-2" aria-hidden="true">
+        <div class="max-w-[900px]" aria-hidden="true">
           @for (i of items(); track i) {
-            <div class="flex items-center gap-4 border-b border-line py-[18px]">
-              <div class="bb-skel h-3 w-6"></div>
-              <div class="bb-skel size-9 shrink-0 rounded-full"></div>
+            <div class="flex items-center gap-3 border-b border-line py-3.5">
+              <div class="bb-skel size-10 shrink-0 rounded-full"></div>
               <div class="flex-1">
                 <div class="bb-skel h-4" [style.width.%]="45 - (i % 3) * 8"></div>
                 <div class="bb-skel mt-2 h-3 w-1/4"></div>
@@ -100,7 +105,8 @@ export class Skeleton {
 
   protected readonly shape = computed(() => {
     const kind = this.kind();
-    return kind === 'books' ? this.look.view() : kind;
+    if (kind === 'books') return this.look.view();
+    return kind === 'book' ? 'list' : kind;
   });
   protected readonly items = computed(() => Array.from({ length: this.rows() }, (_, i) => i));
 }

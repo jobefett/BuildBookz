@@ -1,0 +1,105 @@
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 0 56px;
+  margin-top: 34px;
+}
+.found h2:not(:first-child) {
+  margin-top: 44px;
+}
+ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 13px 8px;
+  border-bottom: 1px solid var(--bb-line);
+}
+li:hover {
+  background: var(--bb-hover);
+}
+li bb-book-cover {
+  box-shadow: 0 8px 16px -10px rgb(0 0 0 / 0.6);
+}
+.what {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.what :is(a, button) {
+  max-width: 100%;
+  padding: 0;
+  font: 600 19px/1.28 var(--font-voice);
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+.what :is(a, button):hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+small {
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+
+aside {
+  position: sticky;
+  top: 108px;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-surface);
+}
+aside h2 {
+  margin-bottom: 14px;
+  font: 600 20px/1.2 var(--font-voice);
+}
+.ledge {
+  height: 50px;
+  background:
+    linear-gradient(var(--bb-ledge-top), var(--bb-ledge-top)) 0 calc(100% - 8px) / 100% 1px
+      no-repeat,
+    linear-gradient(var(--bb-ledge), var(--bb-ledge-front)) 0 calc(100% - 2px) / 100% 6px no-repeat;
+}
+aside p {
+  display: grid;
+  margin: 12px 0 10px;
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 1060px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  /* under the results (above them it would push the next book away from the finger), and only
+     when there is something on it */
+  aside {
+    position: static;
+  }
+  aside.none {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  li {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px 16px;
+    padding: 14px 0;
+  }
+  li bb-book-cover {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+}

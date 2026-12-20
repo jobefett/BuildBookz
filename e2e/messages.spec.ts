@@ -80,7 +80,9 @@ test('two readers write live: unread count, Seen and deleting', async ({
     const box = page.getByRole('textbox', { name: `Poruka za ${b.name}` });
     await box.fill(text);
     await box.press('Enter');
-    await expect(page.getByText(text)).toBeVisible();
+    // (the list next to the conversation shows the beginning of the last message too)
+    const thread = page.getByRole('region', { name: `Poruke sa ${b.name}` });
+    await expect(thread.getByText(text)).toBeVisible();
     await expect(box).toHaveValue('');
     await expect(page.getByText('Viđeno')).toHaveCount(0);
 
@@ -93,7 +95,14 @@ test('two readers write live: unread count, Seen and deleting', async ({
       .first()
       .click();
     await expect(pageB).toHaveURL(new RegExp(`/sr/messages/${a.username}$`));
-    await expect(pageB.getByText(text)).toBeVisible();
+    const threadB = pageB.getByRole('region', { name: `Poruke sa ${a.name}` });
+    await expect(threadB.getByText(text)).toBeVisible();
+    // the list stays next to the open conversation, except on a phone
+    const list = pageB.getByRole('list', { name: 'Razgovori' });
+    await expect(list).toBeVisible({ visible: !isMobile });
+    if (!isMobile) {
+      await expect(list.locator('[aria-current="page"]')).toContainText(a.name);
+    }
     // (older unread messages from an interrupted run are read too)
     await expect.poll(() => unread(pageB), { timeout: 10_000 }).toBeLessThanOrEqual(before);
 
@@ -101,15 +110,33 @@ test('two readers write live: unread count, Seen and deleting', async ({
     await expect(page.getByText('Viđeno')).toBeVisible({ timeout: 10_000 });
 
     // the sender deletes it: both sides see only the marker
-    const sent = page.getByRole('listitem').filter({ hasText: text });
+    const sent = thread.getByRole('listitem').filter({ hasText: text });
     await sent.getByRole('button', { name: 'Obriši ovu poruku' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Obriši' }).click();
     await expect(page.getByText(text)).toHaveCount(0);
-    await expect(page.getByText('Poruka je obrisana').last()).toBeVisible();
+    await expect(thread.getByText('Poruka je obrisana').last()).toBeVisible();
     await expect(pageB.getByText(text)).toHaveCount(0, { timeout: 10_000 });
   } finally {
     await other.close();
   }
+});
+
+test('what was written to one reader does not stay for the next one', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'a phone shows either the list or a conversation');
+  await signIn(page, BOBAN.email);
+  await openHydrated(page, `/sr/messages/${MARKO.username}`);
+  await page.getByRole('textbox', { name: `Poruka za ${MARKO.name}` }).fill('Samo za Marka');
+  await page
+    .getByRole('list', { name: 'Razgovori' })
+    .getByRole('link', { name: new RegExp(JELENA.name) })
+    .click();
+  await expect(page.getByRole('textbox', { name: `Poruka za ${JELENA.name}` })).toHaveValue('');
+  // the way back on a computer is the browser's: the other conversation is open again
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: MARKO.name })).toBeVisible();
 });
 
 test('readers without a friendship or a trade request cannot write', async ({ page, isMobile }) => {

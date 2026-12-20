@@ -42,6 +42,7 @@ import { BookObject } from '../../shared/ui/book';
 import { bookColors, buttonColors } from '../../shared/ui/book-colors';
 import { BookGallery } from '../../shared/ui/book-gallery';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Lost } from '../../shared/ui/lost';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
 import { mediumCover } from '../../shared/ui/book-cover';
@@ -73,6 +74,7 @@ const ARRIVED_MS = 1000;
 @Component({
   selector: 'app-book-page',
   imports: [
+    Lost,
     RouterLink,
     DecimalPipe,
     NgTemplateOutlet,

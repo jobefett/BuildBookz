@@ -1,26 +1,18 @@
-<h1 class="bb-title" i18n="@@stats.title">Statistika</h1>
-<p class="bb-sub" i18n="@@stats.sub">Šta čitaoci drže, žele i najbolje ocenjuju.</p>
-
-@if (totals.value(); as totals) {
-  <dl class="mt-8 grid max-w-[720px] grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-    <div>
-      <dt class="text-sm text-muted" i18n="@@stats.total.books">Knjiga u katalogu</dt>
-      <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.book_count | number }}</dd>
-    </div>
-    <div>
-      <dt class="text-sm text-muted" i18n="@@stats.total.readers">Čitalaca</dt>
-      <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.reader_count | number }}</dd>
-    </div>
-    <div>
-      <dt class="text-sm text-muted" i18n="@@stats.total.owned">Primeraka na policama</dt>
-      <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.owned_count | number }}</dd>
-    </div>
-    <div>
-      <dt class="text-sm text-muted" i18n="@@stats.total.ratings">Ocena</dt>
-      <dd class="mt-1 text-[30px] leading-none font-light">{{ totals.rating_count | number }}</dd>
-    </div>
-  </dl>
-}
+<bb-page-head [books]="wall()">
+  <h1 class="bb-title" i18n="@@stats.title">Statistika</h1>
+  @if (totals.value(); as totals) {
+    <p class="totals" i18n="@@stats.totals">
+      <b>{{ totals.reader_count | number }}</b>
+      {totals.reader_count, plural, one {čitalac} few {čitaoca} other {čitalaca}},
+      <b>{{ totals.owned_count | number }}</b>
+      {totals.owned_count, plural, one {primerak} few {primerka} other {primeraka}} na policama,
+      <b>{{ totals.book_count | number }}</b>
+      {totals.book_count, plural, one {knjiga} few {knjige} other {knjiga}} u katalogu i
+      <b>{{ totals.rating_count | number }}</b>
+      {totals.rating_count, plural, one {ocena} few {ocene} other {ocena}}.
+    </p>
+  }
+</bb-page-head>
 
 <nav class="bb-tabs" i18n-aria-label="@@stats.tabs" aria-label="Statistika">
   @for (t of tabs; track t.id) {
@@ -35,26 +27,27 @@
 
 @if (activeTab() === 'genres') {
   @if (genres().length) {
-    <ol class="mt-9 flex max-w-[640px] flex-col gap-4">
+    <p class="note" i18n="@@stats.genres.note">
+      Svaka knjiga stoji na polici svakog svog žanra. Žanr otvara njegove knjige u katalogu.
+    </p>
+    <ul class="genres" [bbShines]="shelved()">
       @for (g of genres(); track g.genre) {
         <li>
-          <a
-            class="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 text-ink no-underline"
-            routerLink="/books"
-            [queryParams]="{ genre: g.genre }"
-          >
-            <span class="font-medium group-hover:text-accent-text">{{ genreLabel(g.genre) }}</span>
-            <span class="text-[13px] text-muted" i18n="@@stats.genreBooks"
+          <a routerLink="/books" [queryParams]="{ genre: g.genre }">
+            <b>{{ genreLabel(g.genre) }}</b>
+            <small i18n="@@stats.genreBooks"
               >{{ g.book_count }}
-              {g.book_count, plural, one {knjiga} few {knjige} other {knjiga}}</span
+              {g.book_count, plural, one {knjiga} few {knjige} other {knjiga}}</small
             >
-            <span class="col-span-2 mt-1.5 block h-1 rounded-full bg-line" aria-hidden="true">
-              <span class="block h-full rounded-full bg-accent" [style.width.%]="g.share"></span>
-            </span>
           </a>
+          <bb-mini-shelf
+            [books]="g.books"
+            [label]="genreLabel(g.genre)"
+            [room]="genres()[0].books.length"
+          />
         </li>
       }
-    </ol>
+    </ul>
   } @else if (genresReady()) {
     <p class="mt-10 max-w-[460px] text-muted" i18n="@@stats.empty">Ovde još nema knjiga.</p>
   } @else if (settled()) {
@@ -62,50 +55,64 @@
   }
 } @else {
   @if (activeTab() === 'rated') {
-    <p class="mt-5 text-sm text-muted" i18n="@@stats.rated.note">
-      Samo knjige sa najmanje {{ minRatings }} ocene.
+    <p class="note" i18n="@@stats.rated.note">Samo knjige sa najmanje {{ minRatings }} ocene.</p>
+  } @else if (unit() > 1) {
+    <p class="note" i18n="@@stats.unit">
+      Svaki hrbat je {{ unit() }} {unit(), plural, one {primerak} few {primerka} other {primeraka}}.
     </p>
   }
   @if (ranking.items().length) {
     <ol
-      class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
+      class="ranks bb-busy"
+      [class.rated]="activeTab() === 'rated'"
+      [bbShines]="ranking.items()"
       [attr.aria-busy]="ranking.loading() && !ranking.loadingMore()"
     >
+      <!-- the first three are big, the others one line each -->
       @for (book of ranking.items(); track book.id; let i = $index) {
-        <li>
-          <bb-book-row [book]="book" [index]="i">
-            <span class="text-[13px] whitespace-nowrap text-muted">
+        <li [class.big]="i < 3" [attr.data-book]="book.id" [style.--c]="lightOf(book)">
+          <a class="bb-turns" [routerLink]="['/books', book.slug]">
+            <bb-book [book]="book" />
+            <span class="what">
+              <b>{{ book.title }}</b>
+              <small>{{ book.authors.join(', ') }}</small>
+            </span>
+            <span class="how">
               @switch (activeTab()) {
                 @case ('owned') {
-                  <ng-container i18n="@@stats.owners"
+                  <app-copies [book]="book" [count]="book.owner_count" [unit]="unit()" />
+                  <span class="number" i18n="@@stats.copies"
                     >{{ book.owner_count }}
                     {book.owner_count, plural,
-                      one {vlasnik}
-                      few {vlasnika}
-                      other {vlasnika}
-                    }</ng-container
+                      one {primerak}
+                      few {primerka}
+                      other {primeraka}
+                    }</span
                   >
                 }
                 @case ('wanted') {
-                  <ng-container i18n="@@stats.wishes"
+                  <app-copies [book]="book" [count]="book.wishlist_count" [unit]="unit()" wish />
+                  <span class="number" i18n="@@stats.wanted"
                     >{{ book.wishlist_count }}
-                    {book.wishlist_count, plural, one {želi} few {žele} other {želi}}</ng-container
+                    {book.wishlist_count, plural, one {želja} few {želje} other {želja}}</span
                   >
                 }
                 @default {
-                  <span class="text-[15px] text-ink">
-                    <i class="text-star not-italic" aria-hidden="true">★</i>
-                    <span class="sr-only" i18n="@@stats.avg">Prosečna ocena</span>
-                    {{ book.avg_rating | number: '1.1-1' }}
-                  </span>
-                  <ng-container i18n="@@stats.ratings"
-                    >· {{ book.review_count }}
-                    {book.review_count, plural, one {ocena} few {ocene} other {ocena}}</ng-container
+                  <span class="average"
+                    ><span class="sr-only" i18n="@@stats.avg">Prosečna ocena</span>
+                    {{ book.avg_rating | number: '1.1-1' }}</span
+                  >
+                  <span class="stars" aria-hidden="true"
+                    ><bb-stars [value]="book.avg_rating"
+                  /></span>
+                  <span class="number" i18n="@@stats.ratings"
+                    >{{ book.review_count }}
+                    {book.review_count, plural, one {ocena} few {ocene} other {ocena}}</span
                   >
                 }
               }
             </span>
-          </bb-book-row>
+          </a>
         </li>
       }
     </ol>

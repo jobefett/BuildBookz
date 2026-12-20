@@ -4,17 +4,16 @@ import { Router } from '@angular/router';
 
 import { Profiles } from '../../core/profiles/profiles';
 import { usernameSchema } from '../../core/validation/schemas';
-import { Logo } from '../../shared/ui/logo';
 import { Toasts } from '../../shared/ui/toast';
 import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
+import { Doorway } from './doorway';
 
 /** A signed-in reader without a username (it was taken at sign-up) chooses one here. */
 @Component({
   selector: 'app-welcome',
-  imports: [ReactiveFormsModule, Logo],
+  imports: [ReactiveFormsModule, Doorway],
   template: `
-    <main class="sheet bb-panel">
-      <bb-logo />
+    <app-doorway>
       <h1 class="text-[34px] leading-[1.12] tracking-[-0.022em]" i18n="@@welcome.title">
         Izaberi korisničko ime
       </h1>
@@ -59,9 +58,8 @@ import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
           Sačuvaj
         </button>
       </form>
-    </main>
+    </app-doorway>
   `,
-  styleUrl: './auth-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Welcome {
