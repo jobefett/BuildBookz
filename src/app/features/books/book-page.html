@@ -24,8 +24,7 @@
       </a>
     }
   </bb-lost>
-} @else if (page(); as page) {
-  @let book = page.book;
+} @else if (shown(); as known) {
   <section class="top" aria-labelledby="book-title">
     <div class="light" aria-hidden="true">
       @if (backdrop(); as url) {
@@ -34,376 +33,414 @@
     </div>
     <ng-container *ngTemplateOutlet="backLink" />
     <div class="head">
-      <div class="cover bb-turns" [class.arrived]="arrived()">
-        <bb-book [book]="book" large />
+      <!-- where a cover clicked in a list lands -->
+      <div class="cover bb-turns bb-lands" [class.arrived]="arrived()">
+        <!-- another book is another object, not the same one with a new picture -->
+        @for (book of [known]; track book.id) {
+          <bb-book [book]="book" large />
+        }
       </div>
       <div class="min-w-0">
-        @if (book.genres.length) {
-          <p class="mb-4.5 flex flex-wrap gap-1.5">
-            @for (genre of book.genres; track genre) {
-              <a class="bb-pill genre no-underline" routerLink="/books" [queryParams]="{ genre }">{{
-                genreLabel(genre)
-              }}</a>
-            }
-          </p>
+        @if (page(); as page) {
+          @if (page.book.genres.length) {
+            <p class="mb-4.5 flex flex-wrap gap-1.5">
+              @for (genre of page.book.genres; track genre) {
+                <a
+                  class="bb-pill genre no-underline"
+                  routerLink="/books"
+                  [queryParams]="{ genre }"
+                  >{{ genreLabel(genre) }}</a
+                >
+              }
+            </p>
+          }
+        } @else {
+          <p class="bb-skel mb-4.5 h-6.5 w-40" aria-hidden="true"></p>
         }
-        <h1 id="book-title">{{ book.title }}</h1>
-        @if (book.authors.length) {
-          <p class="authors">{{ book.authors.join(', ') }}</p>
+        <h1 id="book-title">{{ known.title }}</h1>
+        @if (known.authors.length) {
+          <p class="authors">{{ known.authors.join(', ') }}</p>
         }
-        @if (meta(book); as meta) {
-          <p class="quiet mt-1.5">{{ meta }}</p>
-        }
+        @if (page(); as page) {
+          @let book = page.book;
+          @if (meta(book); as meta) {
+            <p class="quiet mt-1.5">{{ meta }}</p>
+          }
 
-        <div class="score">
-          <div class="average">
-            @if (page.stats.avg_rating !== null) {
-              <b>{{ page.stats.avg_rating | number: '1.1-1' }}</b>
-              <span class="grid gap-1">
-                <bb-stars class="text-base" [value]="page.stats.avg_rating" />
-                <small i18n="@@book.ratings"
-                  >{{ page.stats.review_count }}
-                  {page.stats.review_count, plural, one {ocena} few {ocene} other {ocena}}</small
-                >
-              </span>
-            } @else {
-              <span class="quiet" i18n="@@book.noRatings">Još nema ocena.</span>
-            }
-          </div>
-          @if (auth.signedIn()) {
-            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-              <span class="quiet" aria-hidden="true">{{ myRatingLabel }}</span>
-              <bb-rating-input
-                [label]="myRatingLabel"
-                [value]="review()?.rating ?? null"
-                (valueChange)="rate(book, $event)"
-              />
-              <button
-                type="button"
-                class="bb-link text-sm disabled:opacity-60"
-                [disabled]="rating()"
-                (click)="writeReview(book)"
-              >
-                @if (review()?.body) {
-                  <ng-container i18n="@@book.editReview">Uredi recenziju</ng-container>
-                } @else {
-                  <ng-container i18n="@@book.writeReview">Napiši recenziju</ng-container>
-                }
-              </button>
-              @if (review()) {
-                <button
-                  type="button"
-                  class="unrate disabled:opacity-60"
-                  [disabled]="rating()"
-                  (click)="removeRating(book)"
-                >
-                  <ng-container i18n="@@book.removeRating">Ukloni ocenu</ng-container>
-                  <span class="sr-only">: {{ book.title }}</span>
-                </button>
+          <div class="score">
+            <div class="average">
+              @if (page.stats.avg_rating !== null) {
+                <b>{{ page.stats.avg_rating | number: '1.1-1' }}</b>
+                <span class="grid gap-1">
+                  <bb-stars class="text-base" [value]="page.stats.avg_rating" />
+                  <small i18n="@@book.ratings"
+                    >{{ page.stats.review_count }}
+                    {page.stats.review_count, plural, one {ocena} few {ocene} other {ocena}}</small
+                  >
+                </span>
+              } @else {
+                <span class="quiet" i18n="@@book.noRatings">Još nema ocena.</span>
               }
             </div>
-          } @else {
-            <a
-              class="bb-link text-sm"
-              routerLink="/login"
-              [queryParams]="loginLink()"
-              i18n="@@book.signInToRate"
-              >Prijavi se da oceniš</a
-            >
-          }
-        </div>
+            @if (auth.signedIn()) {
+              <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                <span class="quiet" aria-hidden="true">{{ myRatingLabel }}</span>
+                <bb-rating-input
+                  [label]="myRatingLabel"
+                  [value]="review()?.rating ?? null"
+                  (valueChange)="rate(book, $event)"
+                />
+                <button
+                  type="button"
+                  class="bb-link text-sm disabled:opacity-60"
+                  [disabled]="rating()"
+                  (click)="writeReview(book)"
+                >
+                  @if (review()?.body) {
+                    <ng-container i18n="@@book.editReview">Uredi recenziju</ng-container>
+                  } @else {
+                    <ng-container i18n="@@book.writeReview">Napiši recenziju</ng-container>
+                  }
+                </button>
+                @if (review()) {
+                  <button
+                    type="button"
+                    class="unrate disabled:opacity-60"
+                    [disabled]="rating()"
+                    (click)="removeRating(book)"
+                  >
+                    <ng-container i18n="@@book.removeRating">Ukloni ocenu</ng-container>
+                    <span class="sr-only">: {{ book.title }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <a
+                class="bb-link text-sm"
+                routerLink="/login"
+                [queryParams]="loginLink()"
+                i18n="@@book.signInToRate"
+                >Prijavi se da oceniš</a
+              >
+            }
+          </div>
 
-        <div class="actions" [attr.aria-busy]="busy()">
-          @if (!auth.signedIn()) {
-            <a class="bb-btn book-btn" routerLink="/login" [queryParams]="loginLink()"
-              ><svg lucideBookPlus class="size-4.5" aria-hidden="true"></svg>{{ addOwnedLabel }}</a
-            >
-            <a class="bb-btn" routerLink="/login" [queryParams]="loginLink()"
-              ><svg lucideHeart class="size-4.5" aria-hidden="true"></svg>{{ addWishLabel }}</a
-            >
-          } @else if (entry(); as entry) {
-            <span class="state">
-              <svg lucideCheck class="size-4.5" aria-hidden="true"></svg>
-              @if (entry.status === 'owned') {
-                <ng-container i18n="@@book.inLibrary">U tvojoj biblioteci</ng-container>
-              } @else {
-                <ng-container i18n="@@book.wished">Na listi želja</ng-container>
+          <div class="actions" [attr.aria-busy]="busy()">
+            @if (!auth.signedIn()) {
+              <a class="bb-btn book-btn" routerLink="/login" [queryParams]="loginLink()"
+                ><svg lucideBookPlus class="size-4.5" aria-hidden="true"></svg
+                >{{ addOwnedLabel }}</a
+              >
+              <a class="bb-btn" routerLink="/login" [queryParams]="loginLink()"
+                ><svg lucideHeart class="size-4.5" aria-hidden="true"></svg>{{ addWishLabel }}</a
+              >
+            } @else if (entry(); as entry) {
+              <span class="state">
+                <svg lucideCheck class="size-4.5" aria-hidden="true"></svg>
+                @if (entry.status === 'owned') {
+                  <ng-container i18n="@@book.inLibrary">U tvojoj biblioteci</ng-container>
+                } @else {
+                  <ng-container i18n="@@book.wished">Na listi želja</ng-container>
+                }
+              </span>
+              @if (entry.status === 'wishlist') {
+                <button
+                  type="button"
+                  class="bb-btn book-btn"
+                  [disabled]="busy()"
+                  (click)="own(book)"
+                  i18n="@@book.haveIt"
+                >
+                  Imam je
+                </button>
               }
-            </span>
-            @if (entry.status === 'wishlist') {
+              <button
+                type="button"
+                class="bb-btn"
+                [class.on]="entry.read"
+                [disabled]="busy()"
+                (click)="toggleRead(book, entry)"
+              >
+                @if (entry.read) {
+                  <svg lucideCheck class="size-4.5" aria-hidden="true"></svg>
+                  <ng-container i18n="@@book.isRead">Pročitana</ng-container>
+                  <span class="sr-only" i18n="@@book.isRead.undo">, označi kao nepročitanu</span>
+                } @else {
+                  <ng-container i18n="@@book.markRead">Označi kao pročitanu</ng-container>
+                }
+              </button>
+              @if (entry.status === 'owned') {
+                <button
+                  type="button"
+                  class="bb-btn"
+                  [class.on]="entry.available_for_trade"
+                  [disabled]="busy()"
+                  (click)="offerForTrade(book, entry)"
+                >
+                  <svg lucideArrowLeftRight class="size-4.5" aria-hidden="true"></svg>
+                  @if (entry.available_for_trade) {
+                    {{ offeredText(entry) }}
+                  } @else {
+                    <ng-container i18n="@@book.tradeOn">Ponudi za razmenu</ng-container>
+                  }
+                </button>
+              }
+              <button
+                type="button"
+                class="bb-btn bb-btn-ghost"
+                [disabled]="busy()"
+                (click)="remove(book)"
+                i18n="@@book.remove"
+              >
+                Ukloni
+              </button>
+            } @else {
               <button
                 type="button"
                 class="bb-btn book-btn"
                 [disabled]="busy()"
-                (click)="own(book)"
-                i18n="@@book.haveIt"
+                (click)="add(book, 'owned')"
               >
-                Imam je
+                <svg lucideBookPlus class="size-4.5" aria-hidden="true"></svg>{{ addOwnedLabel }}
               </button>
-            }
-            <button
-              type="button"
-              class="bb-btn"
-              [class.on]="entry.read"
-              [disabled]="busy()"
-              (click)="toggleRead(book, entry)"
-            >
-              @if (entry.read) {
-                <svg lucideCheck class="size-4.5" aria-hidden="true"></svg>
-                <ng-container i18n="@@book.isRead">Pročitana</ng-container>
-                <span class="sr-only" i18n="@@book.isRead.undo">, označi kao nepročitanu</span>
-              } @else {
-                <ng-container i18n="@@book.markRead">Označi kao pročitanu</ng-container>
-              }
-            </button>
-            @if (entry.status === 'owned') {
               <button
                 type="button"
                 class="bb-btn"
-                [class.on]="entry.available_for_trade"
                 [disabled]="busy()"
-                (click)="offerForTrade(book, entry)"
+                (click)="add(book, 'wishlist')"
               >
-                <svg lucideArrowLeftRight class="size-4.5" aria-hidden="true"></svg>
-                @if (entry.available_for_trade) {
-                  {{ offeredText(entry) }}
-                } @else {
-                  <ng-container i18n="@@book.tradeOn">Ponudi za razmenu</ng-container>
-                }
-              </button>
-            }
-            <button
-              type="button"
-              class="bb-btn bb-btn-ghost"
-              [disabled]="busy()"
-              (click)="remove(book)"
-              i18n="@@book.remove"
-            >
-              Ukloni
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="bb-btn book-btn"
-              [disabled]="busy()"
-              (click)="add(book, 'owned')"
-            >
-              <svg lucideBookPlus class="size-4.5" aria-hidden="true"></svg>{{ addOwnedLabel }}
-            </button>
-            <button
-              type="button"
-              class="bb-btn"
-              [disabled]="busy()"
-              (click)="add(book, 'wishlist')"
-            >
-              <svg lucideHeart class="size-4.5" aria-hidden="true"></svg>{{ addWishLabel }}
-            </button>
-          }
-        </div>
-
-        @if (owners.ready()) {
-          <div class="who">
-            @if (owners.items().length) {
-              <span class="faces flex" aria-hidden="true">
-                @for (owner of owners.items().slice(0, 5); track owner.reader.id) {
-                  <bb-avatar [person]="owner.reader" [size]="30" />
-                }
-              </span>
-              <span i18n="@@book.owners.count"
-                >{{ owners.total() }}
-                {owners.total(), plural,
-                  one {čitalac je ima.}
-                  few {čitaoca je imaju.}
-                  other {čitalaca je ima.}
-                }</span
-              >
-            } @else {
-              <span i18n="@@book.owners.none">Još je niko nema na polici.</span>
-            }
-            @if (offering(); as offering) {
-              <button type="button" class="bb-link" (click)="showOwners()">
-                @if (offering.name; as name) {
-                  <ng-container i18n="@@book.offering.one"
-                    >{{ name }} je nudi za razmenu</ng-container
-                  >
-                } @else {
-                  <ng-container i18n="@@book.offering.many"
-                    >{{ offering.count }}
-                    {offering.count, plural,
-                      one {čitalac je nudi}
-                      few {čitaoca je nude}
-                      other {čitalaca je nudi}
-                    }
-                    za razmenu</ng-container
-                  >
-                }
+                <svg lucideHeart class="size-4.5" aria-hidden="true"></svg>{{ addWishLabel }}
               </button>
             }
           </div>
+
+          @if (owners.ready()) {
+            <div class="who">
+              @if (owners.items().length) {
+                <span class="faces flex" aria-hidden="true">
+                  @for (owner of owners.items().slice(0, 5); track owner.reader.id) {
+                    <bb-avatar [person]="owner.reader" [size]="30" />
+                  }
+                </span>
+                <span i18n="@@book.owners.count"
+                  >{{ owners.total() }}
+                  {owners.total(), plural,
+                    one {čitalac je ima.}
+                    few {čitaoca je imaju.}
+                    other {čitalaca je ima.}
+                  }</span
+                >
+              } @else {
+                <span i18n="@@book.owners.none">Još je niko nema na polici.</span>
+              }
+              @if (offering(); as offering) {
+                <button type="button" class="bb-link" (click)="showOwners()">
+                  @if (offering.name; as name) {
+                    <ng-container i18n="@@book.offering.one"
+                      >{{ name }} je nudi za razmenu</ng-container
+                    >
+                  } @else {
+                    <ng-container i18n="@@book.offering.many"
+                      >{{ offering.count }}
+                      {offering.count, plural,
+                        one {čitalac je nudi}
+                        few {čitaoca je nude}
+                        other {čitalaca je nudi}
+                      }
+                      za razmenu</ng-container
+                    >
+                  }
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          <!-- the list already knew the book; the rest is on its way, in about the same height -->
+          <div aria-hidden="true">
+            <p class="bb-skel mt-2.5 h-4 w-3/5"></p>
+            <p class="bb-skel mt-7 h-18 w-full"></p>
+            <p class="mt-6 flex gap-2.5">
+              <span class="bb-skel h-11 w-44"></span><span class="bb-skel h-11 w-28"></span>
+            </p>
+            <p class="bb-skel mt-6 h-7 w-52"></p>
+          </div>
+          <span class="sr-only" i18n="@@list.loading">Učitavanje…</span>
         }
       </div>
     </div>
   </section>
 
-  <div class="bb-tabs" role="tablist" bbTabList i18n-aria-label="@@book.tabs" aria-label="O knjizi">
-    <button
-      type="button"
-      role="tab"
-      id="tab-reviews"
-      aria-controls="book-panel"
-      [attr.aria-selected]="tab() === 'reviews'"
-      [attr.tabindex]="tab() === 'reviews' ? 0 : -1"
-      (click)="tab.set('reviews')"
+  @if (page(); as page) {
+    @let book = page.book;
+    <div
+      class="bb-tabs"
+      role="tablist"
+      bbTabList
+      i18n-aria-label="@@book.tabs"
+      aria-label="O knjizi"
     >
-      <ng-container i18n="@@book.part.reviews">Recenzije</ng-container>&ngsp;
-      <small>{{ reviewList.total() ?? 0 }}</small>
-    </button>
-    <button
-      type="button"
-      role="tab"
-      id="tab-owners"
-      aria-controls="book-panel"
-      [attr.aria-selected]="tab() === 'owners'"
-      [attr.tabindex]="tab() === 'owners' ? 0 : -1"
-      (click)="tab.set('owners')"
-    >
-      <ng-container i18n="@@book.part.owners">Ko je ima</ng-container>&ngsp;
-      <small>{{ owners.total() ?? 0 }}</small>
-    </button>
-    <button
-      type="button"
-      role="tab"
-      id="tab-wishers"
-      aria-controls="book-panel"
-      [attr.aria-selected]="tab() === 'wishers'"
-      [attr.tabindex]="tab() === 'wishers' ? 0 : -1"
-      (click)="tab.set('wishers')"
-    >
-      <ng-container i18n="@@book.part.wishers">Ko je želi</ng-container>&ngsp;
-      <small>{{ wishers.total() ?? 0 }}</small>
-    </button>
-  </div>
+      <button
+        type="button"
+        role="tab"
+        id="tab-reviews"
+        aria-controls="book-panel"
+        [attr.aria-selected]="tab() === 'reviews'"
+        [attr.tabindex]="tab() === 'reviews' ? 0 : -1"
+        (click)="tab.set('reviews')"
+      >
+        <ng-container i18n="@@book.part.reviews">Recenzije</ng-container>&ngsp;
+        <small>{{ reviewList.total() ?? 0 }}</small>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-owners"
+        aria-controls="book-panel"
+        [attr.aria-selected]="tab() === 'owners'"
+        [attr.tabindex]="tab() === 'owners' ? 0 : -1"
+        (click)="tab.set('owners')"
+      >
+        <ng-container i18n="@@book.part.owners">Ko je ima</ng-container>&ngsp;
+        <small>{{ owners.total() ?? 0 }}</small>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-wishers"
+        aria-controls="book-panel"
+        [attr.aria-selected]="tab() === 'wishers'"
+        [attr.tabindex]="tab() === 'wishers' ? 0 : -1"
+        (click)="tab.set('wishers')"
+      >
+        <ng-container i18n="@@book.part.wishers">Ko je želi</ng-container>&ngsp;
+        <small>{{ wishers.total() ?? 0 }}</small>
+      </button>
+    </div>
 
-  <div id="book-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
-    @if (tab() === 'reviews') {
-      @if (invited(); as me) {
-        <div class="invite mt-6 flex flex-wrap items-center gap-3.5 px-4.5 py-4">
-          <bb-avatar [person]="me" [size]="40" />
-          <p class="min-w-50 flex-1 text-ink-2">
-            <b class="text-ink" i18n="@@book.invite">Šta ti misliš o njoj?</b>&ngsp;
-            <ng-container i18n="@@book.invite.sub">Recenziju vide svi, i gosti.</ng-container>
-          </p>
-          <button type="button" class="bb-btn bb-btn-sm" (click)="writeReview(book)">
-            <svg lucidePencil class="size-4" aria-hidden="true"></svg>
-            <span i18n="@@book.writeReview">Napiši recenziju</span>
-          </button>
-        </div>
-      }
-      @if (reviewList.items().length || ownReview()) {
-        <div class="quotes">
-          @if (ownReview(); as review) {
-            <bb-review-quote [review]="review">
-              <button
-                type="button"
-                class="bb-link ml-auto text-sm"
-                (click)="writeReview(book)"
-                i18n="@@book.editOwnReview"
-              >
-                Uredi svoju recenziju
-              </button>
-            </bb-review-quote>
-          }
-          @for (review of reviewList.items(); track review.reader.id) {
-            @if (!isMine(review.reader.id)) {
-              <bb-review-quote [review]="review" />
-            }
-          }
-        </div>
-      } @else if (reviewList.ready()) {
-        <p class="mt-8 max-w-[460px] text-muted" i18n="@@book.reviews.none">
-          Još niko nije pisao o ovoj knjizi.
-        </p>
-      } @else if (reviewList.pending()) {
-        <bb-skeleton class="mt-6" kind="text" [rows]="3" />
-      }
-      <bb-load-more [list]="reviewList" skeleton="text" />
-    } @else if (tab() === 'owners') {
-      @if (owners.items().length) {
-        <ul class="bb-people bb-busy" [attr.aria-busy]="owners.loading() && !owners.loadingMore()">
-          @for (owner of owners.items(); track owner.reader.id) {
-            <li>
-              <bb-person [person]="owner.reader" />
-              @if (owner.available_for_trade) {
-                <span class="bb-pill bb-pill-accent" i18n="@@book.offersTrade"
-                  >nudi za razmenu</span
+    <div id="book-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+      @if (tab() === 'reviews') {
+        @if (invited(); as me) {
+          <div class="invite mt-6 flex flex-wrap items-center gap-3.5 px-4.5 py-4">
+            <bb-avatar [person]="me" [size]="40" />
+            <p class="min-w-50 flex-1 text-ink-2">
+              <b class="text-ink" i18n="@@book.invite">Šta ti misliš o njoj?</b>&ngsp;
+              <ng-container i18n="@@book.invite.sub">Recenziju vide svi, i gosti.</ng-container>
+            </p>
+            <button type="button" class="bb-btn bb-btn-sm" (click)="writeReview(book)">
+              <svg lucidePencil class="size-4" aria-hidden="true"></svg>
+              <span i18n="@@book.writeReview">Napiši recenziju</span>
+            </button>
+          </div>
+        }
+        @if (reviewList.items().length || ownReview()) {
+          <div class="quotes">
+            @if (ownReview(); as review) {
+              <bb-review-quote [review]="review">
+                <button
+                  type="button"
+                  class="bb-link ml-auto text-sm"
+                  (click)="writeReview(book)"
+                  i18n="@@book.editOwnReview"
                 >
-                <bb-condition
-                  [value]="owner.condition"
-                  [mine]="isMine(owner.reader.id) ? book : null"
-                  (changed)="copyChanged($event)"
-                />
-                @if (!isMine(owner.reader.id)) {
-                  <bb-ask-trade
+                  Uredi svoju recenziju
+                </button>
+              </bb-review-quote>
+            }
+            @for (review of reviewList.items(); track review.reader.id) {
+              @if (!isMine(review.reader.id)) {
+                <bb-review-quote [review]="review" />
+              }
+            }
+          </div>
+        } @else if (reviewList.ready()) {
+          <p class="mt-8 max-w-[460px] text-muted" i18n="@@book.reviews.none">
+            Još niko nije pisao o ovoj knjizi.
+          </p>
+        } @else if (reviewList.pending()) {
+          <bb-skeleton class="mt-6" kind="text" [rows]="3" />
+        }
+        <bb-load-more [list]="reviewList" skeleton="text" />
+      } @else if (tab() === 'owners') {
+        @if (owners.items().length) {
+          <ul
+            class="bb-people bb-busy"
+            [attr.aria-busy]="owners.loading() && !owners.loadingMore()"
+          >
+            @for (owner of owners.items(); track owner.reader.id) {
+              <li>
+                <bb-person [person]="owner.reader" />
+                @if (owner.available_for_trade) {
+                  <span class="bb-pill bb-pill-accent" i18n="@@book.offersTrade"
+                    >nudi za razmenu</span
+                  >
+                  <bb-condition
+                    [value]="owner.condition"
+                    [mine]="isMine(owner.reader.id) ? book : null"
+                    (changed)="copyChanged($event)"
+                  />
+                  @if (!isMine(owner.reader.id)) {
+                    <bb-ask-trade
+                      [book]="book"
+                      [owner]="owner.reader"
+                      [asked]="askedOf(book, owner.reader.id)"
+                      (sent)="markAsked(book, owner.reader.id)"
+                    />
+                  }
+                }
+              </li>
+            }
+          </ul>
+          <bb-load-more [list]="owners" skeleton="reader" />
+        } @else if (owners.ready()) {
+          <p class="mt-8 max-w-[460px] text-muted" i18n="@@book.noOwners">
+            Još niko nema ovu knjigu.
+          </p>
+        } @else if (owners.pending()) {
+          <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
+        }
+      } @else {
+        @if (wishers.items().length) {
+          <ul
+            class="bb-people bb-busy"
+            [attr.aria-busy]="wishers.loading() && !wishers.loadingMore()"
+          >
+            @for (wisher of wishers.items(); track wisher.reader.id) {
+              <li>
+                <bb-person [person]="wisher.reader" />
+                @if (canOffer() && !isMine(wisher.reader.id)) {
+                  <bb-offer-trade
                     [book]="book"
-                    [owner]="owner.reader"
-                    [asked]="askedOf(book, owner.reader.id)"
-                    (sent)="markAsked(book, owner.reader.id)"
+                    [reader]="wisher.reader"
+                    [asked]="offeredOf(book, wisher.reader.id)"
+                    (sent)="markOffered(book, wisher.reader.id)"
                   />
                 }
-              }
-            </li>
-          }
-        </ul>
-        <bb-load-more [list]="owners" skeleton="reader" />
-      } @else if (owners.ready()) {
-        <p class="mt-8 max-w-[460px] text-muted" i18n="@@book.noOwners">
-          Još niko nema ovu knjigu.
-        </p>
-      } @else if (owners.pending()) {
-        <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
+              </li>
+            }
+          </ul>
+          <bb-load-more [list]="wishers" skeleton="reader" />
+        } @else if (wishers.ready()) {
+          <p class="mt-8 max-w-[460px] text-muted" i18n="@@book.noWishers">
+            Još niko nije dodao ovu knjigu na listu želja.
+          </p>
+        } @else if (wishers.pending()) {
+          <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
+        }
       }
-    } @else {
-      @if (wishers.items().length) {
-        <ul
-          class="bb-people bb-busy"
-          [attr.aria-busy]="wishers.loading() && !wishers.loadingMore()"
-        >
-          @for (wisher of wishers.items(); track wisher.reader.id) {
-            <li>
-              <bb-person [person]="wisher.reader" />
-              @if (canOffer() && !isMine(wisher.reader.id)) {
-                <bb-offer-trade
-                  [book]="book"
-                  [reader]="wisher.reader"
-                  [asked]="offeredOf(book, wisher.reader.id)"
-                  (sent)="markOffered(book, wisher.reader.id)"
-                />
-              }
-            </li>
-          }
-        </ul>
-        <bb-load-more [list]="wishers" skeleton="reader" />
-      } @else if (wishers.ready()) {
-        <p class="mt-8 max-w-[460px] text-muted" i18n="@@book.noWishers">
-          Još niko nije dodao ovu knjigu na listu želja.
-        </p>
-      } @else if (wishers.pending()) {
-        <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
-      }
-    }
-  </div>
+    </div>
 
-  @if (similar().length) {
-    <section class="mt-16" aria-labelledby="book-similar" [bbShines]="similarBooks()">
-      <h2 id="book-similar" class="bb-part-title" i18n="@@book.similar">Slične knjige</h2>
-      <bb-book-gallery
-        strip
-        [items]="similar()"
-        i18n-label="@@book.similar"
-        label="Slične knjige"
-        [shelf]="similarShelf"
-      />
-    </section>
+    @if (similar().length) {
+      <section class="mt-16" aria-labelledby="book-similar" [bbShines]="similarBooks()">
+        <h2 id="book-similar" class="bb-part-title" i18n="@@book.similar">Slične knjige</h2>
+        <bb-book-gallery
+          strip
+          [items]="similar()"
+          i18n-label="@@book.similar"
+          label="Slične knjige"
+          [shelf]="similarShelf"
+        />
+      </section>
+    }
   }
 } @else if (settled()) {
   <bb-skeleton class="mt-10" kind="text" [rows]="2" />

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 import { LucideArrowLeftRight } from '@lucide/angular';
@@ -6,7 +14,7 @@ import { LucideArrowLeftRight } from '@lucide/angular';
 import { Shelf } from '../../core/books/shelf';
 import type { TradeRole } from '../../core/social/trades';
 import type { CoverBook } from './book-cover';
-import { openTradeDialog } from './trade-dialog';
+import { openTradeDialog } from './open-trade-dialog';
 
 /**
  * "Ponudi razmenu": the reader offers their own copy of a book to one reader who wants it. An
@@ -53,6 +61,7 @@ import { openTradeDialog } from './trade-dialog';
 })
 export class OfferTrade {
   private readonly dialog = inject(Dialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly shelf = inject(Shelf);
 
   readonly book = input.required<CoverBook>();
@@ -79,13 +88,12 @@ export class OfferTrade {
   protected async offer(): Promise<void> {
     // an offer needs the condition of the copy, and the dialog asks only when it is not known
     const entry = await this.shelf.entry(this.book().id).catch(() => null);
-    openTradeDialog(this.dialog, {
+    const sent = await openTradeDialog(this.dialog, this.destroyRef, {
       mode: 'offer',
       book: this.book(),
       reader: { id: this.reader().id, name: this.name() },
       condition: entry?.condition ?? null,
-    }).subscribe((sent) => {
-      if (sent) this.sent.emit();
     });
+    if (sent) this.sent.emit();
   }
 }

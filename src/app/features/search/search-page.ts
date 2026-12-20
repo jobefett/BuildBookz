@@ -49,7 +49,7 @@ const READERS = 10;
     ViewSwitch,
   ],
   templateUrl: './search-page.html',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchPage {

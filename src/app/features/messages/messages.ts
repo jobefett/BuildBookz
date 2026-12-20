@@ -29,7 +29,7 @@ const PAGE = 20;
   imports: [RouterLink, RouterOutlet, DatePipe, Avatar, LoadMore, Skeleton],
   templateUrl: './messages.html',
   styleUrl: './messages.css',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Messages {

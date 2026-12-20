@@ -22,7 +22,9 @@ import { BookCover, type CoverBook } from './book-cover';
       <span class="back"></span>
       <span class="spine"></span>
       <span class="pages"></span>
-      <span class="face"><bb-book-cover [book]="book()" [large]="large()" decorative /></span>
+      <span class="face"
+        ><bb-book-cover [book]="book()" [large]="large()" [soon]="soon()" decorative
+      /></span>
     </span>
   `,
   styleUrl: './book.css',
@@ -38,6 +40,8 @@ export class BookObject {
   readonly book = input.required<CoverBook & { pages?: number | null }>();
   /** The big book of a page: a large image, loaded at once. */
   readonly large = input(false, { transform: booleanAttribute });
+  /** Among the first books of a page: the image is loaded at once. */
+  readonly soon = input(false, { transform: booleanAttribute });
 
   protected readonly colors = computed(() => bookColors(this.book()));
   protected readonly thickness = computed(() => thickness(this.book().pages).toFixed(3));

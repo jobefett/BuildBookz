@@ -41,7 +41,7 @@ const PAGE = 20;
     ViewSwitch,
   ],
   templateUrl: './similar.html',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Similar {

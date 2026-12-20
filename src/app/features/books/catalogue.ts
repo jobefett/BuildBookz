@@ -46,7 +46,7 @@ const STOP_MS = 420;
   ],
   templateUrl: './catalogue.html',
   styleUrl: './catalogue.css',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Catalogue {

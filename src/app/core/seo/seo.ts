@@ -65,7 +65,7 @@ export class Seo {
   set(page: PageMeta): void {
     const origin = this.origin;
     const url = (lang: AppLang) => `${origin}/${lang}${this.path}`;
-    const image = page.image?.startsWith('https://') ? page.image : `${origin}/${this.lang}/og.png`;
+    const image = page.image?.startsWith('https://') ? page.image : `${origin}/${this.lang}/og.jpg`;
     const ownImage = !page.image?.startsWith('https://');
 
     this.title.setTitle(page.title);

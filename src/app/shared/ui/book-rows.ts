@@ -30,7 +30,7 @@ import { ShelfActions } from './shelf-actions';
             [routerLink]="['/books', book.slug]"
             tabindex="-1"
             aria-hidden="true"
-            ><bb-book [book]="book"
+            ><bb-book [book]="book" [soon]="$index < 8"
           /></a>
           <div class="main">
             <a class="title" [routerLink]="['/books', book.slug]">{{ book.title }}</a>

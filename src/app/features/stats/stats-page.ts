@@ -53,7 +53,7 @@ const TABS: readonly Tab[] = ['owned', 'rated', 'wanted', 'genres'];
   ],
   templateUrl: './stats-page.html',
   styleUrl: './stats-page.css',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatsPage {

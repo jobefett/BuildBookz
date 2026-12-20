@@ -68,7 +68,7 @@ export function tradesTab(tab: string | undefined, signedIn: boolean): TradesTab
     TradeTicket,
   ],
   templateUrl: './trades.html',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Trades {

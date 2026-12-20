@@ -4,8 +4,8 @@ import { type Page, expect, test } from '@playwright/test';
 import { openHydrated, signIn } from './support';
 
 /**
- * WCAG 2.1 A/AA checks with axe on every page, in the light and the dark theme, and on a few
- * pages in the other two palettes. Both come from cookies (`bb-theme`, `bb-tone`), which
+ * WCAG 2.1 A/AA checks with axe on every page in the light and the dark theme, and the contrast
+ * of every page in the other two palettes (on phones of a few pages). Both come from cookies (`bb-theme`, `bb-tone`), which
  * index.html reads before the first paint.
  */
 const GUEST_PAGES = [
@@ -62,14 +62,8 @@ async function useView(page: Page, view: 'list' | 'shelf'): Promise<void> {
   await page.context().addCookies([{ name: 'bb-view', value: view, url: 'http://localhost:4000' }]);
 }
 
-async function expectAccessible(page: Page, url: string, open = true): Promise<void> {
-  if (open) {
-    await page.goto(url);
-    // the lists animate in (opacity), so wait until they have finished
-    await page.waitForFunction(() => !document.querySelector('[ngh]'));
-  }
-  await page.waitForTimeout(1200);
-  // on a busy machine the fade can outlast the pause: axe would measure half-faded text
+/** Axe would measure half-faded text: the page must have its data and stand still. */
+async function still(page: Page): Promise<void> {
   await page.waitForFunction(
     () =>
       !document.querySelector('[aria-busy="true"]') &&
@@ -81,9 +75,20 @@ async function expectAccessible(page: Page, url: string, open = true): Promise<v
           a.effect?.getTiming().iterations === Infinity,
       ),
   );
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
+}
+
+async function expectAccessible(page: Page, url: string, open = true): Promise<void> {
+  if (open) {
+    await page.goto(url);
+    await page.waitForFunction(() => !document.querySelector('[ngh]'));
+  }
+  await page.waitForTimeout(1200);
+  await still(page);
+  await check(url, new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']));
+}
+
+async function check(url: string, axe: AxeBuilder): Promise<void> {
+  const results = await axe.analyze();
   const problems = results.violations.map(
     (v) =>
       `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes
@@ -159,16 +164,33 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('group', { name: 'Čitaoci' })).toBeVisible();
       await expectAccessible(page, 'search dialog', false);
     });
-
-    for (const tone of ['papir', 'mahovina']) {
-      test(`palette ${tone}`, async ({ page }) => {
-        test.setTimeout(120_000);
-        await useTheme(page, theme, tone);
-        await signIn(page, 'boban@example.test');
-        for (const url of ['/sr/', '/sr/books', '/sr/books/dune', '/sr/friends', '/sr/trades']) {
-          await expectAccessible(page, url);
-        }
-      });
-    }
   });
+}
+
+/*
+ * The other two palettes change only colours, so each page is opened once and its contrast is
+ * measured in both themes without loading it again.
+ */
+const FEW_PAGES = ['/sr/', '/sr/books', '/sr/books/dune', '/sr/friends', '/sr/trades'];
+
+for (const tone of ['papir', 'mahovina']) {
+  for (const reader of [false, true]) {
+    const who = reader ? 'signed-in reader' : 'guest';
+    test(`palette ${tone}, ${who}`, async ({ page, isMobile }) => {
+      test.setTimeout(240_000);
+      await useTheme(page, 'light', tone);
+      if (reader) await signIn(page, 'boban@example.test');
+      const pages = reader ? READER_PAGES : GUEST_PAGES;
+      for (const url of isMobile ? pages.filter((page) => FEW_PAGES.includes(page)) : pages) {
+        await openHydrated(page, url);
+        await page.waitForTimeout(700);
+        for (const theme of ['light', 'dark']) {
+          await page.evaluate((name) => (document.documentElement.dataset['theme'] = name), theme);
+          await still(page);
+          const axe = new AxeBuilder({ page }).withRules(['color-contrast', 'link-in-text-block']);
+          await check(`${url}, ${tone} ${theme}`, axe);
+        }
+      }
+    });
+  }
 }

@@ -39,6 +39,7 @@ import { RoomLight } from '../../core/theme/room-light';
 import { AskTrade } from '../../shared/ui/ask-trade';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookObject } from '../../shared/ui/book';
+import { BookFlight } from '../../shared/ui/book-flight';
 import { bookColors, buttonColors } from '../../shared/ui/book-colors';
 import { BookGallery } from '../../shared/ui/book-gallery';
 import { LoadMore } from '../../shared/ui/load-more';
@@ -56,7 +57,7 @@ import { ReviewQuote } from '../../shared/ui/review-quote';
 import { Shines } from '../../shared/ui/shines';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
-import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './review-dialog';
+import type { ReviewDialogData, ReviewDialogResult } from './review-dialog';
 
 type Tab = 'reviews' | 'owners' | 'wishers';
 
@@ -100,7 +101,7 @@ const ARRIVED_MS = 1000;
   ],
   templateUrl: './book-page.html',
   styleUrl: './book-page.css',
-  host: { class: 'bb-wide block', '[style]': 'colours()' },
+  host: { class: 'block', '[style]': 'colours()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookPage {
@@ -115,6 +116,8 @@ export class BookPage {
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
   private readonly history = inject(NavHistory);
+  private readonly flight = inject(BookFlight);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** The in-app page the reader came from, with its tab and filters (none after a direct visit). */
   protected readonly back = computed(() => {
@@ -178,6 +181,10 @@ export class BookPage {
   );
 
   protected readonly page = computed(() => this.loaded.value() ?? null);
+  /** The book, or, until it has loaded, what the list it was clicked in knew about it. */
+  protected readonly shown = computed(
+    () => this.page()?.book ?? this.flight.coming(this.slug()) ?? null,
+  );
   protected readonly notFound = computed(
     () => this.loaded.hasValue() && this.loaded.value() === null,
   );
@@ -243,12 +250,12 @@ export class BookPage {
 
   /** The cover, enlarged and blurred behind the header. */
   protected readonly backdrop = computed(() => {
-    const url = this.page()?.book.cover_url;
+    const url = this.shown()?.cover_url;
     return url ? mediumCover(url) : null;
   });
   /** The book's colours for the page and for its main button, in a light and a dark theme. */
   protected readonly colours = computed(() => {
-    const book = this.page()?.book;
+    const book = this.shown();
     if (!book) return null;
     const { c1, c2 } = bookColors(book);
     const { light, dark } = buttonColors(book);
@@ -271,12 +278,12 @@ export class BookPage {
   constructor() {
     const seo = inject(Seo);
     const room = inject(RoomLight);
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       clearTimeout(this.timer);
       room.page(null);
     });
     effect(() => {
-      const book = this.page()?.book;
+      const book = this.shown();
       room.page(book ? bookColors(book).c2 : null);
     });
     effect(() => {
@@ -381,6 +388,9 @@ export class BookPage {
       await this.router.navigate(['/login'], { queryParams: this.loginLink() });
       return;
     }
+    // loaded only now: most visits never write a review
+    const { ReviewDialog } = await import('./review-dialog');
+    if (this.destroyRef.destroyed || this.dialog.openDialogs.length) return;
     const data: ReviewDialogData = {
       book: { id: book.id, title: book.title },
       review: this.review(),

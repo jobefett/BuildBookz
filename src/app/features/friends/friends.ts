@@ -29,7 +29,7 @@ type FriendOnShelf = Connection & { books: SharedBook[] };
   selector: 'app-friends',
   imports: [NgTemplateOutlet, RouterLink, LoadMore, PageHead, Person, ReaderCard, Shines, Skeleton],
   templateUrl: './friends.html',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Friends {

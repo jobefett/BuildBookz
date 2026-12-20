@@ -57,6 +57,6 @@ test('robots.txt and the sitemap list the public pages', async ({ request }) => 
   expect(xml).toContain('<loc>http://localhost:4000/sr/books/dune</loc>');
   expect(xml).toContain('<loc>http://localhost:4000/en/u/boban</loc>');
 
-  const image = await request.get('/sr/og.png');
-  expect(image.headers()['content-type']).toBe('image/png');
+  const image = await request.get('/sr/og.jpg');
+  expect(image.headers()['content-type']).toBe('image/jpeg');
 });

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 
 import { type ColoredBook, bookColors } from './book-colors';
+import { BookFlight } from './book-flight';
 import { CoverReveal } from './cover-reveal';
 
 export interface CoverBook extends ColoredBook {
@@ -31,10 +32,14 @@ export interface CoverBook extends ColoredBook {
       ><b>{{ book().title }}</b
       ><small>{{ book().authors[0] }}</small></span
     >
+    @if (firstUrl(); as url) {
+      <img [src]="url" alt="" decoding="sync" />
+    }
     @if (imageUrl(); as url) {
       <img
         [class.waiting]="waiting()"
-        [attr.loading]="large() ? 'eager' : 'lazy'"
+        [attr.loading]="large() || soon() ? 'eager' : 'lazy'"
+        [attr.fetchpriority]="large() || soon() ? 'high' : null"
         [src]="url"
         alt=""
         decoding="async"
@@ -64,7 +69,12 @@ export class BookCover {
   /** A big cover (the book page): Open Library's large image instead of the medium one. */
   readonly large = input(false, { transform: booleanAttribute });
 
+  /** Among the first books of a page: its image does not wait until it is scrolled into view. */
+  readonly soon = input(false, { transform: booleanAttribute });
+
   protected readonly colors = computed(() => bookColors(this.book()));
+  /** A signal of its own: new data about the same book does not start its image over. */
+  private readonly url = computed(() => this.book().cover_url);
 
   /**
    * True while the image is still loading: it stays transparent and fades in when its turn
@@ -73,19 +83,26 @@ export class BookCover {
    * cover waits for JavaScript and none flashes.
    */
   protected readonly waiting = linkedSignal({
-    source: () => this.book().cover_url,
+    source: this.url,
     computation: () => false,
   });
 
   /** The image failed to load, or was Open Library's 1×1 "no cover" placeholder. */
   protected readonly broken = linkedSignal({
-    source: () => this.book().cover_url,
+    source: this.url,
     computation: () => false,
   });
   protected readonly imageUrl = computed(() => {
-    const url = this.book().cover_url;
+    const url = this.url();
     if (!url || this.broken()) return null;
     return this.large() ? url : mediumCover(url);
+  });
+  /** Under a large image that still loads: the smaller one, if a list already showed it. */
+  protected readonly firstUrl = computed(() => {
+    const url = this.url();
+    if (!url || !this.large() || this.broken()) return null;
+    const medium = mediumCover(url);
+    return medium !== url && this.covers.wasShown(medium) ? medium : null;
   });
 
   protected readonly label = computed(
@@ -93,11 +110,12 @@ export class BookCover {
   );
 
   constructor() {
+    inject(BookFlight).register(this.host, this.book);
     // an image from the server-rendered page may have finished before hydration added the
     // (load) and (error) listeners
     afterNextRender(() => {
-      const img = this.host.querySelector('img');
-      if (!img) return;
+      const img = this.host.querySelector<HTMLImageElement>('img:last-of-type');
+      if (!img || !this.imageUrl()) return;
       if (img.complete) this.check(img);
       else if (!this.covers.wasShown(img.src)) this.waiting.set(true);
     });

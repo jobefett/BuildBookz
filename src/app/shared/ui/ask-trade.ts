@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 import { LucideArrowLeftRight } from '@lucide/angular';
@@ -6,7 +14,7 @@ import { LucideArrowLeftRight } from '@lucide/angular';
 import { Auth } from '../../core/auth/auth';
 import type { TradeRole } from '../../core/social/trades';
 import type { CoverBook } from './book-cover';
-import { openTradeDialog } from './trade-dialog';
+import { openTradeDialog } from './open-trade-dialog';
 
 /** The owner of a book offered for trade. */
 export interface TradeOwner {
@@ -57,6 +65,7 @@ export class AskTrade {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly book = input.required<CoverBook>();
   readonly owner = input.required<TradeOwner>();
@@ -81,12 +90,11 @@ export class AskTrade {
       });
       return;
     }
-    openTradeDialog(this.dialog, {
+    const sent = await openTradeDialog(this.dialog, this.destroyRef, {
       mode: 'ask',
       book: this.book(),
       reader: { id: this.owner().id, name: this.name() },
-    }).subscribe((sent) => {
-      if (sent) this.sent.emit();
     });
+    if (sent) this.sent.emit();
   }
 }

@@ -7,7 +7,7 @@
         <target state="translated">Sign in · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.register" datatype="html">
@@ -15,7 +15,7 @@
         <target state="translated">Sign up · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.welcome" datatype="html">
@@ -23,7 +23,7 @@
         <target state="translated">Username · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.profile" datatype="html">
@@ -31,7 +31,7 @@
         <target state="translated">Profile · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.myProfile" datatype="html">
@@ -39,7 +39,7 @@
         <target state="translated">My profile · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.books" datatype="html">
@@ -47,7 +47,7 @@
         <target state="translated">Books · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.books" datatype="html">
@@ -55,7 +55,7 @@
         <target state="translated">The catalogue of books BuildBookz readers keep on their shelves, by genre.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.addBook" datatype="html">
@@ -63,7 +63,7 @@
         <target state="translated">Add a book · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.book" datatype="html">
@@ -71,7 +71,7 @@
         <target state="translated">Book · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.people" datatype="html">
@@ -79,7 +79,7 @@
         <target state="translated">Readers · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.people" datatype="html">
@@ -87,7 +87,7 @@
         <target state="translated">BuildBookz readers: who else reads, where they are from and what is on their shelves.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.similar" datatype="html">
@@ -95,7 +95,7 @@
         <target state="translated">Similar taste · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.stats" datatype="html">
@@ -103,7 +103,7 @@
         <target state="translated">Statistics · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.stats" datatype="html">
@@ -111,7 +111,7 @@
         <target state="translated">The most owned, best rated and most wanted books on BuildBookz, and the most read genres.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.friends" datatype="html">
@@ -119,7 +119,7 @@
         <target state="translated">Friends · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.trades" datatype="html">
@@ -127,7 +127,7 @@
         <target state="translated">Trades · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">109</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.messages" datatype="html">
@@ -135,7 +135,7 @@
         <target state="translated">Messages · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">116</context>
+          <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.library" datatype="html">
@@ -143,7 +143,7 @@
         <target state="translated">My library · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.search" datatype="html">
@@ -151,7 +151,7 @@
         <target state="translated">Search · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">137</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.notFound" datatype="html">
@@ -159,11 +159,11 @@
         <target state="translated">Page not found · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">143</context>
+          <context context-type="linenumber">157</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">294</context>
+          <context context-type="linenumber">301</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/messages/conversation.ts</context>
@@ -171,7 +171,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">213</context>
+          <context context-type="linenumber">214</context>
         </context-group>
       </trans-unit>
       <trans-unit id="condition.like_new" datatype="html">
@@ -208,7 +208,7 @@
       </trans-unit>
       <trans-unit id="condition.used.hint" datatype="html">
         <source>Vidi se da je čitana, ali ništa ne nedostaje.</source>
-        <target state="translated">It shows that it was read, but nothing is missing.</target>
+        <target state="translated">Clearly read, but nothing is missing.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/books/condition-labels.ts</context>
           <context context-type="linenumber">12</context>
@@ -312,7 +312,7 @@
       </trans-unit>
       <trans-unit id="genre.humor" datatype="html">
         <source>Humor</source>
-        <target state="translated">Humor</target>
+        <target state="translated">Humour</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/books/genres.ts</context>
           <context context-type="linenumber">16</context>
@@ -320,7 +320,7 @@
       </trans-unit>
       <trans-unit id="genre.children" datatype="html">
         <source>Za decu</source>
-        <target state="translated">Children</target>
+        <target state="translated">Children’s</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/books/genres.ts</context>
           <context context-type="linenumber">17</context>
@@ -546,7 +546,7 @@
       </trans-unit>
       <trans-unit id="look.mode.auto" datatype="html">
         <source>Kao uređaj</source>
-        <target state="translated">As device</target>
+        <target state="translated">Same as device</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
           <context context-type="linenumber">144</context>
@@ -794,7 +794,7 @@
       </trans-unit>
       <trans-unit id="nav.people.text" datatype="html">
         <source>Ko čita šta, i u kom gradu</source>
-        <target state="translated">Who reads what, and in which town</target>
+        <target state="translated">Who reads what, and in which city</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
           <context context-type="linenumber">68</context>
@@ -810,7 +810,7 @@
       </trans-unit>
       <trans-unit id="nav.stats.text" datatype="html">
         <source>Najčitanije i najbolje ocenjene</source>
-        <target state="translated">Most kept and best rated</target>
+        <target state="translated">Most owned and best rated</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
           <context context-type="linenumber">75</context>
@@ -902,7 +902,7 @@
       </trans-unit>
       <trans-unit id="nav.friends.text" datatype="html">
         <source>Zahtevi i tvoji ljudi</source>
-        <target state="translated">Requests and your people</target>
+        <target state="translated">Your friends and friend requests</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
           <context context-type="linenumber">112</context>
@@ -1059,7 +1059,7 @@
       </trans-unit>
       <trans-unit id="palette.nothing" datatype="html">
         <source>Nema knjiga ni čitalaca za „<x id="INTERPOLATION" equiv-text="{{ text().trim() }}"/>“. Probaj naslov, pisca ili grad.</source>
-        <target state="translated">No books or readers for “<x id="INTERPOLATION" equiv-text="{{ text().trim() }}"/>”. Try a title, an author or a town.</target>
+        <target state="translated">No books or readers for “<x id="INTERPOLATION" equiv-text="{{ text().trim() }}"/>”. Try a title, an author or a city.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/search/search-palette.html</context>
           <context context-type="linenumber">88,89</context>
@@ -1075,7 +1075,7 @@
       </trans-unit>
       <trans-unit id="palette.top" datatype="html">
         <source>Najviše na policama</source>
-        <target state="translated">Most on shelves</target>
+        <target state="translated">On the most shelves</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/search/search-palette.ts</context>
           <context context-type="linenumber">125</context>
@@ -1115,7 +1115,7 @@
       </trans-unit>
       <trans-unit id="meta.default" datatype="html">
         <source>BuildBookz: police čitalaca na jednom mestu. Vodi svoju zbirku knjiga, oceni ih i pronađi ko još ima knjigu koju tražiš.</source>
-        <target state="translated">BuildBookz: readers' shelves in one place. Keep your book collection, rate your books and find out who else has the book you are looking for.</target>
+        <target state="translated">BuildBookz: readers’ shelves in one place. Keep your book collection, rate your books and find out who else has the book you are looking for.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/seo/seo.ts</context>
           <context context-type="linenumber">14</context>
@@ -1126,7 +1126,7 @@
         <target state="translated">3–30 characters: lowercase letters, digits, dot or underscore.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.email" datatype="html">
@@ -1134,7 +1134,7 @@
         <target state="translated">Enter a valid email address.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.password" datatype="html">
@@ -1142,7 +1142,7 @@
         <target state="translated">The password needs at least <x id="min" equiv-text="PASSWORD_MIN"/> characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.required" datatype="html">
@@ -1150,11 +1150,11 @@
         <target state="translated">Required.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">35</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.max60" datatype="html">
@@ -1162,11 +1162,11 @@
         <target state="translated">At most 60 characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">49</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.max500" datatype="html">
@@ -1174,11 +1174,11 @@
         <target state="translated">At most 500 characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">57</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.rating" datatype="html">
@@ -1186,7 +1186,7 @@
         <target state="translated">Choose a rating from 1 to 5.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.reviewMax" datatype="html">
@@ -1194,7 +1194,7 @@
         <target state="translated">At most <x id="max" equiv-text="REVIEW_MAX"/> characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.max200" datatype="html">
@@ -1202,7 +1202,7 @@
         <target state="translated">At most 200 characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.messageEmpty" datatype="html">
@@ -1210,7 +1210,7 @@
         <target state="translated">Write a message.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">106</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.messageMax" datatype="html">
@@ -1218,7 +1218,7 @@
         <target state="translated">At most <x id="max" equiv-text="MESSAGE_MAX"/> characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">108</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.checkEmail.title" datatype="html">
@@ -1699,7 +1699,7 @@
       </trans-unit>
       <trans-unit id="addBook.added.none" datatype="html">
         <source>Ovde se ređaju knjige koje sada dodaš.</source>
-        <target state="translated">The books you add now line up here.</target>
+        <target state="translated">Books you add now line up here.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
           <context context-type="linenumber">98,100</context>
@@ -1782,7 +1782,7 @@
         <target state="translated"><x id="INTERPOLATION"/> <x id="ICU"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">65,68</context>
+          <context context-type="linenumber">77,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1325372045840173934" datatype="html">
@@ -1790,7 +1790,7 @@
         <target state="translated">{VAR_PLURAL, plural, one {rating} other {ratings}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">78</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/stats/stats-page.html</context>
@@ -1806,7 +1806,7 @@
         <target state="translated">No ratings yet.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">70,72</context>
+          <context context-type="linenumber">82,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.editReview" datatype="html">
@@ -1814,7 +1814,7 @@
         <target state="translated">Edit review</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">88,89</context>
+          <context context-type="linenumber">100,101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.writeReview" datatype="html">
@@ -1822,11 +1822,11 @@
         <target state="translated">Write a review</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">90,91</context>
+          <context context-type="linenumber">102,103</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">298,300</context>
+          <context context-type="linenumber">331,333</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.removeRating" datatype="html">
@@ -1834,7 +1834,7 @@
         <target state="translated">Remove rating</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">100,101</context>
+          <context context-type="linenumber">112,113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.signInToRate" datatype="html">
@@ -1842,7 +1842,7 @@
         <target state="translated">Sign in to rate it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">111,114</context>
+          <context context-type="linenumber">123,125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.inLibrary" datatype="html">
@@ -1850,7 +1850,7 @@
         <target state="translated">In your library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">128,129</context>
+          <context context-type="linenumber">141,142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.wished" datatype="html">
@@ -1858,7 +1858,7 @@
         <target state="translated">On your wishlist</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">130,131</context>
+          <context context-type="linenumber">143,144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.haveIt" datatype="html">
@@ -1866,7 +1866,7 @@
         <target state="translated"> I have it </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">141,142</context>
+          <context context-type="linenumber">154,155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.isRead" datatype="html">
@@ -1874,15 +1874,15 @@
         <target state="translated">Read</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">153,154</context>
+          <context context-type="linenumber">166,167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.isRead.undo" datatype="html">
         <source>, označi kao nepročitanu</source>
-        <target state="translated">, mark as not read</target>
+        <target state="translated">, mark as unread</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">154,155</context>
+          <context context-type="linenumber">167,168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.markRead" datatype="html">
@@ -1890,7 +1890,7 @@
         <target state="translated">Mark as read</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">156,157</context>
+          <context context-type="linenumber">169,170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.tradeOn" datatype="html">
@@ -1898,7 +1898,7 @@
         <target state="translated">Offer for trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">171,172</context>
+          <context context-type="linenumber">184,185</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.remove" datatype="html">
@@ -1906,19 +1906,19 @@
         <target state="translated"> Remove </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">182,183</context>
+          <context context-type="linenumber">195,196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.owners.count" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ owners.total() }}"/> <x id="ICU" equiv-text="{owners.total(), plural,
-                  one {čitalac je ima.}
-                  few {čitaoca je imaju.}
-                  other {čitalaca je ima.}
-                }" xid="7304378982771500935"/></source>
+                    one {čitalac je ima.}
+                    few {čitaoca je imaju.}
+                    other {čitalaca je ima.}
+                  }" xid="7304378982771500935"/></source>
         <target state="translated"><x id="INTERPOLATION"/> <x id="ICU"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">213,220</context>
+          <context context-type="linenumber">226,233</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7304378982771500935" datatype="html">
@@ -1926,7 +1926,7 @@
         <target state="translated">{VAR_PLURAL, plural, one {reader has it.} other {readers have it.}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">214,216</context>
+          <context context-type="linenumber">227,229</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.owners.none" datatype="html">
@@ -1934,35 +1934,47 @@
         <target state="translated">Nobody has it on their shelf yet.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">221,223</context>
+          <context context-type="linenumber">234,236</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.offering.one" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ name }}"/> je nudi za razmenu</source>
-        <target state="translated"><x id="INTERPOLATION"/> offers it for trade</target>
+        <target state="translated"><x id="INTERPOLATION"/> is offering it for trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">227,228</context>
+          <context context-type="linenumber">240,241</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.offering.many" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ offering.count }}"/> <x id="ICU" equiv-text="{offering.count, plural,
-                      one {čitalac je nudi}
-                      few {čitaoca je nude}
-                      other {čitalaca je nudi}
-                    }" xid="1687934060662573484"/> za razmenu</source>
+                        one {čitalac je nudi}
+                        few {čitaoca je nude}
+                        other {čitalaca je nudi}
+                      }" xid="1687934060662573484"/> za razmenu</source>
         <target state="translated"><x id="INTERPOLATION"/> <x id="ICU"/> for trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">231,237</context>
+          <context context-type="linenumber">244,250</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1687934060662573484" datatype="html">
         <source>{VAR_PLURAL, plural, one {čitalac je nudi} few {čitaoca je nude} other {čitalaca je nudi}}</source>
-        <target state="translated">{VAR_PLURAL, plural, one {reader offers it} other {readers offer it}}</target>
+        <target state="translated">{VAR_PLURAL, plural, one {reader is offering it} other {readers are offering it}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">232,234</context>
+          <context context-type="linenumber">245,247</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="list.loading" datatype="html">
+        <source>Učitavanje…</source>
+        <target state="translated">Loading…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-page.html</context>
+          <context context-type="linenumber">267,269</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/skeleton.ts</context>
+          <context context-type="linenumber">19,20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.tabs" datatype="html">
@@ -1970,7 +1982,7 @@
         <target state="translated">About the book</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">248,250</context>
+          <context context-type="linenumber">280,283</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.part.reviews" datatype="html">
@@ -1978,7 +1990,7 @@
         <target state="translated">Reviews</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">258,259</context>
+          <context context-type="linenumber">291,292</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.part.owners" datatype="html">
@@ -1986,7 +1998,7 @@
         <target state="translated">Who has it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">270,271</context>
+          <context context-type="linenumber">303,304</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.part.wishers" datatype="html">
@@ -1994,7 +2006,7 @@
         <target state="translated">Who wants it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">282,283</context>
+          <context context-type="linenumber">315,316</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.invite" datatype="html">
@@ -2002,7 +2014,7 @@
         <target state="translated">What do you think of it?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">293,294</context>
+          <context context-type="linenumber">326,327</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.invite.sub" datatype="html">
@@ -2010,7 +2022,7 @@
         <target state="translated">Everyone can read your review, guests too.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">294,295</context>
+          <context context-type="linenumber">327,328</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.editOwnReview" datatype="html">
@@ -2018,7 +2030,7 @@
         <target state="translated"> Edit your review </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">312,313</context>
+          <context context-type="linenumber">345,346</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.reviews.none" datatype="html">
@@ -2026,7 +2038,7 @@
         <target state="translated">Nobody has written about this book yet.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">324,326</context>
+          <context context-type="linenumber">357,359</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.offersTrade" datatype="html">
@@ -2034,7 +2046,7 @@
         <target state="translated">offers for trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">338,340</context>
+          <context context-type="linenumber">374,376</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.noOwners" datatype="html">
@@ -2042,7 +2054,7 @@
         <target state="translated"> Nobody has this book yet. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">360,362</context>
+          <context context-type="linenumber">396,398</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.noWishers" datatype="html">
@@ -2050,7 +2062,7 @@
         <target state="translated"> Nobody has this book on their wishlist yet. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">388,390</context>
+          <context context-type="linenumber">424,426</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.similar" datatype="html">
@@ -2058,11 +2070,11 @@
         <target state="translated">Similar books</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">398,399</context>
+          <context context-type="linenumber">434,435</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
-          <context context-type="linenumber">403,404</context>
+          <context context-type="linenumber">439,440</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.addToLibrary" datatype="html">
@@ -2070,7 +2082,7 @@
         <target state="translated">Add to library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">133</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.addWish" datatype="html">
@@ -2078,7 +2090,7 @@
         <target state="translated">I want it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">134</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.myRating" datatype="html">
@@ -2086,7 +2098,7 @@
         <target state="translated">Your rating</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.book" datatype="html">
@@ -2094,7 +2106,7 @@
         <target state="translated"><x id="title" equiv-text="book.title"/> (<x id="authors" equiv-text="authors"/>) on BuildBookz: who owns it, how readers rate it and what they write about it.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">288</context>
+          <context context-type="linenumber">295</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.toast.failed" datatype="html">
@@ -2102,15 +2114,15 @@
         <target state="translated">That did not work. Try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">365</context>
+          <context context-type="linenumber">372</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">437</context>
+          <context context-type="linenumber">447</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">572</context>
+          <context context-type="linenumber">582</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.ts</context>
@@ -2154,7 +2166,7 @@
         <target state="translated">Rating saved.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">372</context>
+          <context context-type="linenumber">379</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.ts</context>
@@ -2166,7 +2178,7 @@
         <target state="translated">Delete your rating and review?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">412</context>
+          <context context-type="linenumber">422</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.ts</context>
@@ -2178,7 +2190,7 @@
         <target state="translated">Your rating and text for “<x id="title" equiv-text="this.data.book.title"/>” will be deleted.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">413</context>
+          <context context-type="linenumber">423</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.ts</context>
@@ -2190,7 +2202,7 @@
         <target state="translated">Delete</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">414</context>
+          <context context-type="linenumber">424</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.ts</context>
@@ -2202,7 +2214,7 @@
         <target state="translated">Remove your rating?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">417</context>
+          <context context-type="linenumber">427</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.removeRating.message" datatype="html">
@@ -2210,7 +2222,7 @@
         <target state="translated">Your rating of “<x id="title" equiv-text="book.title"/>” will be deleted.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">418</context>
+          <context context-type="linenumber">428</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.remove.confirm" datatype="html">
@@ -2218,11 +2230,11 @@
         <target state="translated">Remove</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">419</context>
+          <context context-type="linenumber">429</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">539</context>
+          <context context-type="linenumber">549</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.removed" datatype="html">
@@ -2230,7 +2242,7 @@
         <target state="translated">Rating and review deleted.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">445</context>
+          <context context-type="linenumber">455</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.ts</context>
@@ -2242,7 +2254,7 @@
         <target state="translated">Rating removed.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">446</context>
+          <context context-type="linenumber">456</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.pages" datatype="html">
@@ -2250,7 +2262,7 @@
         <target state="translated"><x id="count" equiv-text="book.pages"/> pp.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">454</context>
+          <context context-type="linenumber">464</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.toast.owned" datatype="html">
@@ -2258,11 +2270,11 @@
         <target state="translated">“<x id="title" equiv-text="book.title"/>” is on your shelf</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">467</context>
+          <context context-type="linenumber">477</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">531</context>
+          <context context-type="linenumber">541</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
@@ -2274,7 +2286,7 @@
         <target state="translated">Added to your wishlist</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">468</context>
+          <context context-type="linenumber">478</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
@@ -2286,7 +2298,7 @@
         <target state="translated">Marked as unread</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">495</context>
+          <context context-type="linenumber">505</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.toast.read" datatype="html">
@@ -2294,23 +2306,23 @@
         <target state="translated">Marked as read</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">496</context>
+          <context context-type="linenumber">506</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.tradeIs" datatype="html">
         <source>Nudiš je za razmenu: <x id="condition" equiv-text="conditionLabel(entry.condition)"/></source>
-        <target state="translated">You offer it for trade: <x id="condition"/></target>
+        <target state="translated">Offered for trade: <x id="condition"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">523</context>
+          <context context-type="linenumber">533</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.tradeIsUnsaid" datatype="html">
         <source>Nudiš je za razmenu, navedi stanje</source>
-        <target state="translated">You offer it for trade, add its condition</target>
+        <target state="translated">Offered for trade, add its condition</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">524</context>
+          <context context-type="linenumber">534</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.remove.title" datatype="html">
@@ -2318,7 +2330,7 @@
         <target state="translated">Remove the book from your shelf?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">537</context>
+          <context context-type="linenumber">547</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.remove.message" datatype="html">
@@ -2326,7 +2338,7 @@
         <target state="translated">“<x id="title" equiv-text="book.title"/>” will no longer be in your library. Your review stays.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">538</context>
+          <context context-type="linenumber">548</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.toast.removed" datatype="html">
@@ -2334,7 +2346,7 @@
         <target state="translated">Removed from your shelf</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
-          <context context-type="linenumber">552</context>
+          <context context-type="linenumber">562</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalogue.title" datatype="html">
@@ -2371,7 +2383,7 @@
       </trans-unit>
       <trans-unit id="list.sort" datatype="html">
         <source>Redosled</source>
-        <target state="translated">Order</target>
+        <target state="translated">Sort by</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
           <context context-type="linenumber">21,22</context>
@@ -2415,7 +2427,7 @@
       </trans-unit>
       <trans-unit id="catalogue.sort.owners" datatype="html">
         <source>Najviše na policama</source>
-        <target state="translated">Most on shelves</target>
+        <target state="translated">On the most shelves</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/catalogue.ts</context>
           <context context-type="linenumber">71</context>
@@ -2474,7 +2486,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">72,73</context>
+          <context context-type="linenumber">52,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.field.body" datatype="html">
@@ -2487,7 +2499,7 @@
       </trans-unit>
       <trans-unit id="review.field.placeholder" datatype="html">
         <source>Šta ti se dopalo, a šta nije?</source>
-        <target state="translated">What did you like, and what not?</target>
+        <target state="translated">What did you like, and what didn’t you?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.html</context>
           <context context-type="linenumber">44,46</context>
@@ -2526,7 +2538,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">153,154</context>
+          <context context-type="linenumber">133,134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.save" datatype="html">
@@ -2567,7 +2579,7 @@
       </trans-unit>
       <trans-unit id="friends.sub" datatype="html">
         <source> Ljudi sa kojima deliš police. Knjige koje imate oboje stoje prve i u punoj boji. </source>
-        <target state="translated">People you share shelves with. The books you both have stand first and in full colour.</target>
+        <target state="translated">People you share shelves with. Books you both have come first, in full colour.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
           <context context-type="linenumber">4,6</context>
@@ -2671,7 +2683,7 @@
       </trans-unit>
       <trans-unit id="friends.empty" datatype="html">
         <source> Još nemaš prijatelje. Pronađi čitaoce sličnog ukusa. </source>
-        <target state="translated"> You have no friends here yet. Find readers of similar taste. </target>
+        <target state="translated"> You have no friends here yet. Find readers with similar taste. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
           <context context-type="linenumber">98,100</context>
@@ -2679,7 +2691,7 @@
       </trans-unit>
       <trans-unit id="friends.findSimilar" datatype="html">
         <source>Čitaoci sličnog ukusa</source>
-        <target state="translated">Readers of similar taste</target>
+        <target state="translated">Readers with similar taste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/friends/friends.html</context>
           <context context-type="linenumber">101,104</context>
@@ -2827,7 +2839,7 @@
       </trans-unit>
       <trans-unit id="home.guest.lede" datatype="html">
         <source> Vodi svoju policu, oceni pročitano i pronađi čitaoce sličnog ukusa. Knjige menjaš uživo, sa ljudima iz svog grada. </source>
-        <target state="translated">Keep your own shelf, rate what you have read and find readers with a similar taste. Books are swapped in person, with people from your town.</target>
+        <target state="translated">Keep your own shelf, rate what you have read and find readers with similar taste. Books are swapped in person, with people from your city.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/guest-home.html</context>
           <context context-type="linenumber">10,13</context>
@@ -2995,7 +3007,7 @@
       </trans-unit>
       <trans-unit id="home.lede.start" datatype="html">
         <source>Pronađi sledeću knjigu ili čitaoca sličnog ukusa.</source>
-        <target state="translated">Find your next book, or a reader with a similar taste.</target>
+        <target state="translated">Find your next book, or a reader with similar taste.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/reader-home.html</context>
           <context context-type="linenumber">35,37</context>
@@ -3111,7 +3123,7 @@
       </trans-unit>
       <trans-unit id="home.offers" datatype="html">
         <source>Nude se, a želiš ih</source>
-        <target state="translated">On offer, and you want them</target>
+        <target state="translated">On your wishlist, and on offer</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/reader-home.html</context>
           <context context-type="linenumber">184,186</context>
@@ -3163,7 +3175,7 @@
       </trans-unit>
       <trans-unit id="home.forYou.all" datatype="html">
         <source>Po sličnom ukusu</source>
-        <target state="translated">By similar taste</target>
+        <target state="translated">From readers with similar taste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/reader-home.html</context>
           <context context-type="linenumber">254,256</context>
@@ -3619,7 +3631,7 @@
       </trans-unit>
       <trans-unit id="messages.side" datatype="html">
         <source>Spisak razgovora</source>
-        <target state="translated">List of conversations</target>
+        <target state="translated">Conversation list</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/messages/messages.html</context>
           <context context-type="linenumber">18,19</context>
@@ -3960,7 +3972,7 @@
         <target state="translated">Shelf</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.read" datatype="html">
@@ -3968,7 +3980,7 @@
         <target state="translated">Read</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.trade" datatype="html">
@@ -3976,7 +3988,7 @@
         <target state="translated">For trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.wish" datatype="html">
@@ -3984,7 +3996,7 @@
         <target state="translated">Wants</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="profile.tab.reviews" datatype="html">
@@ -3992,7 +4004,7 @@
         <target state="translated">Reviews</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.profile" datatype="html">
@@ -4000,7 +4012,7 @@
         <target state="translated"><x id="name" equiv-text="name"/>'s shelf on BuildBookz: books they own, books they want and reviews.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/profile-page.ts</context>
-          <context context-type="linenumber">207</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="people.title" datatype="html">
@@ -4113,7 +4125,7 @@
       </trans-unit>
       <trans-unit id="similar.booksSub" datatype="html">
         <source> Knjige koje su se dopale čitaocima sličnog ukusa, a nema ih na tvojoj polici. </source>
-        <target state="translated"> Books that readers of similar taste liked and that are not on your shelf. </target>
+        <target state="translated"> Books that readers with similar taste liked and that are not on your shelf. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/readers/similar.html</context>
           <context context-type="linenumber">9,12</context>
@@ -4205,7 +4217,7 @@
       </trans-unit>
       <trans-unit id="similar.noBooks" datatype="html">
         <source> Još nemamo preporuke. Oceni knjige koje imaš, pa ćemo naći šta se sviđa čitaocima sličnog ukusa. </source>
-        <target state="translated"> No recommendations yet. Rate the books you have, and we will find what readers of similar taste liked. </target>
+        <target state="translated"> No recommendations yet. Rate the books you have, and we will find what readers with similar taste liked. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/readers/similar.html</context>
           <context context-type="linenumber">124,126</context>
@@ -4373,7 +4385,7 @@
       </trans-unit>
       <trans-unit id="stats.unit" datatype="html">
         <source> Svaki hrbat je <x id="INTERPOLATION" equiv-text="{{ unit() }}"/> <x id="ICU" equiv-text="{unit(), plural, one {primerak} few {primerka} other {primeraka}}" xid="811081324286152458"/>. </source>
-        <target state="translated">Each spine is <x id="INTERPOLATION" equiv-text="{{ unit() }}"/> <x id="ICU" xid="811081324286152458"/>.</target>
+        <target state="translated">Each spine stands for <x id="INTERPOLATION" equiv-text="{{ unit() }}"/> <x id="ICU" xid="811081324286152458"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/stats/stats-page.html</context>
           <context context-type="linenumber">61,64</context>
@@ -4505,7 +4517,7 @@
       </trans-unit>
       <trans-unit id="trades.head.asksYou" datatype="html">
         <source><x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;[&apos;/u&apos;, trade.other.username]&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ name() }}"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> traži tvoju knjigu</source>
-        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> asks for your book</target>
+        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> is asking for your book</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trade-ticket.html</context>
           <context context-type="linenumber">14,15</context>
@@ -4513,7 +4525,7 @@
       </trans-unit>
       <trans-unit id="trades.head.youOffer" datatype="html">
         <source><x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;[&apos;/u&apos;, trade.other.username]&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ name() }}"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> želi knjigu koju nudiš</source>
-        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> wants a book you offer</target>
+        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> wants a book you are offering</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trade-ticket.html</context>
           <context context-type="linenumber">19,20</context>
@@ -4521,7 +4533,7 @@
       </trans-unit>
       <trans-unit id="trades.head.youAsk" datatype="html">
         <source><x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;[&apos;/u&apos;, trade.other.username]&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ name() }}"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> ima knjigu koju tražiš</source>
-        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> has a book you ask for</target>
+        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> has a book you are asking for</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trade-ticket.html</context>
           <context context-type="linenumber">26,27</context>
@@ -4529,7 +4541,7 @@
       </trans-unit>
       <trans-unit id="trades.head.offersYou" datatype="html">
         <source><x id="START_LINK" ctype="x-a" equiv-text="&lt;a [routerLink]=&quot;[&apos;/u&apos;, trade.other.username]&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ name() }}"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> ti nudi knjigu koju želiš</source>
-        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> offers you a book you want</target>
+        <target state="translated"><x id="START_LINK"/><x id="INTERPOLATION"/><x id="CLOSE_LINK"/> is offering you a book you want</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trade-ticket.html</context>
           <context context-type="linenumber">31,32</context>
@@ -4721,7 +4733,7 @@
       </trans-unit>
       <trans-unit id="trades.sub.guest" datatype="html">
         <source>Knjige koje čitaoci nude i traže. Razmena se dogovara uživo, a kontakt vidiš kad druga strana prihvati.</source>
-        <target state="translated">Books readers offer and look for. They arrange the trade in person, and see each other's contact once one of them accepts.</target>
+        <target state="translated">Books readers offer and look for. They arrange the trade in person, and see each other’s contact once one of them accepts.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
           <context context-type="linenumber">11,14</context>
@@ -4793,7 +4805,7 @@
       </trans-unit>
       <trans-unit id="trades.unsaid" datatype="html">
         <source> Nudiš i knjige za koje ne piše u kakvom su stanju. Navedi ga, da čitaoci znaju šta dobijaju. </source>
-        <target state="translated">You also offer books without saying what condition they are in. Add it, so that readers know what they get.</target>
+        <target state="translated">Some of the books you offer do not say what condition they are in. Add it, so that readers know what they are getting.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
           <context context-type="linenumber">86,88</context>
@@ -4817,7 +4829,7 @@
       </trans-unit>
       <trans-unit id="trades.emptyOffers" datatype="html">
         <source>Niko još ne nudi knjige za razmenu. Svoju knjigu ponudiš na njenoj stranici.</source>
-        <target state="translated">Nobody offers books for trade yet. You offer your own book on its page.</target>
+        <target state="translated">Nobody offers books for trade yet. To offer one of yours, open its page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
           <context context-type="linenumber">131,133</context>
@@ -4841,7 +4853,7 @@
       </trans-unit>
       <trans-unit id="trades.emptyReceived" datatype="html">
         <source>Još nema zahteva ni ponuda za tebe. Knjigu ponudiš za razmenu na njenoj stranici.</source>
-        <target state="translated">No requests or offers for you yet. You offer a book for trade on its page.</target>
+        <target state="translated">No requests or offers for you yet. To offer a book for trade, open its page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
           <context context-type="linenumber">170,173</context>
@@ -4849,7 +4861,7 @@
       </trans-unit>
       <trans-unit id="trades.emptySent" datatype="html">
         <source>Još nema poslatih zahteva. U kartici „Nude se“ ili na stranici knjige možeš zatražiti razmenu.</source>
-        <target state="translated">No sent requests yet. Under “Offered” or on a book's page you can ask for a trade.</target>
+        <target state="translated">No sent requests yet. Under “Offered” or on a book’s page you can ask for a trade.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.html</context>
           <context context-type="linenumber">175,178</context>
@@ -4873,7 +4885,7 @@
       </trans-unit>
       <trans-unit id="trades.toast.accepted" datatype="html">
         <source>Razmena prihvaćena. Sada vidite kontakt jedno drugog.</source>
-        <target state="translated">Trade accepted. You can now see each other's contact.</target>
+        <target state="translated">Trade accepted. You can now see each other’s contact.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/trades.ts</context>
           <context context-type="linenumber">218</context>
@@ -4972,7 +4984,7 @@
         <target state="translated">Request sent</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/ask-trade.ts</context>
-          <context context-type="linenumber">33,36</context>
+          <context context-type="linenumber">41,44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.tradeOffered" datatype="html">
@@ -4980,7 +4992,7 @@
         <target state="translated">Offered to you</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/ask-trade.ts</context>
-          <context context-type="linenumber">42,45</context>
+          <context context-type="linenumber">50,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.askTrade" datatype="html">
@@ -4988,7 +5000,7 @@
         <target state="translated">Ask for a trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/ask-trade.ts</context>
-          <context context-type="linenumber">48,50</context>
+          <context context-type="linenumber">56,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.askTradeFor" datatype="html">
@@ -4996,7 +5008,7 @@
         <target state="translated">Ask for a trade: <x id="title"/>, <x id="name"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/ask-trade.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="block.more" datatype="html">
@@ -5052,7 +5064,7 @@
         <target state="translated">Cover of <x id="title" equiv-text="this.book().title"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/book-cover.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalogue.avg" datatype="html">
@@ -5137,7 +5149,7 @@
       </trans-unit>
       <trans-unit id="condition.withdraw" datatype="html">
         <source> Povuci iz razmene </source>
-        <target state="translated">Take it back</target>
+        <target state="translated">Stop offering it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/condition-dialog.ts</context>
           <context context-type="linenumber">84,86</context>
@@ -5177,7 +5189,7 @@
       </trans-unit>
       <trans-unit id="condition.missing" datatype="html">
         <source> Izaberi stanje, da druga strana zna šta dobija. </source>
-        <target state="translated">Choose a condition, so that the other reader knows what they get.</target>
+        <target state="translated">Choose a condition, so that the other reader knows what they are getting.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/condition-picker.ts</context>
           <context context-type="linenumber">30,33</context>
@@ -5345,7 +5357,7 @@
       </trans-unit>
       <trans-unit id="shelf.shared" datatype="html">
         <source>, zajednička knjiga</source>
-        <target state="translated">, a book you share</target>
+        <target state="translated">, you both have it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/mini-shelf.ts</context>
           <context context-type="linenumber">73</context>
@@ -5388,7 +5400,7 @@
         <target state="translated">Offer sent</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/offer-trade.ts</context>
-          <context context-type="linenumber">26,29</context>
+          <context context-type="linenumber">34,37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.offerAsked" datatype="html">
@@ -5396,7 +5408,7 @@
         <target state="translated">Asks you for it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/offer-trade.ts</context>
-          <context context-type="linenumber">35,38</context>
+          <context context-type="linenumber">43,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.offerTrade" datatype="html">
@@ -5404,7 +5416,7 @@
         <target state="translated">Offer a trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/offer-trade.ts</context>
-          <context context-type="linenumber">46,48</context>
+          <context context-type="linenumber">54,56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.offerTradeFor" datatype="html">
@@ -5412,7 +5424,7 @@
         <target state="translated">Offer a trade: <x id="title"/>, <x id="name"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/offer-trade.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="rating.star" datatype="html">
@@ -5453,7 +5465,7 @@
       </trans-unit>
       <trans-unit id="shelfActions.own" datatype="html">
         <source>U biblioteku</source>
-        <target state="translated">To library</target>
+        <target state="translated">Add to library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
           <context context-type="linenumber">58,59</context>
@@ -5461,7 +5473,7 @@
       </trans-unit>
       <trans-unit id="shelfActions.wished" datatype="html">
         <source>Želiš</source>
-        <target state="translated">Wished for</target>
+        <target state="translated">On your wishlist</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
           <context context-type="linenumber">63</context>
@@ -5503,14 +5515,6 @@
           <context context-type="linenumber">44,45</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="list.loading" datatype="html">
-        <source>Učitavanje…</source>
-        <target state="translated">Loading…</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/skeleton.ts</context>
-          <context context-type="linenumber">19,20</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="stars.none" datatype="html">
         <source>Bez ocene</source>
         <target state="translated">No rating</target>
@@ -5532,7 +5536,7 @@
         <target state="translated"> Ask for a trade </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">59,60</context>
+          <context context-type="linenumber">39,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.offer.title" datatype="html">
@@ -5540,23 +5544,23 @@
         <target state="translated">Offer a trade</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">61,63</context>
+          <context context-type="linenumber">41,43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.lead" datatype="html">
         <source>Tražiš „<x id="INTERPOLATION" equiv-text="{{ data.book.title }}"/>“ od <x id="INTERPOLATION_1" equiv-text="{{ data.reader.name }}"/>. Kad prihvati, videćete kontakt jedno drugog.</source>
-        <target state="translated"> You are asking <x id="INTERPOLATION_1" equiv-text="{{ data.owner.name }}"/> for “<x id="INTERPOLATION" equiv-text="{{ data.book.title }}"/>”. Once they accept, you will see each other's contact. </target>
+        <target state="translated"> You are asking <x id="INTERPOLATION_1" equiv-text="{{ data.owner.name }}"/> for “<x id="INTERPOLATION" equiv-text="{{ data.book.title }}"/>”. Once they accept, you will see each other’s contact. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">78,79</context>
+          <context context-type="linenumber">58,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.offer.lead" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ data.reader.name }}"/> želi „<x id="INTERPOLATION_1" equiv-text="{{ data.book.title }}"/>“. Ponudi svoj primerak; kad prihvati, videćete kontakt jedno drugog.</source>
-        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ data.reader.name }}"/> wants “<x id="INTERPOLATION_1" equiv-text="{{ data.book.title }}"/>”. Offer your copy; once they accept, you will see each other's contact.</target>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ data.reader.name }}"/> wants “<x id="INTERPOLATION_1" equiv-text="{{ data.book.title }}"/>”. Offer your copy; once they accept, you will see each other’s contact.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">83,84</context>
+          <context context-type="linenumber">63,64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.field.offered" datatype="html">
@@ -5564,7 +5568,7 @@
         <target state="translated">I offer in return</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">95,96</context>
+          <context context-type="linenumber">75,76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.field.nothing" datatype="html">
@@ -5572,15 +5576,15 @@
         <target state="translated">Nothing (just asking)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">97,98</context>
+          <context context-type="linenumber">77,78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.field.noBooks" datatype="html">
         <source>Nemaš knjiga ponuđenih za razmenu; možeš ih ponuditi na stranici knjige.</source>
-        <target state="translated">You have no books offered for trade; you can offer them on a book's page.</target>
+        <target state="translated">You have no books offered for trade; you can offer them on a book’s page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">104,106</context>
+          <context context-type="linenumber">84,86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.field.note" datatype="html">
@@ -5588,7 +5592,7 @@
         <target state="translated">Message (optional)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">110,112</context>
+          <context context-type="linenumber">90,92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.error" datatype="html">
@@ -5596,15 +5600,15 @@
         <target state="translated"> The request was not sent. The book may have been taken off the trade list, or the request was already sent. Try again in a moment. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">127,128</context>
+          <context context-type="linenumber">107,108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.offer.error" datatype="html">
         <source>Ponuda nije poslata. Možda je knjiga u međuvremenu sklonjena sa liste želja ili je ponuda već poslata. Probaj ponovo za koji trenutak.</source>
-        <target state="translated"> Offer not sent. The book may have left their wishlist in the meantime, or the offer was already sent. Try again in a moment. </target>
+        <target state="translated"> The offer was not sent. The book may have left their wishlist, or the offer was already sent. Try again in a moment. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">132,134</context>
+          <context context-type="linenumber">112,114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.send" datatype="html">
@@ -5612,7 +5616,7 @@
         <target state="translated"> Send request </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">142,143</context>
+          <context context-type="linenumber">122,123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.offer.send" datatype="html">
@@ -5620,7 +5624,7 @@
         <target state="translated">Send offer</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">144,146</context>
+          <context context-type="linenumber">124,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.sent" datatype="html">
@@ -5628,7 +5632,7 @@
         <target state="translated">Trade request sent.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">214</context>
+          <context context-type="linenumber">194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="trade.offer.sent" datatype="html">
@@ -5636,7 +5640,7 @@
         <target state="translated">Offer sent.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">215</context>
+          <context context-type="linenumber">195</context>
         </context-group>
       </trans-unit>
     </body>

@@ -370,6 +370,20 @@
       animation: none !important;
     }
   }
+
+  /* a cover on its way from a list to the book page (shared/ui/book-flight.ts); the page under
+     it already listens to the pointer */
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.24s;
+  }
+  ::view-transition-group(bb-book) {
+    animation-duration: 0.5s;
+    animation-timing-function: var(--bb-ease);
+  }
 }
 
 /*
@@ -403,16 +417,9 @@
     opacity: 0.55;
   }
 
-  /*
-   * The page inside the shell. Pages of design F keep its one column; a page with the new
-   * layout has the class bb-wide and uses the whole width.
-   */
+  /* the page inside the shell */
   .bb-page {
-    max-width: 860px;
     animation: bb-fade 0.35s ease-out;
-  }
-  .bb-page:has(> .bb-wide) {
-    max-width: none;
   }
 
   /* page headline and the sentence under it */

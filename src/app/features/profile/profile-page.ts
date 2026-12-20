@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   RESPONSE_INIT,
   computed,
   effect,
@@ -36,7 +37,6 @@ import { ShelfBooks } from '../../shared/ui/shelf-books';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
 import { ViewSwitch } from '../../shared/ui/view-switch';
-import { EditProfileDialog } from './edit-profile-dialog';
 
 type Tab = ShelfGroup | 'reviews';
 
@@ -62,7 +62,7 @@ const PAGE = 30;
   ],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePage {
@@ -75,6 +75,7 @@ export class ProfilePage {
   private readonly friends = inject(Friends);
   private readonly messages = inject(Messages);
   private readonly dialog = inject(Dialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   protected readonly auth = inject(Auth);
 
@@ -235,7 +236,10 @@ export class ProfilePage {
     return [`@${profile.username}`, profile.city].filter(Boolean).join(' · ');
   }
 
-  protected edit(): void {
+  protected async edit(): Promise<void> {
+    // loaded only now: most visits never edit a profile
+    const { EditProfileDialog } = await import('./edit-profile-dialog');
+    if (this.destroyRef.destroyed || this.dialog.openDialogs.length) return;
     const ref = this.dialog.open<Profile>(EditProfileDialog, {
       backdropClass: 'bb-backdrop',
       panelClass: 'bb-dialog-panel',

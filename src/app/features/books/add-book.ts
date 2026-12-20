@@ -83,7 +83,7 @@ export class Row {
   ],
   templateUrl: './add-book.html',
   styleUrl: './add-book.css',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddBook {

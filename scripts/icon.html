@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- The site's icon: the ribbon with a B. Render with: node scripts/make-images.mjs -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@800&text=B&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      .ribbon {
+        position: absolute;
+        inset: 0 12.5vw;
+        background: linear-gradient(180deg, #d4622a, #b34a16);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+      }
+      b {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 82vh;
+        display: grid;
+        place-content: center;
+        color: #fff;
+        font:
+          800 72vh / 1 Figtree,
+          sans-serif;
+      }
+      /* phones cut the icon's corners themselves and show no transparency */
+      .tile {
+        background: radial-gradient(90% 80% at 80% 0, #3a3540, #0f1526 70%);
+      }
+      .tile .ribbon {
+        inset: 0 24vw 17vh;
+      }
+      .tile b {
+        height: 70vh;
+        font-size: 52vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ribbon"></div>
+    <b>B</b>
+    <script>
+      if (location.search) document.body.className = 'tile';
+    </script>
+  </body>
+</html>

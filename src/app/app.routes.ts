@@ -1,4 +1,5 @@
-import type { Routes } from '@angular/router';
+import { Injector, inject } from '@angular/core';
+import type { ResolveFn, Routes } from '@angular/router';
 
 import {
   redirectToOwnProfile,
@@ -8,6 +9,18 @@ import {
   requireUsername,
 } from './core/auth/guards';
 import { Shell } from './core/layout/shell';
+
+const bookPage = () => import('./features/books/book-page').then((m) => m.BookPage);
+
+/**
+ * Lets the clicked cover fly to the book's page. The code comes with the first cover a page
+ * shows, so it is not part of the first load.
+ */
+const bookFlight: ResolveFn<void> = async (route) => {
+  const injector = inject(Injector);
+  const { BookFlight } = await import('./shared/ui/book-flight');
+  await injector.get(BookFlight).start(route.params['slug'], bookPage);
+};
 
 export const routes: Routes = [
   {
@@ -71,7 +84,8 @@ export const routes: Routes = [
       },
       {
         path: 'books/:slug',
-        loadComponent: () => import('./features/books/book-page').then((m) => m.BookPage),
+        loadComponent: bookPage,
+        resolve: { flight: bookFlight },
         title: $localize`:@@title.book:Knjiga · BuildBookz`,
       },
       {

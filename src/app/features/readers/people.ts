@@ -48,7 +48,7 @@ const DEBOUNCE_MS = 300;
     Skeleton,
   ],
   templateUrl: './people.html',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class People {

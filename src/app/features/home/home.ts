@@ -15,7 +15,7 @@ import { ReaderHome } from './reader-home';
       <app-guest-home />
     }
   `,
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {

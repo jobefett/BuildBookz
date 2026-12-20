@@ -53,7 +53,7 @@ const FILTER_DEBOUNCE_MS = 300;
   ],
   templateUrl: './library.html',
   styleUrl: './library.css',
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Library {

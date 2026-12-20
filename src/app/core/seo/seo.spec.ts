@@ -56,7 +56,7 @@ describe('Seo', () => {
     const { seo, meta, link } = setup();
     seo.navigated('/books/dune', { title: 'Dina', description: 'O Dini' });
     seo.set({ title: 'Prijava', description: 'Prijava', image: 'http://insecure', noindex: true });
-    expect(meta('og:image')).toBe(`${location.origin}/sr/og.png`);
+    expect(meta('og:image')).toBe(`${location.origin}/sr/og.jpg`);
     expect(meta('og:image:width')).toBe('1200');
     expect(meta('robots')).toBe('noindex');
     expect(link('link[rel="canonical"]')).toBeUndefined();

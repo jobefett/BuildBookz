@@ -1,10 +1,11 @@
 <!doctype html>
-<!-- The link-preview image (public/og.png, 1200×630). Render with: node scripts/make-og-image.mjs -->
+<!-- The link-preview image (public/og.jpg, 1200×630). Render with: node scripts/make-images.mjs
+     It has no words but the name and book titles, because both languages use it. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&family=Literata:opsz,wght@7..72,500..600&family=Onest:wght@500..600&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -13,103 +14,214 @@
         margin: 0;
         width: 1200px;
         height: 630px;
-        background: #dddcda;
-        font-family: Figtree, sans-serif;
-      }
-      .sheet {
-        position: absolute;
-        inset: 36px;
-        border-radius: 14px;
-        background: #f0eeec;
-        box-shadow:
-          0 1px 0 rgb(255 255 255 / 0.5) inset,
-          0 30px 60px -32px rgb(40 40 40 / 0.4);
         overflow: hidden;
+        /* the palette "Lampa", dark: blue night and the light of a lamp */
+        background:
+          radial-gradient(620px 460px at 960px 120px, rgb(243 194 107 / 0.3), transparent 72%),
+          radial-gradient(900px 620px at 1010px 250px, rgb(243 194 107 / 0.13), transparent 75%),
+          #0f1526;
+        font-family: Onest, sans-serif;
       }
-      /* the two loose sheets in the top right corner, as on the site */
-      .sheet::before,
-      .sheet::after {
+      .ribbon {
+        position: absolute;
+        left: 84px;
+        top: 0;
+        width: 506px;
+        height: 296px;
+        filter: drop-shadow(0 24px 26px rgb(0 0 0 / 0.45));
+      }
+      .ribbon::before {
         content: '';
         position: absolute;
-        top: -60px;
-        right: -60px;
-        width: 260px;
-        height: 200px;
-        background: linear-gradient(200deg, #fcfbf9, #f2f0ee);
-        transform: rotate(14deg);
-        box-shadow: -6px 8px 18px rgb(44 36 28 / 0.16);
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgb(0 0 0 / 0.28), transparent 36px),
+          repeating-linear-gradient(180deg, rgb(255 255 255 / 0.5) 0 14px, transparent 14px 28px)
+            22px 0 / 2px 100% no-repeat,
+          repeating-linear-gradient(180deg, rgb(255 255 255 / 0.5) 0 14px, transparent 14px 28px)
+            calc(100% - 22px) 0 / 2px 100% no-repeat,
+          linear-gradient(
+            90deg,
+            rgb(0 0 0 / 0.12),
+            transparent 18%,
+            rgb(255 255 255 / 0.05) 50%,
+            transparent 82%,
+            rgb(0 0 0 / 0.14)
+          ),
+          linear-gradient(180deg, #c9581f, #b34a16);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 58px), 0 100%);
       }
-      .sheet::after {
-        top: -90px;
-        right: -30px;
-        transform: rotate(-8deg);
-        background: linear-gradient(190deg, #faf9f7, #f1efec);
-      }
-      .mark {
+      .ribbon p {
         position: absolute;
-        left: 96px;
-        top: 96px;
+        inset: 82px 0 auto;
         margin: 0;
-        font-size: 150px;
-        font-weight: 800;
-        letter-spacing: -0.035em;
-        line-height: 1;
-        color: #fcfcfb;
-        text-shadow:
-          1px 1px 0 #d3d1ce,
-          2px 2px 0 #d3d1ce,
-          3px 3px 0 #d3d1ce,
-          4px 4px 0 #d3d1ce,
-          5px 5px 0 #d3d1ce,
-          6px 6px 0 #d3d1ce,
-          10px 16px 22px rgb(40 32 24 / 0.28);
-      }
-      .rule {
-        position: absolute;
-        left: 100px;
-        top: 292px;
-        width: 120px;
-        height: 6px;
-        border-radius: 3px;
-        background: #e8692a;
+        color: #fff;
+        font: 400 82px / 1 Figtree;
+        letter-spacing: -0.015em;
+        text-align: center;
       }
       .shelf {
         position: absolute;
-        left: 100px;
-        right: 100px;
-        bottom: 64px;
+        left: 60px;
+        right: 60px;
+        bottom: 70px;
         display: flex;
         align-items: flex-end;
-        gap: 10px;
-        height: 120px;
-        border-bottom: 10px solid #ebeae8;
-        filter: drop-shadow(0 1px 1px rgb(40 32 24 / 0.35));
+        gap: 3px;
+        padding: 0 24px;
       }
-      .shelf i {
+      .shelf::after {
+        content: '';
+        position: absolute;
+        inset: 100% 0 auto;
+        height: 22px;
+        border-radius: 3px;
+        background: linear-gradient(#4a5680 0 3px, #2a3452 3px 15px, #1f2842 15px);
+        box-shadow: 0 22px 30px rgb(0 0 0 / 0.4);
+      }
+      .spine {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px 4px 1px 1px;
+        background:
+          linear-gradient(
+            90deg,
+            rgb(0 0 0 / 0.3),
+            transparent 14%,
+            rgb(255 255 255 / 0.18) 38%,
+            transparent 64%,
+            rgb(0 0 0 / 0.26)
+          ),
+          var(--c1);
+        box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset;
+        writing-mode: vertical-rl;
+        font: 600 19px / 1.1 Literata;
+        white-space: nowrap;
+      }
+      .spine::before,
+      .spine::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--c2);
+        box-shadow: 0 7px 0 var(--c2);
+      }
+      .spine::before {
+        top: 11px;
+      }
+      .spine::after {
+        bottom: 20px;
+      }
+      /* the book that was taken out: a little turned, in the light */
+      .book {
+        position: relative;
+        width: 262px;
+        height: 393px;
+        margin: 0 30px 0 64px;
+        perspective: 1500px;
+      }
+      .body {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        transform: rotateY(24deg);
+        transform-origin: right;
+      }
+      .body > * {
+        position: absolute;
+      }
+      .side {
+        top: 0;
+        left: 0;
+        width: 46px;
+        height: 100%;
+        background:
+          linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.16) 60%, rgb(0 0 0 / 0.34)),
+          #f3f0ea;
+        transform: translateZ(-23px) rotateY(-90deg);
+        transform-origin: left;
+      }
+      .face {
+        inset: 0;
+        display: grid;
+        align-content: space-between;
+        padding: 38px 30px 30px 34px;
+        border-radius: 2px 7px 7px 2px;
+        background:
+          linear-gradient(90deg, rgb(0 0 0 / 0.26), rgb(255 255 255 / 0.3) 2.5%, transparent 7%),
+          linear-gradient(160deg, #fbf9f4, #f3f0ea 45%, #d9d3c6);
+        color: #1b1a18;
+        font: 600 52px / 1.05 Literata;
+        letter-spacing: -0.02em;
+        transform: translateZ(23px);
+      }
+      .face small {
+        font: 500 20px Onest;
+        letter-spacing: 0;
+      }
+      .face small::before {
+        content: '';
         display: block;
-        width: 34px;
-        border-radius: 3px 3px 0 0;
-        box-shadow: inset -4px 0 0 rgb(0 0 0 / 0.12);
+        width: 62px;
+        height: 4px;
+        margin-bottom: 14px;
+        background: #ac2a25;
+      }
+      .glow {
+        inset: auto -30px -14px;
+        height: 60px;
+        background: radial-gradient(50% 50%, rgb(0 0 0 / 0.55), transparent);
       }
     </style>
   </head>
   <body>
-    <div class="sheet">
-      <p class="mark">BuildBookz</p>
-      <div class="rule"></div>
-      <div class="shelf" aria-hidden="true">
-        <i style="height: 96px; background: #7a5c46"></i>
-        <i style="height: 112px; background: #4f6878"></i>
-        <i style="height: 88px; background: #e8692a"></i>
-        <i style="height: 104px; background: #5f6f45"></i>
-        <i style="height: 118px; background: #7a4f63"></i>
-        <i style="height: 92px; background: #44736a"></i>
-        <i style="height: 108px; background: #8f5a2c"></i>
-        <i style="height: 100px; background: #1c1c1b"></i>
-        <i style="height: 86px; background: #72706d"></i>
-        <i style="height: 114px; background: #4f6878"></i>
-        <i style="height: 96px; background: #7a5c46"></i>
-      </div>
+    <div class="ribbon">
+      <p><b>Build</b>Bookz</p>
     </div>
+    <div class="shelf"></div>
+    <script>
+      // title, colour of the board, colour of the bands, width, height (the covers' own colours)
+      const before = [
+        ['Dune', '#846546', '#3b2310', 46, 226],
+        ['1984', '#a59b8e', '#3a332c', 38, 210],
+        ['Legacy', '#24305c', '#d4500f', 44, 232],
+        ['Hyperion', '#eccdb4', '#867348', 45, 218],
+        ['Endymion', '#d26639', '#f4e6dc', 48, 236],
+        ['Nemesis', '#18253d', '#ce844d', 40, 214],
+        ['Foundation', '#e4d1b9', '#3b3e22', 34, 222],
+        ['Green Mars', '#5b2740', '#bc8758', 47, 230],
+        ['Eon', '#256485', '#d8e6ea', 42, 206],
+        ['Dune Messiah', '#23301b', '#d8a15e', 38, 226],
+        ['Furious Gulf', '#eeeeee', '#8e8e8e', 36, 216],
+        ['Tides of Light', '#584d62', '#e8c486', 46, 234],
+        ['I Am Legend', '#201211', '#dd584b', 37, 212],
+      ];
+      const after = [
+        ['Great Sky River', '#7a2f2a', '#8db0ba', 38, 228],
+        ['Contact', '#0e5ff5', '#dec218', 34, 208],
+        ['Emma', '#263127', '#e0a43c', 40, 220],
+      ];
+      const dark = (hex) => {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+        return r * 0.3 + g * 0.59 + b * 0.11 < 140;
+      };
+      const spine = ([title, c1, c2, w, h]) => {
+        const el = document.createElement('div');
+        el.className = 'spine';
+        el.textContent = title;
+        el.style.cssText = `--c1:${c1};--c2:${c2};width:${w}px;height:${h}px;color:${dark(c1) ? '#fbfaf8' : '#1b1a18'}`;
+        return el;
+      };
+      const book = document.createElement('div');
+      book.className = 'book';
+      book.innerHTML =
+        '<div class="body"><div class="glow"></div><div class="side"></div>' +
+        '<div class="face">Solaris<small>Stanisław Lem</small></div></div>';
+      document.querySelector('.shelf').append(...before.map(spine), book, ...after.map(spine));
+    </script>
   </body>
 </html>

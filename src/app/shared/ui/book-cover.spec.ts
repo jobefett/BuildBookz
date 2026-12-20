@@ -62,6 +62,17 @@ describe('BookCover', () => {
     expect(host.querySelector('img')?.getAttribute('src')).toBe('https://example.test/2.jpg');
   });
 
+  it('does not start the image over when only other data of the book arrives', async () => {
+    const { fixture, host } = await setup();
+    host.querySelector('img')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    // the same book again, as the book page gets it from the list and then from the database
+    fixture.componentRef.setInput('book', { ...BOOK, cover_c1: '#162b4d', cover_c2: '#e2783a' });
+    await fixture.whenStable();
+    expect(host.style.getPropertyValue('--c1')).toBe('#162b4d');
+    expect(host.querySelector('img')).toBeNull();
+  });
+
   it('fades in an image that was still loading, never one that was already there', async () => {
     const { host } = await setup();
     const img = host.querySelector('img')!;

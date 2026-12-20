@@ -19,7 +19,7 @@ import { Lost } from './lost';
       </p>
     </bb-lost>
   `,
-  host: { class: 'bb-wide block' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotFound {

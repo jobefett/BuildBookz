@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { LucideX } from '@lucide/angular';
-import { type Observable } from 'rxjs';
 
 import type { Condition } from '../../core/books/conditions';
 import { Shelf } from '../../core/books/shelf';
@@ -22,25 +21,6 @@ export interface TradeDialogData {
   reader: { id: string; name: string };
   /** offer: what the reader's own copy is like; the dialog asks when they never said it. */
   condition?: Condition | null;
-}
-
-/** Opens the trade dialog; emits true once the request or offer is stored. */
-export function openTradeDialog(
-  dialog: Dialog,
-  data: TradeDialogData,
-): Observable<boolean | undefined> {
-  return dialog.open<boolean, TradeDialogData>(TradeDialog, {
-    data,
-    backdropClass: 'bb-backdrop',
-    panelClass: 'bb-dialog-panel',
-    ariaLabelledBy: 'trade-title',
-    autoFocus:
-      data.mode === 'ask'
-        ? '#trade-offered'
-        : data.condition
-          ? '#trade-note'
-          : '#condition-like_new',
-  }).closed;
 }
 
 /**

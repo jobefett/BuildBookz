@@ -32,7 +32,7 @@ import { ShelfActions } from './shelf-actions';
           [style.--c2]="book.cover_c2"
         >
           <a class="link" [routerLink]="['/books', book.slug]">
-            <bb-book [book]="book" />
+            <bb-book [book]="book" [soon]="!strip() && $index < 6" />
             <span class="title">{{ book.title }}</span>
           </a>
           <span class="author">{{ book.authors.join(', ') }}</span>

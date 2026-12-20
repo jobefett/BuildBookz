@@ -30,7 +30,8 @@ const ENOUGH = 6;
             @for (cover of row; track $index) {
               <span [style.--c]="cover.colour">
                 @if (cover.url; as url) {
-                  <img [src]="url" alt="" decoding="async" />
+                  <!-- lazy: the covers of the list below come first, also on a slow connection -->
+                  <img [src]="url" alt="" loading="lazy" decoding="async" fetchpriority="low" />
                 }
               </span>
             }
