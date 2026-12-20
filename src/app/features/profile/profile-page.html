@@ -1,217 +1,150 @@
 @if (notFound()) {
-  <h1 class="bb-title" i18n="@@profile.notFound">Čitalac nije pronađen</h1>
-  <p class="bb-sub">
-    <a class="bb-link" routerLink="/people" i18n="@@profile.backToPeople">Nazad na čitaoce</a>
-  </p>
+  <bb-lost mark="?">
+    <h1 class="bb-title" i18n="@@profile.notFound">Čitalac nije pronađen</h1>
+    <p class="bb-sub" i18n="@@profile.notFound.sub">Niko ovde ne koristi to korisničko ime.</p>
+    <a class="bb-btn bb-btn-primary mt-6" routerLink="/people" i18n="@@profile.backToPeople"
+      >Nazad na čitaoce</a
+    >
+  </bb-lost>
 } @else if (profile(); as profile) {
-  <!-- the actions move under the name when they would squeeze it -->
-  <section class="flex flex-wrap items-center gap-x-6.5 gap-y-4">
-    <div class="flex min-w-0 grow basis-100 items-center gap-4 sm:gap-6.5">
-      <bb-avatar
-        class="shadow-[0_0_0_4px_var(--bb-paper),0_8px_20px_-6px_rgb(0_0_0/0.3)]"
-        [person]="profile"
-        [size]="88"
-      />
-      <div class="min-w-0 flex-1">
-        <h1 class="bb-title truncate">{{ profile.display_name || profile.username }}</h1>
-        <p class="mt-1 text-sm text-muted">{{ handleLine(profile) }}</p>
-      </div>
-    </div>
-    @if (isMe()) {
-      <button type="button" class="bb-btn max-sm:hidden" (click)="edit()" i18n="@@profile.edit">
-        Uredi profil
-      </button>
-    } @else if (profile.username) {
-      <div class="flex flex-wrap items-center gap-2">
-        @if (canWrite()) {
-          <a class="bb-btn bb-btn-sm" [routerLink]="['/messages', profile.username]">
-            <ng-container i18n="@@profile.message">Pošalji poruku</ng-container>
-            &ngsp;<span class="sr-only" i18n="@@profile.messageHint"
-              >čitaocu {{ profile.display_name || profile.username }}</span
-            >
-          </a>
+  <bb-page-head [books]="wall()">
+    <section class="head">
+      <bb-avatar [person]="profile" [size]="96" />
+      <div class="min-w-0">
+        <h1 class="name">{{ profile.display_name || profile.username }}</h1>
+        <p class="mt-1.5 text-ink-2">{{ handleLine(profile) }}</p>
+        @if (profile.bio) {
+          <p class="bio">{{ profile.bio }}</p>
         }
-        <bb-friend-button
-          [reader]="{
-            id: profile.id,
-            username: profile.username,
-            display_name: profile.display_name,
-          }"
-          [relation]="relation()"
-          (changed)="relationChanged($event)"
-        />
-        @if (auth.signedIn()) {
-          <bb-block-menu
-            [reader]="{
-              id: profile.id,
-              username: profile.username,
-              display_name: profile.display_name,
-            }"
-            [blocked]="relation() === 'blocked'"
-            (changed)="relationChanged($event ? 'blocked' : 'none')"
+        <div class="mt-4.5 flex flex-wrap items-center gap-2.5">
+          @if (isMe()) {
+            <button type="button" class="bb-btn bb-btn-sm" (click)="edit()">
+              <svg lucidePencil class="size-4" aria-hidden="true"></svg>
+              <span i18n="@@profile.edit">Uredi profil</span>
+            </button>
+          } @else if (profile.username) {
+            <bb-friend-button
+              [reader]="{
+                id: profile.id,
+                username: profile.username,
+                display_name: profile.display_name,
+              }"
+              [relation]="relation()"
+              (changed)="relationChanged($event)"
+            />
+            @if (canWrite()) {
+              <a class="bb-btn bb-btn-sm" [routerLink]="['/messages', profile.username]">
+                <ng-container i18n="@@profile.message">Pošalji poruku</ng-container>
+                &ngsp;<span class="sr-only" i18n="@@profile.messageHint"
+                  >čitaocu {{ profile.display_name || profile.username }}</span
+                >
+              </a>
+            }
+            @if (auth.signedIn()) {
+              <bb-block-menu
+                [reader]="{
+                  id: profile.id,
+                  username: profile.username,
+                  display_name: profile.display_name,
+                }"
+                [blocked]="relation() === 'blocked'"
+                (changed)="relationChanged($event ? 'blocked' : 'none')"
+              />
+            }
+          }
+        </div>
+      </div>
+    </section>
+    <dl class="counts">
+      <div>
+        <dt i18n="@@profile.count.owned">na polici</dt>
+        <dd>{{ counts().owned }}</dd>
+      </div>
+      <div>
+        <dt i18n="@@profile.count.read">pročitano</dt>
+        <dd>{{ counts().read }}</dd>
+      </div>
+      <div>
+        <dt i18n="@@profile.count.trade">za razmenu</dt>
+        <dd>{{ counts().trade }}</dd>
+      </div>
+      <div>
+        <dt i18n="@@profile.count.wish">želi</dt>
+        <dd>{{ counts().wish }}</dd>
+      </div>
+    </dl>
+  </bb-page-head>
+
+  <div class="bb-tabs-row">
+    <div
+      class="bb-tabs"
+      role="tablist"
+      bbTabList
+      i18n-aria-label="@@profile.tabs"
+      aria-label="Sadržaj profila"
+    >
+      @for (item of tabs; track item.id) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + item.id"
+          aria-controls="panel"
+          [attr.aria-selected]="tab() === item.id"
+          [attr.tabindex]="tab() === item.id ? 0 : -1"
+          (click)="tab.set(item.id)"
+        >
+          {{ item.label }} <small>{{ counts()[item.id] }}</small>
+        </button>
+      }
+    </div>
+    @if (tab() !== 'reviews') {
+      <div class="bb-tabs-end">
+        @if (genres.genres().length) {
+          <bb-genre-filter
+            class="genres"
+            [genres]="genres.genres()"
+            [total]="counts()[tab()]"
+            [value]="genres.active()"
           />
         }
+        <bb-view-switch />
       </div>
     }
-  </section>
-
-  @if (profile.bio) {
-    <p class="mt-5.5 max-w-[560px] text-base leading-relaxed whitespace-pre-line">
-      {{ profile.bio }}
-    </p>
-  }
-  <p class="mt-4.5 flex flex-wrap gap-4 text-sm text-muted sm:gap-7">
-    <span i18n="@@profile.count.owned"
-      ><b class="mr-1 text-base font-semibold text-ink">{{ counts().owned }}</b
-      >na polici</span
-    >
-    <span i18n="@@profile.count.read"
-      ><b class="mr-1 text-base font-semibold text-ink">{{ counts().read }}</b
-      >pročitano</span
-    >
-    <span i18n="@@profile.count.reviews"
-      ><b class="mr-1 text-base font-semibold text-ink">{{ counts().reviews }}</b
-      >{counts().reviews, plural, one {recenzija} few {recenzije} other {recenzija}}</span
-    >
-  </p>
-  @if (isMe()) {
-    <button type="button" class="bb-btn mt-5 sm:hidden" (click)="edit()" i18n="@@profile.edit">
-      Uredi profil
-    </button>
-  }
-
-  <div
-    class="bb-tabs"
-    role="tablist"
-    bbTabList
-    i18n-aria-label="@@profile.tabs"
-    aria-label="Sadržaj profila"
-  >
-    <button
-      type="button"
-      role="tab"
-      id="tab-books"
-      aria-controls="panel"
-      [attr.aria-selected]="tab() === 'books'"
-      [attr.tabindex]="tab() === 'books' ? 0 : -1"
-      (click)="tab.set('books')"
-      i18n="@@profile.tab.books"
-    >
-      Knjige ({{ counts().books }})
-    </button>
-    <button
-      type="button"
-      role="tab"
-      id="tab-trade"
-      aria-controls="panel"
-      [attr.aria-selected]="tab() === 'trade'"
-      [attr.tabindex]="tab() === 'trade' ? 0 : -1"
-      (click)="tab.set('trade')"
-      i18n="@@profile.tab.trade"
-    >
-      Za razmenu ({{ counts().trade }})
-    </button>
-    <button
-      type="button"
-      role="tab"
-      id="tab-wish"
-      aria-controls="panel"
-      [attr.aria-selected]="tab() === 'wish'"
-      [attr.tabindex]="tab() === 'wish' ? 0 : -1"
-      (click)="tab.set('wish')"
-      i18n="@@profile.tab.wish"
-    >
-      Želi ({{ counts().wish }})
-    </button>
-    <button
-      type="button"
-      role="tab"
-      id="tab-reviews"
-      aria-controls="panel"
-      [attr.aria-selected]="tab() === 'reviews'"
-      [attr.tabindex]="tab() === 'reviews' ? 0 : -1"
-      (click)="tab.set('reviews')"
-      i18n="@@profile.tab.reviews"
-    >
-      Recenzije ({{ counts().reviews }})
-    </button>
   </div>
 
-  <div id="panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
-    @if (tab() !== 'reviews') {
-      @if (entries.ready()) {
-        @if (entries.items().length) {
-          <div class="mt-9 flex max-w-[640px] flex-col gap-6.5">
-            @for (entry of entries.items(); track entry.book.id; let i = $index) {
-              <bb-book-row [book]="entry.book" [index]="i">
-                @if (entry.status === 'wishlist') {
-                  <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@profile.wants"
-                    >želi</span
-                  >
-                } @else if (entry.available_for_trade) {
-                  <span class="text-xs whitespace-nowrap text-accent-text" i18n="@@profile.forTrade"
-                    >za razmenu</span
-                  >
-                } @else if (entry.rating) {
-                  <span class="inline-flex items-center gap-1.5 text-[15px] whitespace-nowrap">
-                    <i class="text-accent not-italic" aria-hidden="true">★</i>
-                    <span class="sr-only" i18n="@@profile.rating">Ocena</span>
-                    {{ entry.rating }}
-                  </span>
-                }
-              </bb-book-row>
-            }
-          </div>
-          <bb-load-more [list]="entries" />
-        } @else {
-          <p class="mt-10 max-w-[460px] text-muted">
-            @switch (tab()) {
-              @case ('trade') {
-                <ng-container i18n="@@profile.noTrade"
-                  >Nijedna knjiga nije ponuđena za razmenu.</ng-container
-                >
-              }
-              @case ('wish') {
-                <ng-container i18n="@@profile.noWish">Lista želja je prazna.</ng-container>
-              }
-              @default {
-                <ng-container i18n="@@profile.noBooks">Polica je još prazna.</ng-container>
-              }
-            }
-          </p>
+  <div id="panel" class="mt-7" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+    @if (tab() === 'reviews') {
+      <bb-book-reviews [list]="reviews" />
+    } @else if (entries.items().length) {
+      <bb-shelf-books
+        [list]="entries"
+        [label]="tabLabel()"
+        [shelf]="isMe() ? null : myShelf"
+        [mine]="isMe()"
+        [offers]="tab() === 'trade'"
+        (changed)="refresh()"
+      />
+    } @else if (entries.ready()) {
+      <p class="max-w-[460px] text-muted">
+        @switch (tab()) {
+          @case ('trade') {
+            <ng-container i18n="@@profile.noTrade"
+              >Nijedna knjiga nije ponuđena za razmenu.</ng-container
+            >
+          }
+          @case ('wish') {
+            <ng-container i18n="@@profile.noWish">Lista želja je prazna.</ng-container>
+          }
+          @case ('read') {
+            <ng-container i18n="@@profile.noRead">Još nema pročitanih knjiga.</ng-container>
+          }
+          @default {
+            <ng-container i18n="@@profile.noBooks">Polica je još prazna.</ng-container>
+          }
         }
-      } @else if (entries.pending()) {
-        <bb-skeleton class="mt-9" [rows]="5" />
-      }
-    } @else {
-      @for (review of reviews.items(); track review.book.id) {
-        <article class="border-t border-line py-5 first:mt-3 first:border-t-0">
-          <header class="flex items-center gap-3">
-            <bb-book-cover class="w-7.5" [book]="review.book" decorative />
-            <span class="min-w-0 flex-1">
-              <a
-                class="font-medium text-ink no-underline hover:underline"
-                [routerLink]="['/books', review.book.slug]"
-                >{{ review.book.title }}</a
-              >
-              <small class="block text-xs text-muted">{{ review.book.authors[0] }}</small>
-            </span>
-            <bb-stars class="shrink-0" [value]="review.rating" />
-          </header>
-          <p class="mt-2.5 text-base leading-relaxed whitespace-pre-line">
-            {{ review.body }}
-          </p>
-        </article>
-      } @empty {
-        @if (reviews.ready()) {
-          <p class="mt-10 max-w-[460px] text-muted" i18n="@@profile.noReviews">
-            Još nema recenzija.
-          </p>
-        } @else if (reviews.pending()) {
-          <bb-skeleton class="mt-6" kind="text" [rows]="3" />
-        }
-      }
-      <bb-load-more [list]="reviews" skeleton="text" />
+      </p>
+    } @else if (entries.pending()) {
+      <bb-skeleton kind="books" [rows]="8" />
     }
   </div>
 } @else if (settled()) {

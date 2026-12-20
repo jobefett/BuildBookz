@@ -15,7 +15,7 @@ export interface FriendReader {
 }
 
 /**
- * The friendship action for one reader, as in design F: Connect → Request sent (withdraws) →
+ * The friendship action for one reader: Connect → Request sent (withdraws) →
  * Accept (for an incoming request) → Friend ✓ (asks, then removes). A guest is sent to sign-in.
  * The reader's name is part of every button's accessible name, so a list of them is clear.
  */

@@ -1,6 +1,7 @@
 import { inject, resource, signal } from '@angular/core';
 
 import { Auth } from '../auth/auth';
+import { onReturn } from '../layout/kept-pages';
 import { Friends, type Relation } from './friends';
 
 /** The signed-in reader's relation to the readers of a growing list. */
@@ -45,6 +46,17 @@ export function relationLookup(readerIds: () => string[]): RelationLookup {
       }
       return true;
     },
+  });
+
+  // back on a kept page: the relation may have changed on the reader's profile
+  onReturn(async () => {
+    const user = auth.user()?.id;
+    const ids = [...known.keys()];
+    if (!user || user !== knownFor || !ids.length) return;
+    const found = await friends.relationsFor(ids).catch(() => null);
+    if (!found || user !== knownFor) return;
+    for (const id of ids) known.set(id, found.get(id) ?? 'none');
+    version.update((value) => value + 1);
   });
 
   return {

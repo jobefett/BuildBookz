@@ -1,0 +1,136 @@
+/* the first screen: the words at the bottom left, the wall of covers behind them */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: min(90vh, 780px);
+  margin-top: calc(-1 * var(--bb-page-top));
+  padding: 150px 0 76px;
+}
+.back {
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 50vw);
+  z-index: -1;
+  width: 100vw;
+}
+bb-cover-wall {
+  position: absolute;
+  inset: 0;
+}
+/* night falls over the left and the bottom, so the words stay readable */
+.back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--bb-bg) 14%,
+      color-mix(in oklab, var(--bb-bg) var(--bb-wall-veil), transparent) 46%,
+      color-mix(in oklab, var(--bb-bg) 25%, transparent) 80%
+    ),
+    linear-gradient(0deg, var(--bb-bg) 9%, transparent 50%),
+    linear-gradient(180deg, color-mix(in oklab, var(--bb-bg) 70%, transparent), transparent 30%);
+}
+/* without the wall the room's light shows here like everywhere else */
+.back:empty {
+  display: none;
+}
+.hero:has(> .back:empty) {
+  min-height: 0;
+}
+h1 {
+  max-width: 13ch;
+  font-size: clamp(46px, 6.6vw, 92px);
+  line-height: 0.98;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 46ch;
+  margin-top: 22px;
+  color: var(--bb-ink-2);
+  font-size: 19px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.part {
+  margin-top: 64px;
+}
+.hero + div > .part:first-child {
+  margin-top: 24px;
+}
+.part-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.readers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.readers > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-surface);
+  transition: border-color 0.2s;
+}
+.readers > li:is(:hover, :focus-within) {
+  z-index: 3;
+  border-color: var(--bb-line-2);
+}
+.readers a {
+  display: block;
+  overflow: hidden;
+  font: 600 18px / 1.25 var(--font-voice);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the whole card opens the profile; the books on its shelf open themselves */
+.readers a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.readers small {
+  color: var(--bb-muted);
+  font-size: 13.5px;
+}
+.shelf {
+  position: relative;
+  grid-column: 1 / -1;
+}
+@media (max-width: 860px) {
+  .hero {
+    min-height: 82vh;
+    padding: 120px 0 48px;
+  }
+  .back::after {
+    background:
+      linear-gradient(
+        0deg,
+        var(--bb-bg) 22%,
+        color-mix(in oklab, var(--bb-bg) 72%, transparent) 62%,
+        color-mix(in oklab, var(--bb-bg) 45%, transparent)
+      ),
+      linear-gradient(180deg, color-mix(in oklab, var(--bb-bg) 70%, transparent), transparent 30%);
+  }
+}
+@media (max-width: 560px) {
+  .lede {
+    font-size: 17px;
+  }
+}

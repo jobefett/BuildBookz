@@ -57,7 +57,7 @@ select ok(
 -- Marko wishes for Mali princ too, and Boban offers Dina (Ana offers it already)
 insert into public.user_books (user_id, book_id, status) values
   ('00000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000014', 'wishlist');
-update public.user_books set available_for_trade = true
+update public.user_books set available_for_trade = true, condition = 'used'
 where user_id = '00000000-0000-4000-8000-000000000001' and book_id = '10000000-0000-4000-8000-000000000001';
 
 set local role anon;
@@ -83,8 +83,11 @@ select ok(
 reset role;
 
 -- ---------------------------------------------------------------------------
--- owner offers: signed in as Ana
+-- owner offers: signed in as Ana, who said what her copies are like (13_trade_conditions tests
+-- that an offer needs it)
 -- ---------------------------------------------------------------------------
+update public.user_books set condition = 'used'
+where user_id = '00000000-0000-4000-8000-000000000002' and status = 'owned' and condition is null;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 

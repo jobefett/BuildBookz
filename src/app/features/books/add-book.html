@@ -1,8 +1,8 @@
 <h1 class="bb-title" i18n="@@addBook.title">Dodaj knjigu</h1>
 <p class="bb-sub" i18n="@@addBook.sub">Potraži je po naslovu, autoru ili ISBN-u.</p>
 
-<form class="mt-8.5" role="search" (submit)="$event.preventDefault(); commit()">
-  <label class="bb-search">
+<form class="mt-6" role="search" (submit)="$event.preventDefault(); commit()">
+  <label class="bb-search bb-search-big">
     <svg lucideSearch aria-hidden="true"></svg>
     <span class="sr-only" i18n="@@addBook.label">Naslov, autor ili ISBN</span>
     <input
@@ -18,96 +18,114 @@
   </label>
 </form>
 
-<div aria-live="polite" [attr.aria-busy]="searching()">
-  @if (!searchable()) {
-    <p class="mt-10 max-w-[460px] text-muted" i18n="@@addBook.hint">
-      Prvo tražimo u našem katalogu, a zatim u Open Library. Svaku knjigu odmah stavi u biblioteku
-      ili na listu želja, ili otvori njenu stranicu.
-    </p>
-  } @else {
-    @if (catalogue.items().length) {
-      <h2 class="bb-group-label" i18n="@@addBook.inCatalogue">U katalogu</h2>
-      <div
-        class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
-        [attr.aria-busy]="catalogue.loading() && !catalogue.loadingMore()"
-      >
-        @for (book of catalogue.items(); track book.id; let i = $index) {
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <bb-book-row class="min-w-[240px] flex-1" [book]="book" [index]="i" />
-            <bb-shelf-actions
-              [book]="book"
-              [status]="shelf.of(book.id)"
-              (changed)="shelved($event)"
-            />
-          </div>
-        }
-      </div>
-      <bb-load-more [list]="catalogue" />
-    }
-
-    @if (hits().length) {
-      <h2 class="bb-group-label" i18n="@@addBook.outside">Iz Open Library i Google Books</h2>
-      <ul class="mt-4 max-w-[640px]">
-        @for (row of rows(); track row.key; let i = $index) {
-          <li
-            class="flex animate-up flex-wrap items-center gap-x-4 gap-y-1 border-b border-line"
-            [style.animation-delay.ms]="(i % 10) * 30"
-          >
-            <button
-              type="button"
-              class="flex min-w-[240px] flex-1 items-center gap-4 py-3.5 text-left transition-[padding] hover:pl-3 focus-visible:pl-3 disabled:opacity-60"
-              [disabled]="importing() !== null"
-              (click)="choose(row)"
-            >
-              <bb-book-cover class="w-10 shadow-cover" [book]="coverOf(row.hit)" decorative />
-              <span class="min-w-0 flex-1">
-                <b class="block truncate font-semibold">{{ row.hit.title }}</b>
-                <small class="block truncate text-[13px] text-muted">{{ details(row.hit) }}</small>
-              </span>
-              <span class="shrink-0 text-[13px] whitespace-nowrap text-accent-text">
-                @if (importing() === row.hit.id) {
-                  <ng-container i18n="@@addBook.adding">Dodajem…</ng-container>
-                } @else if (row.slug) {
-                  <ng-container i18n="@@addBook.open">Otvori →</ng-container>
-                } @else {
-                  <ng-container i18n="@@addBook.choose">Izaberi →</ng-container>
-                }
-              </span>
-            </button>
-            <bb-shelf-actions
-              class="pb-3 sm:pb-0"
-              [book]="row.book"
-              [status]="row.book.id ? shelf.of(row.book.id) : null"
-              [resolve]="row.resolve"
-              (changed)="shelved($event)"
-            />
-          </li>
-        }
-      </ul>
-      <bb-load-more [list]="outside" />
-    }
-
-    @if (searching()) {
-      @if (
-        (catalogue.pending() || outside.pending()) && !catalogue.items().length && !hits().length
-      ) {
-        <bb-skeleton class="mt-9" [rows]="4" />
-      } @else if (!catalogue.loadingMore() && !outside.loadingMore()) {
-        <p class="mt-8 text-sm text-muted" i18n="@@addBook.searching">Tražim…</p>
+<div class="sides">
+  <div class="found" aria-live="polite" [attr.aria-busy]="searching()">
+    @if (!searchable()) {
+      <p class="mt-2 max-w-[52ch] text-muted" i18n="@@addBook.hint">
+        Prvo tražimo u našem katalogu, a zatim u Open Library. Svaku knjigu odmah stavi u biblioteku
+        ili na listu želja, ili otvori njenu stranicu.
+      </p>
+    } @else {
+      @if (local().length) {
+        <h2 class="bb-part-title" i18n="@@addBook.inCatalogue">U katalogu</h2>
+        <ul
+          class="bb-busy"
+          [bbShines]="catalogue.items()"
+          [attr.aria-busy]="catalogue.loading() && !catalogue.loadingMore()"
+        >
+          @for (row of local(); track row.key) {
+            <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
+          }
+        </ul>
+        <bb-load-more [list]="catalogue" />
       }
-    } @else if (outsideFailed()) {
-      <p class="bb-notice max-w-[580px]" data-tone="error" i18n="@@addBook.error.search">
-        Open Library trenutno ne odgovara. Pokušaj ponovo za koji trenutak.
-      </p>
-    } @else if (nothingFound()) {
-      <p class="mt-10 max-w-[460px] text-muted" i18n="@@addBook.nothing">
-        Nismo našli ništa za „{{ term() }}“. Probaj drugačiji naslov, samo prezime autora ili ISBN
-        sa poleđine knjige.
-      </p>
+
+      @if (outer().length) {
+        <h2 class="bb-part-title" i18n="@@addBook.outside">Iz Open Library i Google Books</h2>
+        <ul>
+          @for (row of outer(); track row.key) {
+            <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
+          }
+        </ul>
+        <bb-load-more [list]="outside" />
+      }
+
+      @if (searching()) {
+        @if (
+          (catalogue.pending() || outside.pending()) && !catalogue.items().length && !hits().length
+        ) {
+          <bb-skeleton [rows]="5" />
+        } @else if (!catalogue.loadingMore() && !outside.loadingMore()) {
+          <p class="mt-8 text-sm text-muted" i18n="@@addBook.searching">Tražim…</p>
+        }
+      } @else if (outsideFailed()) {
+        <p class="bb-notice max-w-[580px]" data-tone="error" i18n="@@addBook.error.search">
+          Open Library trenutno ne odgovara. Pokušaj ponovo za koji trenutak.
+        </p>
+      } @else if (nothingFound()) {
+        <p class="mt-2 max-w-[52ch] text-muted" i18n="@@addBook.nothing">
+          Nismo našli ništa za „{{ term() }}“. Probaj drugačiji naslov, samo prezime autora ili ISBN
+          sa poleđine knjige.
+        </p>
+      }
     }
-  }
+  </div>
+
+  <!-- what the reader put on the shelf since opening this page -->
+  <aside [class.none]="!added().length" aria-labelledby="added-now">
+    <h2 id="added-now" i18n="@@addBook.added">Dodato sada</h2>
+    @if (added().length) {
+      <bb-mini-shelf
+        [books]="added()"
+        i18n-label="@@addBook.added"
+        label="Dodato sada"
+        [bbShines]="added()"
+      />
+      <p>
+        @if (owned(); as n) {
+          <span i18n="@@addBook.added.owned"
+            >{{ n }} {n, plural, one {knjiga} few {knjige} other {knjiga}} u biblioteci</span
+          >
+        }
+        @if (wished(); as n) {
+          <span i18n="@@addBook.added.wished"
+            >{{ n }} {n, plural, one {knjiga} few {knjige} other {knjiga}} na listi želja</span
+          >
+        }
+      </p>
+    } @else {
+      <div class="ledge" aria-hidden="true"></div>
+      <p i18n="@@addBook.added.none">Ovde se ređaju knjige koje sada dodaš.</p>
+    }
+    <a class="bb-link" routerLink="/library" i18n="@@addBook.toLibrary">Moja biblioteka</a>
+  </aside>
 </div>
 
-<p class="mt-14 text-sm text-muted">
-  <a class="bb-link" routerLink="/library" i18n="@@addBook.toLibrary">← Moja biblioteka</a>
-</p>
+<!-- one found book, from our catalogue or from outside -->
+<ng-template #line [bbRow]="local()" let-row>
+  <li [attr.data-book]="row.book.id">
+    <bb-book-cover [book]="row.cover" decorative />
+    <div class="what">
+      @if (row.slug) {
+        <a [routerLink]="['/books', row.slug]">{{ row.book.title }}</a>
+      } @else {
+        <!-- not in the catalogue yet: opening it stores it first -->
+        <button type="button" [disabled]="importing() !== null" (click)="choose(row)">
+          {{ row.book.title }}
+        </button>
+      }
+      <small
+        >{{ row.about }}
+        @if (row.hit && importing() === row.hit.id) {
+          <span class="text-accent-text" i18n="@@addBook.adding">Dodajem…</span>
+        }
+      </small>
+    </div>
+    <bb-shelf-actions
+      [book]="row.book"
+      [status]="row.book.id ? shelf.of(row.book.id) : null"
+      [resolve]="row.resolve"
+      (changed)="shelved($event, row)"
+    />
+  </li>
+</ng-template>

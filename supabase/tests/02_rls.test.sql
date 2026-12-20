@@ -42,7 +42,7 @@ select lives_ok(
      ('00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000014', 'owned') $$,
   'Boban adds a book to his own shelf');
 select lives_ok(
-  $$ update public.user_books set read = true, available_for_trade = true
+  $$ update public.user_books set read = true, available_for_trade = true, condition = 'used'
      where user_id = '00000000-0000-4000-8000-000000000001' and book_id = '10000000-0000-4000-8000-000000000014' $$,
   'Boban updates his own shelf entry');
 select lives_ok(

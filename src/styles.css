@@ -1,136 +1,276 @@
 @import 'tailwindcss';
 
-/* Dark mode follows the data-theme attribute on <html> (set before the first paint, see index.html). */
+/*
+ * The look "Čitaonica" (phase 11): the interface stays almost colourless and colour comes from
+ * the books. Three palettes (data-tone), each light and dark (data-theme); both attributes sit
+ * on <html> and are set before the first paint (see index.html). Literata is the books' voice
+ * (titles, headlines, reviews), Onest the interface, Figtree only the wordmark on the ribbon.
+ */
+
+/* Dark mode follows the data-theme attribute on <html>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Design tokens from design direction F (phase 1). Every colour, radius and shadow goes through these. */
-:root {
-  --bb-bg: #dddcda;
-  --bb-paper: #f0eeec;
-  /* the main surface (.bb-paper): the paper tone, multiplied with the tint (white = as it is) */
-  --bb-paper-tint: #ffffff;
-  --bb-paper-fill: #f5f3f0;
-  /* the two loose sheets in its top right corner (.bb-paper) */
-  --bb-fold-top-from: #f2f0ee;
-  --bb-fold-top-to: #fcfbf9;
-  --bb-fold-under: #f1efec;
-  --bb-fold-rim: #faf9f7;
-  --bb-fold-shade: rgb(44 36 28);
-  --bb-side: #f7f6f5;
-  --bb-surface: #fbfbfa;
-  --bb-surface-2: #ebeae8;
-  --bb-ink: #1c1c1b;
-  --bb-muted: #72706d;
-  --bb-line: #dcdad7;
-  --bb-skeleton: #e2e0dd;
-  --bb-skeleton-hi: #eeecea;
-  /* an empty star of the editable rating: 3:1 against paper and surfaces (WCAG non-text) */
-  --bb-star-empty: #858380;
-  --bb-accent: #e8692a;
-  --bb-accent-text: #b44c17;
-  --bb-accent-ink: #ffffff;
-  /* filled buttons: the accent dark enough for white text (4.7:1) */
-  --bb-accent-fill: #c0521b;
-  --bb-danger: #b3361f;
-  --bb-letter: #fcfcfb;
-  --bb-letter-side: #d3d1ce;
-  /* the paper strip under each book row (book-row.css) */
-  --bb-strip: #ebeae8;
-  --bb-strip-edge: rgb(255 255 255 / 0.7);
-  /* the search box (.bb-search): its strip and the lifted corner */
-  --bb-search-paper: #dfddd9;
-  --bb-flap-from: #efeeec;
-  --bb-flap: #fcfcfb;
-  --bb-flap-to: #f6f6f5;
-  --bb-strip-shadow: drop-shadow(0 1px 1px rgb(40 32 24 / 0.35))
-    drop-shadow(-2px 4px 5px rgb(40 32 24 / 0.2));
-  --bb-scrim: rgb(20 16 12 / 0.4);
-  --bb-shadow: 0 10px 30px -12px rgb(40 40 40 / 0.25);
-  --bb-shadow-sheet: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 30px 60px -32px rgb(40 40 40 / 0.4);
-  --bb-shadow-cover: 2px 3px 7px rgb(0 0 0 / 0.28);
-  --bb-radius: 10px;
-  /* generated avatars (white initials on top, AA contrast) */
-  --bb-av-1: #7a5c46;
-  --bb-av-2: #4f6878;
-  --bb-av-3: #5f6f45;
-  --bb-av-4: #7a4f63;
-  --bb-av-5: #44736a;
-  --bb-av-6: #8f5a2c;
-  --bb-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --bb-ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  color-scheme: light;
+/*
+ * The colour of the room's light (body::before). Registered, so it can fade from one book's
+ * colour to the next; not inherited, so only the light is drawn again and not the whole page.
+ */
+@property --bb-room {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
 }
 
-[data-theme='dark'] {
-  --bb-bg: #0c0c0c;
-  --bb-paper: #1a1a19;
-  --bb-paper-tint: #262625;
-  --bb-fold-top-from: #2a2928;
-  --bb-fold-top-to: #31302e;
-  --bb-fold-under: #222120;
-  --bb-fold-rim: #383735;
-  --bb-fold-shade: #000000;
-  --bb-side: #151514;
-  --bb-surface: #232322;
-  --bb-surface-2: #2d2d2c;
-  --bb-ink: #efeeec;
-  --bb-muted: #a3a09c;
-  --bb-line: #353432;
-  --bb-skeleton: #2a2a29;
-  --bb-skeleton-hi: #343433;
-  --bb-star-empty: #7c7a77;
+@property --bb-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --bb-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes bb-tabs-fade {
+  from {
+    --bb-fade-start: 0px;
+    --bb-fade-end: 36px;
+  }
+  to {
+    --bb-fade-start: 36px;
+    --bb-fade-end: 0px;
+  }
+}
+
+/* Design tokens. Every colour, radius and shadow goes through these. */
+:root {
+  /* corners: small, so panels and buttons read as paper and board, not as pills */
+  --bb-radius-xs: 4px;
+  --bb-radius-s: 6px;
+  --bb-radius: 8px;
+  --bb-radius-l: 10px;
+  /* the space between the page and the edge of the screen */
+  --bb-gutter: clamp(16px, 4vw, 48px);
+  --bb-page: 1280px;
+  /* the ribbon is the brand: the same orange in every palette */
+  --bb-ribbon-from: #c9581f;
+  --bb-ribbon-to: #b34a16;
+  /* generated avatars (white initials on top, AA contrast) */
+  --bb-av-1: #3e5c8a;
+  --bb-av-2: #6a4c93;
+  --bb-av-3: #2f7a6b;
+  --bb-av-4: #8a4f5e;
+  --bb-av-5: #7a6a3a;
+  --bb-av-6: #4a6670;
+  --bb-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --bb-ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* Lampa: blue night, a warm lamp (the default) */
+[data-tone='lampa'][data-theme='light'] {
+  --bb-bg: #f5f6f9;
+  --bb-surface: #ffffff;
+  --bb-surface-2: #eaedf3;
+  --bb-line: #dde1ea;
+  --bb-line-2: #c4cad8;
+  --bb-ink: #131a2c;
+  --bb-ink-2: #2f3850;
+  --bb-muted: #586179;
+  --bb-accent: #e0a43c;
+  --bb-accent-fill: #e0a43c;
+  --bb-accent-ink: #1a1405;
+  --bb-accent-text: #8a5a00;
+  --bb-star: #b07a10;
+  --bb-star-empty: #7d869c;
+  --bb-wait: #8a5a00;
+  --bb-ok: #17603b;
+  --bb-ledge-top: #eef0f5;
+  --bb-ledge: #dfe3ec;
+  --bb-ledge-front: #c9cfdc;
+}
+[data-tone='lampa'][data-theme='dark'] {
+  --bb-bg: #0f1526;
+  --bb-surface: #182036;
+  --bb-surface-2: #222b44;
+  --bb-line: #2c3654;
+  --bb-line-2: #3a4566;
+  --bb-ink: #eceff6;
+  --bb-ink-2: #c9d0e0;
+  --bb-muted: #9aa4be;
+  --bb-accent: #f3c26b;
+  --bb-accent-fill: #f3c26b;
+  --bb-accent-ink: #1a1405;
+  --bb-accent-text: #f3c26b;
+  --bb-star: #f3c26b;
+  --bb-star-empty: #5f6a8c;
+  --bb-wait: #f3c26b;
+  --bb-ok: #7fd1a8;
+  --bb-ledge-top: #3b4669;
+  --bb-ledge: #2a3452;
+  --bb-ledge-front: #1f2842;
+}
+
+/* Papir: warm grey paper and the ribbon's orange */
+[data-tone='papir'][data-theme='light'] {
+  --bb-bg: #f0efec;
+  --bb-surface: #fcfbfa;
+  --bb-surface-2: #e6e4df;
+  --bb-line: #dcd9d3;
+  --bb-line-2: #c6c2ba;
+  --bb-ink: #1b1a18;
+  --bb-ink-2: #3b3935;
+  --bb-muted: #625f59;
+  --bb-accent: #e8692a;
+  --bb-accent-fill: #c0521b;
+  --bb-accent-ink: #ffffff;
+  --bb-accent-text: #a94714;
+  --bb-star: #c0521b;
+  --bb-star-empty: #85827c;
+  --bb-wait: #a24211;
+  --bb-ok: #17603b;
+  --bb-ledge-top: #ebe8e3;
+  --bb-ledge: #d9d5cd;
+  --bb-ledge-front: #c5bfb6;
+}
+[data-tone='papir'][data-theme='dark'] {
+  --bb-bg: #171615;
+  --bb-surface: #22201e;
+  --bb-surface-2: #2e2b28;
+  --bb-line: #3a3733;
+  --bb-line-2: #4e4a44;
+  --bb-ink: #f1efeb;
+  --bb-ink-2: #d4d0c9;
+  --bb-muted: #a9a49c;
   --bb-accent: #f07a3a;
-  --bb-accent-text: #f39a63;
-  --bb-accent-ink: #1a1a19;
-  --bb-accent-fill: var(--bb-accent);
+  --bb-accent-fill: #f07a3a;
+  --bb-accent-ink: #1a0e05;
+  --bb-accent-text: #f49c66;
+  --bb-star: #f28a4e;
+  --bb-star-empty: #7f7b75;
+  --bb-wait: #f49c66;
+  --bb-ok: #8fd0a0;
+  --bb-ledge-top: #45413c;
+  --bb-ledge: #35322e;
+  --bb-ledge-front: #282522;
+}
+
+/* Mahovina: a green reading room with a brass star */
+[data-tone='mahovina'][data-theme='light'] {
+  --bb-bg: #f0f4f1;
+  --bb-surface: #ffffff;
+  --bb-surface-2: #e3ebe6;
+  --bb-line: #d5dfd9;
+  --bb-line-2: #b6c6bc;
+  --bb-ink: #10201a;
+  --bb-ink-2: #2b3f36;
+  --bb-muted: #51665b;
+  --bb-accent: #2b8a5f;
+  --bb-accent-fill: #1f7a52;
+  --bb-accent-ink: #ffffff;
+  --bb-accent-text: #1b6b47;
+  --bb-star: #a07510;
+  --bb-star-empty: #788a80;
+  --bb-wait: #80590a;
+  --bb-ok: #1b6b47;
+  --bb-ledge-top: #e9efeb;
+  --bb-ledge: #d6e0da;
+  --bb-ledge-front: #bfcdc5;
+}
+[data-tone='mahovina'][data-theme='dark'] {
+  --bb-bg: #0d1916;
+  --bb-surface: #152520;
+  --bb-surface-2: #1f322c;
+  --bb-line: #2a4038;
+  --bb-line-2: #3b564b;
+  --bb-ink: #ebf3ee;
+  --bb-ink-2: #c7d6cd;
+  --bb-muted: #95aba0;
+  --bb-accent: #7fd6a4;
+  --bb-accent-fill: #7fd6a4;
+  --bb-accent-ink: #06150e;
+  --bb-accent-text: #8fdcb0;
+  --bb-star: #e3c565;
+  --bb-star-empty: #61776c;
+  --bb-wait: #e3c565;
+  --bb-ok: #8fdcb0;
+  --bb-ledge-top: #395349;
+  --bb-ledge: #284037;
+  --bb-ledge-front: #1c302a;
+}
+
+/* worked out from the palette's own colours */
+[data-tone][data-theme] {
+  --bb-hover: color-mix(in srgb, var(--bb-ink) 6%, transparent);
+  --bb-active: color-mix(in srgb, var(--bb-ink) 9%, transparent);
+  /* the floating bar and other frosted panels */
+  --bb-glass: color-mix(in srgb, var(--bb-surface) 76%, transparent);
+  --bb-glass-strong: color-mix(in srgb, var(--bb-surface) 92%, transparent);
+  --bb-skeleton: var(--bb-surface-2);
+  --bb-skeleton-hi: color-mix(in srgb, var(--bb-surface-2) 60%, var(--bb-surface));
+  --bb-shadow-panel: 0 30px 70px -24px rgb(0 0 0 / 0.6);
+  --bb-shadow-cover: 2px 3px 7px rgb(0 0 0 / 0.28);
+}
+[data-tone][data-theme='light'] {
+  --bb-danger: #b3361f;
+  --bb-ghost: color-mix(in srgb, var(--bb-surface) 70%, transparent);
+  --bb-glass-line: color-mix(in srgb, var(--bb-ink) 9%, transparent);
+  --bb-scrim: color-mix(in srgb, var(--bb-ink) 32%, transparent);
+  --bb-shadow: 0 18px 50px -28px color-mix(in srgb, var(--bb-ink) 38%, transparent);
+  --bb-lamplight: 13%;
+  /* how much of the wall of covers shows behind headers, and what covers it on the home page */
+  --bb-wall-strength: 0.7;
+  --bb-wall-veil: 88%;
+  /* books: the shadow and the glow of their accent colour, the pages, the shelf's shadow */
+  --bb-shadow-book: 0 16px 28px -16px color-mix(in srgb, var(--bb-ink) 52%, transparent);
+  --bb-glow-strength: 42%;
+  --bb-book-pages: #f3eee3;
+  --bb-ledge-shadow: color-mix(in srgb, var(--bb-ink) 18%, transparent);
+  color-scheme: light;
+}
+[data-tone][data-theme='dark'] {
   --bb-danger: #f08a78;
-  --bb-letter: #2a2a29;
-  --bb-letter-side: #111111;
-  --bb-strip: #2e2d2c;
-  --bb-strip-edge: rgb(255 255 255 / 0.07);
-  --bb-search-paper: #2e2d2c;
-  --bb-flap-from: #2f2e2d;
-  --bb-flap: #3a3937;
-  --bb-flap-to: #353432;
-  --bb-strip-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6))
-    drop-shadow(-2px 4px 6px rgb(0 0 0 / 0.45));
-  --bb-scrim: rgb(0 0 0 / 0.55);
-  --bb-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
-  --bb-shadow-sheet: 0 30px 60px -32px rgb(0 0 0 / 0.8);
+  --bb-ghost: color-mix(in srgb, var(--bb-ink) 5%, transparent);
+  --bb-glass-line: rgb(255 255 255 / 0.09);
+  --bb-scrim: rgb(5 8 14 / 0.6);
+  --bb-shadow: 0 18px 50px -24px rgb(0 0 0 / 0.8);
+  --bb-lamplight: 20%;
+  --bb-wall-strength: 0.62;
+  --bb-wall-veil: 78%;
+  --bb-shadow-book: 0 16px 30px -16px rgb(0 0 0 / 0.85);
+  --bb-glow-strength: 58%;
+  --bb-book-pages: #d8d3c6;
+  --bb-ledge-shadow: rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
 @theme inline {
   --color-bg: var(--bb-bg);
-  --color-paper: var(--bb-paper);
-  --color-side: var(--bb-side);
   --color-surface: var(--bb-surface);
   --color-surface-2: var(--bb-surface-2);
   --color-ink: var(--bb-ink);
+  --color-ink-2: var(--bb-ink-2);
   --color-muted: var(--bb-muted);
   --color-line: var(--bb-line);
+  --color-line-2: var(--bb-line-2);
+  --color-star: var(--bb-star);
   --color-star-empty: var(--bb-star-empty);
   --color-accent: var(--bb-accent);
   --color-accent-text: var(--bb-accent-text);
   --color-accent-ink: var(--bb-accent-ink);
   --color-danger: var(--bb-danger);
-  --shadow-paper: var(--bb-shadow);
-  --shadow-sheet: var(--bb-shadow-sheet);
+  --color-wait: var(--bb-wait);
+  --color-ok: var(--bb-ok);
+  --shadow-panel: var(--bb-shadow-panel);
   --shadow-cover: var(--bb-shadow-cover);
   --radius-bb: var(--bb-radius);
   --ease-bb: var(--bb-ease);
   --ease-spring: var(--bb-ease-spring);
-  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-sans: 'Onest', system-ui, sans-serif;
+  --font-voice: 'Literata', Georgia, serif;
   --animate-fade: bb-fade 0.35s ease-out;
   --animate-pop: bb-pop 0.16s ease-out;
   --animate-up: bb-up 0.45s var(--bb-ease) backwards;
 }
 
-@keyframes bb-cover-in {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes bb-fade {
   from {
     opacity: 0;
@@ -161,40 +301,102 @@
   html {
     background: var(--bb-bg);
     color: var(--bb-ink);
+    /* a focused element never ends up under the floating bar or the bottom bar */
+    scroll-padding: 104px 0 32px;
+  }
+  @media (max-width: 860px) {
+    html {
+      scroll-padding-bottom: 96px;
+    }
   }
 
   body {
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.55;
+    overflow-x: clip;
+    --bb-room: var(--bb-accent);
+    transition: --bb-room 0.9s var(--bb-ease);
+  }
+  /* the room's light: one lamp, high on the right, in the colour core/theme/room-light.ts sets */
+  body::before {
+    --bb-room: inherit;
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        1100px 640px at 88% -12%,
+        color-mix(in oklab, var(--bb-room) var(--bb-lamplight), transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        900px 620px at -14% 46%,
+        color-mix(in oklab, var(--bb-room) calc(var(--bb-lamplight) * 0.45), transparent),
+        transparent 70%
+      );
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-voice);
+    font-weight: 480;
   }
 
   :focus-visible {
-    outline: 2px solid var(--bb-accent);
+    outline: 2px solid var(--bb-accent-text);
     outline-offset: 3px;
-    border-radius: 4px;
+    border-radius: var(--bb-radius-s);
   }
 
-  button {
+  button,
+  summary {
     cursor: pointer;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  /* animations are off: in the settings, or on the device (see core/theme/look.ts) */
+  [data-motion='off'],
+  [data-motion='off'] *,
+  [data-motion='off'] *::before,
+  [data-motion='off'] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-motion='off']::view-transition-group(*),
+  [data-motion='off']::view-transition-old(*),
+  [data-motion='off']::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  /* a cover on its way from a list to the book page (shared/ui/book-flight.ts); the page under
+     it already listens to the pointer */
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.24s;
+  }
+  ::view-transition-group(bb-book) {
+    animation-duration: 0.5s;
+    animation-timing-function: var(--bb-ease);
+  }
+  /* both pictures fill the frame: a cover that lands as a spine seems to turn its side to you */
+  ::view-transition-old(bb-book),
+  ::view-transition-new(bb-book) {
+    height: 100%;
   }
 }
 
 /*
- * Shared building blocks of direction F. Tailwind utilities do the layout in templates;
- * these classes hold what utilities cannot express well (paper images, pseudo-elements).
+ * Shared building blocks. Tailwind utilities do the layout in templates; these classes hold
+ * what utilities cannot express well (states, pseudo-elements, parts used in many places).
  */
 @layer components {
-  /* Loading placeholders (bb-skeleton): a soft shimmer, still when reduced motion is on. */
+  /* Loading placeholders (bb-skeleton): a soft shimmer, still when animations are off. */
   .bb-skel {
     border-radius: 4px;
     background: linear-gradient(
@@ -206,10 +408,8 @@
       0 0 / 300% 100%;
     animation: bb-shimmer 1.6s ease-in-out infinite;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .bb-skel {
-      animation: none !important;
-    }
+  [data-motion='off'] .bb-skel {
+    animation: none !important;
   }
 
   /* A list waiting for new rows (other tab or filter) fades a little after a short delay. */
@@ -220,98 +420,84 @@
     opacity: 0.55;
   }
 
-  /*
-   * The main surface: flat paper with two loose sheets lying in the top right corner, drawn
-   * with gradients only (it replaced the photo img/bck.webp and copies its geometry). The
-   * corner is pinned to the top right and keeps its size; small screens scale it down.
-   *
-   * Each sheet is one conic-gradient centred where the sheet's edge leaves the top of the
-   * surface. Clockwise from "right" (90deg) it draws the sheet, its hard edge, then a shadow
-   * that fades out. A conic shadow widens away from that point, like a sheet that is pinned
-   * at the top and lifts more the further it goes.
-   *   top sheet:   starts 400px from the right, edge at 17.9deg (slope 1 : 3.1)
-   *   under sheet: starts 388px from the right, edge at 28.8deg (slope 1 : 1.82)
-   * The page tone is multiplied with the tint as before; the sheets and shadows use tokens.
-   */
-  .bb-paper {
-    --fold-scale: 1;
-    background:
-      /* top sheet + its shadow on the sheet underneath */
-      conic-gradient(
-        from 90deg at right calc(400px * var(--fold-scale)) top 0,
-        var(--bb-fold-top-from) 0deg,
-        var(--bb-fold-top-to) 17.8deg,
-        color-mix(in srgb, var(--bb-fold-shade) 35%, transparent) 18deg,
-        color-mix(in srgb, var(--bb-fold-shade) 25%, transparent) 19.4deg,
-        color-mix(in srgb, var(--bb-fold-shade) 17%, transparent) 21deg,
-        color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) 23deg,
-        color-mix(in srgb, var(--bb-fold-shade) 3%, transparent) 25.5deg,
-        transparent 28deg
-      ),
-      /* under sheet with a lit rim + its shadow on the page */
-        conic-gradient(
-          from 90deg at right calc(388px * var(--fold-scale)) top 0,
-          var(--bb-fold-under) 0deg 28.45deg,
-          var(--bb-fold-rim) 28.7deg,
-          color-mix(in srgb, var(--bb-fold-shade) 32%, transparent) 28.9deg,
-          color-mix(in srgb, var(--bb-fold-shade) 25%, transparent) 30.5deg,
-          color-mix(in srgb, var(--bb-fold-shade) 20%, transparent) 32.5deg,
-          color-mix(in srgb, var(--bb-fold-shade) 18%, transparent) 34.8deg,
-          color-mix(in srgb, var(--bb-fold-shade) 13%, transparent) 37.4deg,
-          color-mix(in srgb, var(--bb-fold-shade) 10%, transparent) 40.3deg,
-          color-mix(in srgb, var(--bb-fold-shade) 7%, transparent) 43.6deg,
-          color-mix(in srgb, var(--bb-fold-shade) 4%, transparent) 47.5deg,
-          color-mix(in srgb, var(--bb-fold-shade) 1.5%, transparent) 52deg,
-          transparent 57deg
-        ),
-      /* a soft shadow of fixed width along the under sheet's edge, so the shadow does not
-         taper to nothing where the sheet leaves the top. The layer is a 520 × 300 box in the
-         corner; 186.9px is where the edge crosses its gradient line. */
-        linear-gradient(
-          208.8deg,
-          transparent calc(186.9px * var(--fold-scale)),
-          color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) calc(186.9px * var(--fold-scale)),
-          color-mix(in srgb, var(--bb-fold-shade) 3%, transparent) calc(209px * var(--fold-scale)),
-          transparent calc(240px * var(--fold-scale))
-        )
-        top right / calc(520px * var(--fold-scale)) calc(300px * var(--fold-scale)) no-repeat,
-      /* the page itself */ linear-gradient(var(--bb-paper-fill), var(--bb-paper-fill)),
-      var(--bb-paper-tint);
-    background-blend-mode: normal, normal, normal, multiply;
+  /* the page inside the shell */
+  .bb-page {
+    animation: bb-fade 0.35s ease-out;
   }
 
-  @media (width <= 640px) {
-    .bb-paper {
-      --fold-scale: 0.6;
-    }
-  }
-
-  /* one font family everywhere (Figtree); titles get their weight from 600, not a serif */
+  /* page headline and the sentence under it */
   .bb-title {
-    font-weight: 600;
-    font-size: 40px;
-    line-height: 1.1;
-    letter-spacing: -0.025em;
+    font-size: clamp(38px, 5vw, 62px);
+    line-height: 1.06;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
   }
   .bb-sub {
-    font-size: 17px;
-    color: var(--bb-muted);
-    margin-top: 6px;
+    max-width: 60ch;
+    margin-top: 12px;
+    font-size: 18px;
+    color: var(--bb-ink-2);
+    text-wrap: pretty;
   }
-  @media (max-width: 860px) {
-    .bb-title {
-      font-size: 31px;
+  @media (max-width: 560px) {
+    .bb-sub {
+      font-size: 17px;
     }
   }
 
-  /* a real cover fades in over the drawn one once it has loaded (shared/ui/book-cover.ts) */
-  .bb-cover-fade {
-    animation: bb-cover-in 0.22s ease-out;
+  /* readers one under the other, with a line between them */
+  .bb-people {
+    max-width: 900px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .bb-cover-fade {
-      animation: none;
+  .bb-people > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--bb-line);
+  }
+
+  /* the headline of one part of a page */
+  .bb-part-title {
+    font-size: 28px;
+    line-height: 1.15;
+    letter-spacing: -0.022em;
+  }
+
+  /* a raised sheet: sign-in, notices, cards */
+  .bb-panel {
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-radius-l);
+    background: var(--bb-surface);
+    box-shadow: var(--bb-shadow);
+  }
+
+  /*
+   * A book (bb-book) inside this element lifts and turns while the element is hovered or holds
+   * keyboard focus, as if taken by the hand; its accent colour glows under it.
+   */
+  .bb-turns:is(:focus-visible, :has(> a:focus-visible)) {
+    --bb-book-outline: 2px solid var(--bb-accent-text);
+  }
+  .bb-turns:is(:focus-visible, :has(> a:focus-visible), .bb-lit) {
+    --bb-ry: 26deg;
+    --bb-ty: -6px;
+    --bb-glow: 0 26px 70px -14px;
+  }
+  @media (hover: hover) {
+    .bb-turns:hover {
+      --bb-ry: 26deg;
+      --bb-ty: -6px;
+      --bb-glow: 0 26px 70px -14px;
     }
+  }
+  [data-motion='off'] .bb-turns {
+    --bb-ry: 0deg !important;
+    --bb-ty: 0 !important;
   }
 
   /* buttons */
@@ -320,52 +506,61 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 10px 18px;
-    border-radius: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: var(--bb-radius);
     border: 1px solid var(--bb-line);
-    background: var(--bb-surface);
+    background: var(--bb-ghost);
     color: var(--bb-ink);
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
     transition:
-      transform 0.15s,
-      box-shadow 0.2s,
       background 0.2s,
+      border-color 0.2s,
+      box-shadow 0.25s,
       color 0.2s,
-      border-color 0.2s;
+      transform 0.25s var(--bb-ease-spring);
   }
   .bb-btn:hover:not(:disabled, [aria-disabled='true']) {
-    box-shadow: var(--bb-shadow);
-    transform: translateY(-1px);
+    border-color: var(--bb-line-2);
+    background: var(--bb-active);
   }
   .bb-btn:active:not(:disabled, [aria-disabled='true']) {
-    transform: translateY(1px) scale(0.98);
+    transform: scale(0.97);
   }
   .bb-btn:disabled,
   .bb-btn[aria-disabled='true'] {
     opacity: 0.6;
     cursor: default;
   }
-  .bb-btn-primary {
+  .bb-btn-primary,
+  .bb-btn-primary:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--bb-accent-fill);
     color: var(--bb-accent-ink);
     border-color: transparent;
+    box-shadow: 0 10px 28px -12px color-mix(in oklab, var(--bb-accent-fill) 85%, transparent);
   }
+  .bb-btn-primary:hover:not(:disabled, [aria-disabled='true']) {
+    box-shadow: 0 12px 34px -10px color-mix(in oklab, var(--bb-accent-fill) 95%, transparent);
+  }
+  /* no frame, for the less important of two actions */
   .bb-btn-ghost {
     background: none;
     border-color: transparent;
-    color: var(--bb-muted);
+    color: var(--bb-ink-2);
   }
-  .bb-btn-ghost:hover:not(:disabled) {
+  .bb-btn-ghost:hover:not(:disabled, [aria-disabled='true']) {
+    border-color: transparent;
+    background: var(--bb-hover);
     color: var(--bb-ink);
-    box-shadow: none;
-    background: var(--bb-surface-2);
   }
   .bb-btn-sm {
-    padding: 6px 12px;
-    font-size: 13px;
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
   }
   /* a state that is already true ("Request sent", "Friend"): quiet, still clickable */
   .bb-btn-done {
@@ -379,22 +574,54 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: 50%;
-    color: var(--bb-ink);
+    border-radius: var(--bb-radius);
+    color: var(--bb-ink-2);
     transition:
       background 0.2s,
-      transform 0.2s;
+      color 0.2s;
   }
-  .bb-icon-btn:hover {
+  .bb-icon-btn:hover,
+  .bb-icon-btn[aria-expanded='true'] {
+    background: var(--bb-hover);
+    color: var(--bb-ink);
+  }
+
+  /* a small fact about something: "For trade", a count of things waiting */
+  .bb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 0 9px;
+    border-radius: var(--bb-radius-xs);
     background: var(--bb-surface-2);
+    color: var(--bb-ink-2);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
   }
-  .bb-icon-btn:active {
-    transform: scale(0.92);
+  .bb-pill-accent {
+    background: color-mix(in oklab, var(--bb-accent) 18%, transparent);
+    color: var(--bb-accent-text);
+  }
+  .bb-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--bb-accent-fill);
+    color: var(--bb-accent-ink);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
   }
 
   .bb-link {
     color: var(--bb-accent-text);
-    text-underline-offset: 4px;
+    font-weight: 600;
+    text-underline-offset: 3px;
   }
   .bb-link:hover {
     text-decoration: underline;
@@ -417,9 +644,9 @@
     font: inherit;
     font-size: 15px;
     color: var(--bb-ink);
-    background: var(--bb-surface);
-    border: 1px solid var(--bb-line);
-    border-radius: 8px;
+    background: var(--bb-ghost);
+    border: 1px solid var(--bb-line-2);
+    border-radius: var(--bb-radius);
     padding: 11px 14px;
     transition:
       border-color 0.2s,
@@ -429,8 +656,8 @@
   .bb-field textarea:focus,
   .bb-field select:focus {
     outline: none;
-    border-color: var(--bb-accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bb-accent) 20%, transparent);
+    border-color: var(--bb-accent-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bb-accent) 25%, transparent);
   }
   .bb-field input[aria-invalid='true'],
   .bb-field textarea[aria-invalid='true'] {
@@ -440,6 +667,10 @@
     font-size: 12px;
     color: var(--bb-muted);
   }
+  .bb-field option {
+    background: var(--bb-surface);
+    color: var(--bb-ink);
+  }
   .bb-field .bb-error {
     color: var(--bb-danger);
   }
@@ -448,7 +679,7 @@
   .bb-notice {
     margin-top: 16px;
     padding: 12px 14px;
-    border-radius: 8px;
+    border-radius: var(--bb-radius);
     background: var(--bb-surface-2);
     font-size: 14px;
   }
@@ -457,14 +688,97 @@
     background: color-mix(in srgb, var(--bb-danger) 10%, var(--bb-surface));
   }
 
+  /*
+   * A button that opens a panel under it (shared/ui/dropdown.ts). The panel stays in the page
+   * while closed, so its links are there for search engines and the first tab press.
+   */
+  .bb-dd {
+    position: relative;
+  }
+  .bb-dd-panel {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    z-index: 2;
+    padding: 8px;
+    border: 1px solid var(--bb-glass-line);
+    border-radius: var(--bb-radius-l);
+    background: var(--bb-surface);
+    box-shadow: var(--bb-shadow-panel);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top left;
+    transition:
+      opacity 0.16s,
+      transform 0.2s var(--bb-ease),
+      visibility 0s 0.2s;
+  }
+  .bb-dd.open > .bb-dd-panel {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.16s,
+      transform 0.22s var(--bb-ease);
+  }
+  .bb-dd-trigger .chev {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    opacity: 0.7;
+    transition: rotate 0.2s;
+  }
+  .bb-dd.open > .bb-dd-trigger .chev {
+    rotate: 180deg;
+  }
+
+  /* one choice out of a few, side by side */
+  .bb-seg {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--bb-radius);
+    background: var(--bb-surface-2);
+  }
+  .bb-seg-item {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: var(--bb-radius-s);
+    color: var(--bb-ink-2);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .bb-seg-item:hover {
+    color: var(--bb-ink);
+  }
+  input:checked + .bb-seg-item,
+  .bb-seg-item[aria-current='true'],
+  .bb-seg-item[aria-pressed='true'] {
+    background: var(--bb-surface);
+    color: var(--bb-ink);
+    box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.35);
+  }
+  input:focus-visible + .bb-seg-item {
+    outline: 2px solid var(--bb-accent-text);
+    outline-offset: 2px;
+  }
+
   /* small popup menus (CDK menu panels) */
   .bb-menu {
     min-width: 190px;
     padding: 6px;
     background: var(--bb-surface);
-    border: 1px solid var(--bb-line);
-    border-radius: var(--bb-radius);
-    box-shadow: var(--bb-shadow);
+    border: 1px solid var(--bb-glass-line);
+    border-radius: var(--bb-radius-l);
+    box-shadow: var(--bb-shadow-panel);
     animation: bb-pop 0.16s ease-out;
   }
   .bb-menu-item {
@@ -474,7 +788,7 @@
     gap: 12px;
     width: 100%;
     padding: 9px 12px;
-    border-radius: 7px;
+    border-radius: var(--bb-radius-s);
     text-align: left;
     text-decoration: none;
     font-size: 14px;
@@ -491,263 +805,199 @@
     color: var(--bb-accent-text);
   }
 
-  /* tabs with an accent underline */
-  /* Short tab lists wrap on narrow screens; long ones (.bb-tabs-scroll) scroll sideways. */
+  /* tabs: one line that scrolls sideways when it does not fit, the active one underlined */
   .bb-tabs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 2px 28px;
+    gap: 4px;
     margin-top: 30px;
-  }
-  .bb-tabs-scroll {
-    flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    /* a fade on the right edge says there is more to scroll to */
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    border-bottom: 1px solid var(--bb-line);
   }
   .bb-tabs > button,
   .bb-tabs > a {
-    position: relative;
-    padding: 6px 0 10px;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: var(--bb-radius-s) var(--bb-radius-s) 0 0;
     font-size: 15px;
+    font-weight: 500;
     color: var(--bb-muted);
     white-space: nowrap;
     text-decoration: none;
     transition: color 0.2s;
   }
-  .bb-tabs > button::after,
-  .bb-tabs > a::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--bb-accent);
-    transform: scaleX(0);
-    transition: transform 0.3s var(--bb-ease-spring);
+  .bb-tabs > :focus-visible {
+    outline-offset: -3px;
   }
-  .bb-tabs > button:hover,
-  .bb-tabs > a:hover,
+  .bb-tabs > :is(button, a):hover,
   .bb-tabs > [aria-selected='true'],
   .bb-tabs > [aria-current='page'] {
     color: var(--bb-ink);
   }
-  .bb-tabs > [aria-selected='true']::after,
-  .bb-tabs > [aria-current='page']::after {
-    transform: none;
+  .bb-tabs > [aria-selected='true'],
+  .bb-tabs > [aria-current='page'] {
+    box-shadow: inset 0 -2px 0 var(--bb-accent);
   }
 
-  /* covers in grids and on the book page: the book turns like on a shelf (direction A) */
-  .bb-cover-turn {
-    box-shadow: 3px 4px 10px rgb(0 0 0 / 0.22);
-    transform: perspective(600px);
-    transform-origin: left center;
-    transition:
-      transform 0.45s var(--bb-ease-spring),
-      box-shadow 0.45s;
-  }
-  a:hover > .bb-cover-turn,
-  a:focus-visible > .bb-cover-turn,
-  .bb-cover-turn:is(:hover) {
-    transform: perspective(600px) translateY(-8px) rotateY(-14deg);
-    box-shadow: 10px 18px 26px -6px rgb(0 0 0 / 0.3);
+  /* tabs that do not fit fade out at the edge where more of them wait (narrow screens) */
+  @supports (animation-timeline: scroll(self inline)) {
+    .bb-tabs {
+      mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 var(--bb-fade-start) calc(100% - var(--bb-fade-end)),
+        transparent
+      );
+      animation: bb-tabs-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
   }
 
-  /* numbered reader list (owners, people, friends): direction B, no paper strips */
-  .bb-index {
-    max-width: 720px;
-    margin-top: 30px;
-    border-top: 1px solid var(--bb-ink);
-    counter-reset: bb-index;
-  }
-  .bb-index > li > a {
-    counter-increment: bb-index;
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1.5fr) minmax(0, 1fr) auto;
-    align-items: center;
+  /* tabs with something at the right end of their line (the view switch) */
+  .bb-tabs-row {
+    display: flex;
+    align-items: end;
     gap: 16px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--bb-line);
-    color: var(--bb-ink);
-    text-decoration: none;
-    animation: bb-up 0.45s var(--bb-ease) backwards;
-    transition:
-      padding-left 0.5s var(--bb-ease),
-      color 0.3s;
-  }
-  .bb-index > li > a::before {
-    content: counter(bb-index, decimal-leading-zero);
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    color: var(--bb-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .bb-index > li > a:hover,
-  .bb-index > li > a:focus-visible {
-    padding-left: 12px;
-    color: var(--bb-accent-text);
-  }
-  @media (max-width: 640px) {
-    .bb-index > li > a {
-      grid-template-columns: 32px minmax(0, 1fr) auto;
-    }
-    .bb-index .bb-index-col {
-      display: none;
-    }
-  }
-  /*
-   * A row with buttons: a button must not sit inside the row's link, so the <li> holds the
-   * link and an actions cell side by side, and draws the line under both.
-   */
-  .bb-index > li.bb-index-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 12px;
+    margin-top: 34px;
     border-bottom: 1px solid var(--bb-line);
   }
-  .bb-index > li.bb-index-row > a {
+  .bb-tabs-row > .bb-tabs {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
     border-bottom: 0;
   }
-  .bb-index-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
+  .bb-tabs small {
+    color: var(--bb-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
-  @media (max-width: 640px) {
-    .bb-index > li.bb-index-row {
-      grid-template-columns: minmax(0, 1fr);
+  .bb-tabs-end {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+  @media (max-width: 860px) {
+    .bb-tabs-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      border-bottom: 0;
     }
-    .bb-index > li.bb-index-row > a {
-      padding-bottom: 10px;
+    .bb-tabs-row > .bb-tabs {
+      border-bottom: 1px solid var(--bb-line);
     }
-    .bb-index-actions {
-      padding: 0 0 14px 44px;
-      justify-content: flex-start;
+    .bb-tabs-end {
+      margin: 14px 0 0;
     }
   }
 
-  /*
-   * Search box: a paper strip with a lifted end, drawn in CSS (it replaced img/search.png).
-   * ::before is the strip: rounded left end, the right end cut at 45deg (--cut wide),
-   * painted with gradients so drop-shadow follows the cut. ::after is the lifted corner inside
-   * that cut: one conic-gradient centred on the fold's inner point (58px 38.5px), masked to
-   * the strip's outline; it also shades the crease on its left and casts a soft shadow under
-   * its lower edge. The focus line is the input's own background, so ::after stays free.
-   */
+  /* a drop-down list of the browser, dressed like the other controls */
+  .bb-select {
+    position: relative;
+    flex: none;
+    /* browsers measure the longest option a little too short and then cut it */
+    padding-right: 6px;
+  }
+  .bb-select::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    width: 7px;
+    height: 7px;
+    border: solid var(--bb-muted);
+    border-width: 0 1.5px 1.5px 0;
+    pointer-events: none;
+    transform: translateY(-70%) rotate(45deg);
+  }
+  .bb-select > select {
+    width: calc(100% + 6px);
+    height: 40px;
+    padding: 0 34px 0 14px;
+    border: 1px solid var(--bb-line);
+    border-radius: var(--bb-radius);
+    background: var(--bb-ghost);
+    color: var(--bb-ink);
+    font-size: 14.5px;
+    text-overflow: ellipsis;
+    appearance: none;
+  }
+  .bb-select > select:hover {
+    border-color: var(--bb-line-2);
+    background: var(--bb-active);
+  }
+  .bb-select option {
+    background: var(--bb-surface);
+    color: var(--bb-ink);
+  }
+
+  /* search and filter fields: an icon inside the frame */
   .bb-search {
-    --cut: 56px;
-    --bb-strip: var(--bb-search-paper);
     position: relative;
     display: flex;
     align-items: center;
     max-width: 580px;
-    height: 58px;
-    padding: 0 64px 0 72px;
-    transition: transform 0.4s var(--bb-ease);
-  }
-  .bb-search::before,
-  .bb-search::after {
-    content: '';
-    position: absolute;
-    pointer-events: none;
-  }
-  .bb-search::before {
-    inset: -1px 9px 0 7px;
-    border-radius: 16px 0 0 16px;
-    background:
-      /* lit top and bottom edges */
-      linear-gradient(var(--bb-strip-edge), transparent 1.5px) left top / calc(100% - var(--cut))
-        100% no-repeat,
-      linear-gradient(to top, var(--bb-strip-edge), transparent 1px) left bottom /
-        calc(100% - var(--cut)) 100% no-repeat,
-      /* body */ linear-gradient(var(--bb-strip), var(--bb-strip)) left top /
-        calc(100% - var(--cut) + 1px) 100% no-repeat,
-      /* the 45deg cut */
-        linear-gradient(
-          to top right,
-          var(--bb-strip) calc(50% - 0.5px),
-          transparent calc(50% + 0.5px)
-        )
-        right top / var(--cut) 100% no-repeat;
-    filter: var(--bb-strip-shadow);
-  }
-  .bb-search::after {
-    /* 40px left of the cut (room for the crease shade) + the cut itself */
-    top: -1px;
-    bottom: 0;
-    right: 9px;
-    width: calc(40px + var(--cut));
-    background: conic-gradient(
-      from 300deg at 58px 38.5px,
-      transparent 0deg,
-      color-mix(in srgb, var(--bb-fold-shade) 9%, transparent) 34.9deg,
-      var(--bb-flap-from) 35.3deg,
-      var(--bb-flap) 70deg,
-      var(--bb-flap-to) 178deg,
-      color-mix(in srgb, var(--bb-fold-shade) 22%, transparent) 178.5deg,
-      color-mix(in srgb, var(--bb-fold-shade) 8%, transparent) 190deg,
-      transparent 205deg
-    );
-    mask:
-      linear-gradient(#000, #000) left / 40px 100% no-repeat,
-      linear-gradient(to top right, #000 calc(50% - 0.5px), transparent calc(50% + 0.5px)) right /
-        var(--cut) 100% no-repeat;
   }
   .bb-search > svg {
     position: absolute;
-    left: 31px;
-    top: 50%;
-    width: 28px;
-    height: 28px;
-    margin-top: -14px;
-    color: color-mix(in srgb, var(--bb-ink) 72%, transparent);
-  }
-  .bb-search:focus-within {
-    transform: translateY(-1px);
+    left: 15px;
+    width: 20px;
+    height: 20px;
+    color: var(--bb-muted);
+    pointer-events: none;
   }
   .bb-search input {
-    position: relative;
-    flex: 1;
-    align-self: stretch;
-    min-width: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 16px;
+    width: 100%;
+    height: 48px;
+    padding: 0 16px 0 46px;
+    border: 1px solid var(--bb-line-2);
+    border-radius: var(--bb-radius);
+    background: var(--bb-ghost);
     color: var(--bb-ink);
+    font-size: 16px;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
   }
   .bb-search input:focus {
     outline: none;
-    background: linear-gradient(var(--bb-accent), var(--bb-accent)) left bottom 12px / 100% 2px
-      no-repeat;
+    border-color: var(--bb-accent-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bb-accent) 25%, transparent);
   }
   .bb-search input::placeholder {
     color: var(--bb-muted);
+    opacity: 1;
   }
   .bb-search input::-webkit-search-cancel-button {
     display: none;
   }
-
-  /* a small uppercase heading above a group of results */
-  .bb-group-label {
-    margin-top: 40px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--bb-muted);
+  /* the pages that are about searching */
+  .bb-search-big {
+    max-width: 760px;
+  }
+  .bb-search-big > svg {
+    left: 20px;
+    width: 23px;
+    height: 23px;
+  }
+  .bb-search-big input {
+    height: 60px;
+    padding-left: 58px;
+    font-size: 19px;
   }
 
   /* CDK overlay: dialog backdrop */
   .bb-backdrop {
     background: var(--bb-scrim);
-    backdrop-filter: blur(3px);
+    backdrop-filter: blur(6px);
   }
   .bb-dialog {
     width: min(560px, calc(100vw - 32px));
@@ -755,9 +1005,10 @@
     overflow: auto;
     background: var(--bb-surface);
     color: var(--bb-ink);
-    border-radius: var(--bb-radius);
+    border: 1px solid var(--bb-glass-line);
+    border-radius: var(--bb-radius-l);
     padding: 28px;
-    box-shadow: 0 30px 80px rgb(0 0 0 / 0.3);
+    box-shadow: 0 40px 100px -30px rgb(0 0 0 / 0.7);
     animation: bb-pop 0.22s var(--bb-ease-spring);
   }
 }

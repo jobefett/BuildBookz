@@ -1,0 +1,214 @@
+/* over the wall of covers: the colour of the words, with the accent as a line under them */
+.asks {
+  color: var(--bb-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--bb-accent);
+  text-decoration-thickness: 2px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+}
+.recent,
+.feed {
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-surface);
+}
+/* as tall as the news beside it: the row of earlier books stays at the bottom */
+.recent {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 28px;
+  /* the newest book lights its corner of the card */
+  background:
+    radial-gradient(
+      110% 90% at 0% 0%,
+      color-mix(in oklab, var(--c2, transparent) 30%, transparent),
+      transparent 62%
+    ),
+    var(--bb-surface);
+}
+.latest {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  align-items: end;
+  gap: 28px;
+  margin-top: 22px;
+}
+.latest .cover {
+  display: block;
+  --bb-glow: 0 24px 70px -14px;
+}
+.latest-title {
+  font: 480 clamp(28px, 3vw, 40px) / 1.08 var(--font-voice);
+  letter-spacing: -0.022em;
+  overflow-wrap: break-word;
+}
+.latest-title a,
+.offer-title {
+  text-decoration: none;
+}
+.latest-title a:hover,
+.offer-title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.before {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 14px;
+  margin: auto 0 0;
+  padding: 28px 0 0;
+  list-style: none;
+}
+.before a {
+  display: block;
+}
+/* the whole shelf, as the last place in the row */
+.all a {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  min-height: 72px;
+  padding: 6px;
+  border: 1px dashed var(--bb-line-2);
+  border-radius: var(--bb-radius-s);
+  color: var(--bb-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+.all a:hover {
+  background: var(--bb-hover);
+}
+.all small {
+  display: block;
+  margin-top: 4px;
+  color: var(--bb-muted);
+  font-weight: 400;
+}
+
+.feed {
+  padding: 28px 24px 12px;
+}
+.feed ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.feed li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.feed li + li {
+  border-top: 1px solid var(--bb-line);
+}
+.feed li p {
+  font-size: 14.5px;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.feed li p a {
+  font-weight: 600;
+  text-decoration: none;
+}
+.feed li p a:hover {
+  text-decoration: underline;
+}
+.feed li .when {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  color: var(--bb-muted);
+  font-size: 13px;
+}
+.more {
+  margin: -12px 0 12px;
+}
+
+.part {
+  margin-top: 64px;
+}
+.part-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.offers > li {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background:
+    radial-gradient(
+      90% 120% at 0% 50%,
+      color-mix(in oklab, var(--c2) 20%, transparent),
+      transparent 70%
+    ),
+    var(--bb-surface);
+}
+.offer-title {
+  font: 600 19px / 1.2 var(--font-voice);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1060px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 860px) {
+  .grid {
+    margin-top: 36px;
+  }
+  .latest {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 20px;
+  }
+  /* one line that scrolls sideways, with room for a lifted book */
+  .before {
+    grid-template-columns: none;
+    grid-auto-columns: 64px;
+    grid-auto-flow: column;
+    /* holds the hidden titles, which would widen the page otherwise */
+    position: relative;
+    margin: 12px -8px 0;
+    padding: 16px 8px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .all {
+    width: 84px;
+  }
+}
+@media (max-width: 560px) {
+  .recent {
+    padding: 20px;
+  }
+  .feed {
+    padding: 20px 20px 8px;
+  }
+}

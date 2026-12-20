@@ -1,6 +1,7 @@
 import { inject, resource, signal } from '@angular/core';
 
 import { Auth } from '../auth/auth';
+import { onReturn } from '../layout/kept-pages';
 import { Shelf, type ShelfStatus } from './shelf';
 
 /** The signed-in reader's shelf status of the books a growing list shows. */
@@ -45,6 +46,17 @@ export function shelfLookup(bookIds: () => string[]): ShelfLookup {
       }
       return true;
     },
+  });
+
+  // back on a kept page: the reader may have shelved one of the books meanwhile
+  onReturn(async () => {
+    const user = auth.user()?.id;
+    const ids = [...known.keys()];
+    if (!user || user !== knownFor || !ids.length) return;
+    const found = await shelf.statusAmong(ids).catch(() => null);
+    if (!found || user !== knownFor) return;
+    for (const id of ids) known.set(id, found.get(id) ?? null);
+    version.update((value) => value + 1);
   });
 
   return {

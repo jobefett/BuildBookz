@@ -21,7 +21,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(Home);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('h1')?.textContent).toContain('Podeli svoje knjige');
+    expect(el.querySelector('h1')?.textContent).toContain('Pogledaj šta čitaju ljudi oko tebe.');
     expect(el.querySelector('a[href="/register"]')).not.toBeNull();
   });
 });

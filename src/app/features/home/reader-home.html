@@ -1,0 +1,277 @@
+<bb-page-head [books]="wall()">
+  <h1 class="bb-title">{{ greeting }}{{ name() ? ', ' + name() : '' }}.</h1>
+  <p class="bb-sub">
+    @if (offerCount(); as n) {
+      <ng-container i18n="@@home.lede.offers"
+        >{{ n }}
+        {n, plural,
+          one {knjiga sa tvoje liste želja se nudi}
+          few {knjige sa tvoje liste želja se nude}
+          other {knjiga sa tvoje liste želja se nudi}
+        }
+        za razmenu.</ng-container
+      >&ngsp;
+    }
+    @if (waiting(); as n) {
+      <a
+        class="bb-link asks"
+        routerLink="/trades"
+        [queryParams]="{ tab: 'received' }"
+        i18n="@@home.lede.waiting"
+        >{{ n }}
+        {n, plural,
+          one {zahtev za razmenu čeka}
+          few {zahteva za razmenu čekaju}
+          other {zahteva za razmenu čeka}
+        }
+        tvoj odgovor.</a
+      >
+    }
+    @if (!offerCount() && !waiting()) {
+      @if (news.items().length) {
+        <ng-container i18n="@@home.lede.news">Evo šta je novo kod tvojih prijatelja.</ng-container>
+      } @else {
+        <ng-container i18n="@@home.lede.start"
+          >Pronađi sledeću knjigu ili čitaoca sličnog ukusa.</ng-container
+        >
+      }
+    }
+  </p>
+</bb-page-head>
+
+<div [bbShines]="shown()">
+  <div class="grid">
+    <section
+      class="recent"
+      aria-labelledby="home-recent"
+      [attr.data-book]="recent()?.latest?.book?.id"
+      [style.--c2]="recent()?.latest ? accent(recent()!.latest.book) : null"
+    >
+      <h2 id="home-recent" class="bb-part-title" i18n="@@home.recent">Nedavno na tvojoj polici</h2>
+      @if (recent(); as recent) {
+        @if (recent.latest; as latest) {
+          <div class="latest">
+            <a
+              class="cover bb-turns"
+              [routerLink]="['/books', latest.book.slug]"
+              tabindex="-1"
+              aria-hidden="true"
+              ><bb-book [book]="latest.book" large
+            /></a>
+            <div class="min-w-0">
+              <p class="latest-title">
+                <a [routerLink]="['/books', latest.book.slug]">{{ latest.book.title }}</a>
+              </p>
+              <p class="mt-2 text-muted">
+                @if (latest.book.authors.length) {
+                  {{ latest.book.authors.join(', ') }},
+                }
+                <ng-container i18n="@@home.recent.since"
+                  >na polici od {{ latest.created_at | date: 'mediumDate' }}</ng-container
+                >
+              </p>
+              <p class="mt-4 flex items-center gap-2.5">
+                @if (latest.rating) {
+                  <bb-stars class="text-lg" [value]="latest.rating" />
+                  <span class="text-sm text-muted" i18n="@@home.recent.myRating">tvoja ocena</span>
+                } @else {
+                  <a
+                    class="bb-link text-sm"
+                    [routerLink]="['/books', latest.book.slug]"
+                    i18n="@@home.recent.rate"
+                    >Oceni je</a
+                  >
+                }
+              </p>
+            </div>
+          </div>
+          <ul class="before">
+            @for (entry of recent.before; track entry.book.id) {
+              <li class="bb-turns" [attr.data-book]="entry.book.id">
+                <a [routerLink]="['/books', entry.book.slug]"
+                  ><bb-book [book]="entry.book" /><span class="sr-only">{{
+                    entry.book.title
+                  }}</span></a
+                >
+              </li>
+            }
+            <li class="all">
+              <a routerLink="/library"
+                ><span i18n="@@home.recent.all">Cela biblioteka</span
+                ><small i18n="@@count.books"
+                  >{{ recent.owned }}
+                  {recent.owned, plural, one {knjiga} few {knjige} other {knjiga}}</small
+                ></a
+              >
+            </li>
+          </ul>
+        } @else {
+          <p class="mt-5 max-w-[46ch] text-ink-2" i18n="@@home.recent.empty">
+            Polica je još prazna. Dodaj knjige koje imaš, pa ćemo ti pokazati ko ih još voli.
+          </p>
+          <a
+            class="bb-btn bb-btn-primary mt-5 self-start"
+            routerLink="/books/add"
+            i18n="@@library.addFirst"
+            >+ Dodaj prvu knjigu</a
+          >
+        }
+      } @else if (settled()) {
+        <bb-skeleton class="mt-6" kind="text" [rows]="3" />
+      }
+    </section>
+
+    <section class="feed" aria-labelledby="home-feed">
+      <h2 id="home-feed" class="bb-part-title" i18n="@@home.feed">Kod prijatelja</h2>
+      @if (news.items().length) {
+        <ul>
+          @for (item of news.items(); track item.reader.id + item.kind + item.at) {
+            <li [attr.data-book]="item.book.id">
+              <bb-avatar [person]="item.reader" [size]="36" />
+              <div class="min-w-0">
+                <p>
+                  <a [routerLink]="['/u', item.reader.username]">{{
+                    item.reader.display_name.split(' ')[0] || item.reader.username
+                  }}</a>
+                  &ngsp;<ng-container i18n="@@home.feed.did">{item.kind, select,
+                    added {stavlja na policu}
+                    wants {želi}
+                    rated {ocenjuje}
+                    other {piše recenziju za}
+                  }</ng-container
+                  >&ngsp;
+                  <a [routerLink]="['/books', item.book.slug]">{{ item.book.title }}</a>
+                  @if (item.more) {
+                    &ngsp;
+                    <ng-container i18n="@@home.feed.more"
+                      >i još {{ item.more }}
+                      {item.more, plural, one {knjigu} few {knjige} other {knjiga}}</ng-container
+                    >
+                  }
+                </p>
+                <p class="when">
+                  @if (item.rating && !item.more) {
+                    <bb-stars [value]="item.rating" />
+                  }
+                  <time [attr.datetime]="item.at">{{ item.at | bbDaysAgo }}</time>
+                </p>
+              </div>
+              <a
+                class="cover bb-turns"
+                [routerLink]="['/books', item.book.slug]"
+                tabindex="-1"
+                aria-hidden="true"
+                ><bb-book [book]="item.book"
+              /></a>
+            </li>
+          }
+        </ul>
+        <bb-load-more class="more" [list]="news" skeleton="text" />
+      } @else if (news.ready()) {
+        <p class="mt-5 text-ink-2" i18n="@@home.feed.empty">
+          Ovde se vidi šta prijatelji stavljaju na police, ocenjuju i o čemu pišu.
+        </p>
+        <a class="bb-btn mt-5 mb-3" routerLink="/people" i18n="@@home.feed.find">Pronađi čitaoce</a>
+      } @else if (news.pending()) {
+        <bb-skeleton class="mt-6 mb-4" kind="text" [rows]="3" />
+      }
+    </section>
+  </div>
+
+  @if (offers().length) {
+    <section class="part" aria-labelledby="home-offers">
+      <div class="part-head">
+        <h2 id="home-offers" class="bb-part-title" i18n="@@home.offers">Nude se, a želiš ih</h2>
+        <a
+          class="bb-link"
+          routerLink="/trades"
+          [queryParams]="{ tab: 'offers' }"
+          i18n="@@home.offers.all"
+          >Sve što se nudi</a
+        >
+      </div>
+      <ul class="offers">
+        @for (offer of offers(); track offer.book.id) {
+          <li [attr.data-book]="offer.book.id" [style.--c2]="accent(offer.book)">
+            <a
+              class="cover bb-turns"
+              [routerLink]="['/books', offer.book.slug]"
+              tabindex="-1"
+              aria-hidden="true"
+              ><bb-book [book]="offer.book"
+            /></a>
+            <div class="min-w-0">
+              <a class="offer-title" [routerLink]="['/books', offer.book.slug]">{{
+                offer.book.title
+              }}</a>
+              <p class="text-sm text-muted">
+                <a class="text-ink-2" [routerLink]="['/u', offer.owner.username]">{{
+                  offer.owner.display_name || offer.owner.username
+                }}</a>{{ offer.owner.city ? ', ' + offer.owner.city : '' }}
+                @if (offer.otherOwners) {
+                  <ng-container i18n="@@home.offers.others"
+                    >i još {{ offer.otherOwners }}
+                    {offer.otherOwners, plural,
+                      one {čitalac}
+                      few {čitaoca}
+                      other {čitalaca}
+                    }</ng-container
+                  >
+                }
+              </p>
+              <bb-condition class="mt-2" [value]="offer.condition" />
+              <div class="mt-3">
+                <bb-ask-trade
+                  [book]="offer.book"
+                  [owner]="offer.owner"
+                  [asked]="offer.asked"
+                  (sent)="asked(offer)"
+                />
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (suggestions().length) {
+    <section class="part" aria-labelledby="home-for-you">
+      <div class="part-head">
+        <h2 id="home-for-you" class="bb-part-title">
+          @if (personal()) {
+            <ng-container i18n="@@home.forYou">Za tebe</ng-container>
+          } @else {
+            <ng-container i18n="@@home.popular">Najviše na policama</ng-container>
+          }
+        </h2>
+        @if (personal()) {
+          <a
+            class="bb-link"
+            routerLink="/similar"
+            [queryParams]="{ tab: 'books' }"
+            i18n="@@home.forYou.all"
+            >Po sličnom ukusu</a
+          >
+        } @else {
+          <a class="bb-link" routerLink="/books" i18n="@@home.allBooks">Sve knjige</a>
+        }
+      </div>
+      <bb-book-gallery
+        strip
+        [items]="suggestions()"
+        i18n-label="@@home.forYou"
+        label="Za tebe"
+        [shelf]="shelf"
+        [note]="personal() ? note : null"
+      />
+      <ng-template #note [bbBookNote]="suggestions()" let-item>
+        <span i18n="@@similar.likedBy">{item.likedBy, plural,
+          one {sviđa se {{ item.likedBy }} čitaocu}
+          few {sviđa se {{ item.likedBy }} čitaoca}
+          other {sviđa se {{ item.likedBy }} čitalaca}
+        }</span>
+      </ng-template>
+    </section>
+  }
+</div>

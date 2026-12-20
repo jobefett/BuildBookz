@@ -1,0 +1,214 @@
+.totals {
+  max-width: 44ch;
+  margin-top: 14px;
+  color: var(--bb-ink-2);
+  font: 400 24px/1.45 var(--font-voice);
+  text-wrap: pretty;
+}
+.totals b {
+  color: var(--bb-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin-top: 18px;
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+
+/* the first three as cards in the light of their covers, the others in lines */
+.ranks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ranks li:not(.big) {
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--bb-line);
+}
+.ranks a {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}
+.what {
+  display: grid;
+  min-width: 0;
+}
+.what b {
+  font: 600 17px/1.3 var(--font-voice);
+  letter-spacing: -0.01em;
+}
+.ranks a:hover .what b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+small,
+.number {
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+.number {
+  white-space: nowrap;
+}
+.average {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranks li:not(.big) a {
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 18px;
+  padding: 8px;
+}
+.ranks li:not(.big) a:hover {
+  background: var(--bb-hover);
+}
+.ranks li:not(.big) .what b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ranks li:not(.big) bb-book {
+  perspective: 420px;
+}
+.ranks li:not(.big) .how {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rated li:not(.big) .how {
+  justify-content: flex-end;
+}
+.rated li:not(.big) .number {
+  width: 74px;
+  text-align: right;
+}
+
+.big {
+  margin-bottom: 22px;
+}
+.big:not(:nth-child(3)) {
+  margin-right: 16px;
+}
+.big a {
+  grid-template-columns: 124px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 14px 24px;
+  height: 100%;
+  padding: 24px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background:
+    linear-gradient(125deg, color-mix(in oklab, var(--c) 20%, transparent), transparent 62%),
+    var(--bb-surface);
+}
+.big bb-book {
+  grid-row: 1 / -1;
+  align-self: end;
+}
+.big .what {
+  align-self: end;
+}
+.big .what b {
+  font-size: 23px;
+  line-height: 1.16;
+  letter-spacing: -0.018em;
+  overflow-wrap: break-word;
+}
+.big .what small {
+  margin-top: 5px;
+}
+.big .how {
+  display: grid;
+  gap: 8px;
+}
+/* the books of a number stand on a little shelf */
+.big app-copies {
+  margin-left: 4px;
+}
+.big app-copies + .number {
+  padding-top: 8px;
+  border-top: 4px solid var(--bb-ledge);
+}
+.big .average {
+  font: 600 38px/1 var(--font-voice);
+}
+
+.genres {
+  display: grid;
+  gap: 6px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.genres li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: end;
+  gap: 24px;
+  padding-top: 12px;
+}
+.genres li:is(:hover, :focus-within) {
+  z-index: 2;
+}
+.genres a {
+  display: grid;
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+}
+.genres a b {
+  font: 600 20px/1.2 var(--font-voice);
+}
+.genres a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1060px) {
+  .big a {
+    grid-template-columns: 92px minmax(0, 1fr);
+    padding: 18px;
+  }
+}
+@media (max-width: 860px) {
+  .ranks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .big,
+  .big:not(:nth-child(3)) {
+    margin: 0 0 12px;
+  }
+  .genres li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .genres a {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+}
+@media (max-width: 560px) {
+  .totals {
+    font-size: 20px;
+  }
+  .ranks li:not(.big) a {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 4px 14px;
+  }
+  .ranks li:not(.big) bb-book {
+    grid-row: 1 / span 2;
+  }
+  .rated li:not(.big) .how {
+    justify-content: flex-start;
+  }
+}

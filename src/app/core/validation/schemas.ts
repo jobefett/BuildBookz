@@ -1,4 +1,5 @@
-import { z } from 'zod';
+// `import { z }` would bring the messages of every language Zod knows (about 300 kB)
+import * as z from 'zod';
 
 // Our Content-Security-Policy forbids eval; without this Zod probes `new Function` on first
 // use (caught, but reported as a CSP violation) before falling back to the same code path.

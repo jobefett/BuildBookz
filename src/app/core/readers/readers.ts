@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { Auth } from '../auth/auth';
+import type { BookCard, ListBook } from '../books/books';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { plainText, searchWords } from '../search/words';
 import { Supabase } from '../supabase/supabase';
@@ -25,7 +26,13 @@ export interface ReaderCounts {
   review_count: number;
 }
 
-/** A reader on "Similar taste": how many books both keep and how well they match (0–100). */
+/** A book on a similar reader's shelf; `shared`: the signed-in reader has it too. */
+export type SharedBook = PreviewBook & { shared: boolean };
+
+/**
+ * A reader on "Similar taste": how many books both keep, how well they match (0–100) and their
+ * shelf, the shared books first.
+ */
 export interface SimilarReader {
   id: string;
   username: string;
@@ -34,17 +41,37 @@ export interface SimilarReader {
   avatar_url: string | null;
   shared_count: number;
   match: number;
+  books: SharedBook[];
 }
 
 /** A book on "Books for you": liked by readers of similar taste, not on the reader's shelf. */
-export interface RecommendedBook {
-  id: string;
-  slug: string;
-  title: string;
-  authors: string[];
-  cover_url: string | null;
+export type RecommendedBook = BookCard & {
   score: number;
   recommender_count: number;
+};
+
+/** A review the reader wrote, with the book it is about. */
+export interface BookReviewed {
+  rating: number;
+  body: string;
+  created_at: string;
+  book: ListBook;
+}
+
+/** A book on a shelf in miniature. */
+export type PreviewBook = Pick<
+  ListBook,
+  'id' | 'slug' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'pages'
+>;
+
+/** A reader in a list, with the newest books of their shelf. */
+export type ReaderOnShelf = ReaderCard & { books: PreviewBook[] };
+
+/** A reader with the newest books of their shelf (the guest home page). */
+export interface ReaderShelf {
+  reader: Omit<ReaderCard, 'book_count'>;
+  owned_count: number;
+  books: PreviewBook[];
 }
 
 export interface ReaderFilter {
@@ -59,6 +86,9 @@ export interface ReaderFilter {
 const CARD_COLUMNS = 'id, username, display_name, city, avatar_url, book_count';
 const COUNT_COLUMNS =
   'book_count, owned_count, wishlist_count, read_count, trade_count, review_count';
+/** Books on a shelf in miniature: on a similar reader's or a friend's card, and on others. */
+const SHARED_SHELF = 40;
+const SHELF = 30;
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 
 /** Readers who chose a username: lists, search, counts and "Similar taste". */
@@ -86,6 +116,65 @@ export class Readers {
         .range(...rangeOf(page));
       return toPage((data ?? []).flatMap(toCard), page.limit, count);
     });
+  }
+
+  /** The same list, every reader with their shelf in miniature. */
+  async listShelves(filter: ReaderFilter, page: PageRequest): Promise<Page<ReaderOnShelf>> {
+    const { rows, ...rest } = await this.list(filter, page);
+    const ids = rows.map(({ id }) => id);
+    const books = await this.supabase.cached(`shelves.${ids.join()}`, () =>
+      this.previews(ids, SHELF),
+    );
+    return { rows: rows.map((row) => ({ ...row, books: booksOf(books, row.id) })), ...rest };
+  }
+
+  /** The readers with the most books on the shelf, each with the newest of them. */
+  async shelves(readers: number, booksEach: number): Promise<ReaderShelf[]> {
+    if (!this.supabase.client) return [];
+    return this.supabase.cached('readers.shelves', async () => {
+      const { data } = await this.supabase.db
+        .from('reader_cards')
+        .select('id, username, display_name, city, avatar_url, book_count, owned_count')
+        .gt('owned_count', 0)
+        .order('owned_count', { ascending: false })
+        .order('username', { ascending: true })
+        .limit(readers);
+      const rows = (data ?? []).flatMap((row) =>
+        toCard(row).map(({ id, username, display_name, city, avatar_url }) => ({
+          reader: { id, username, display_name, city, avatar_url },
+          owned_count: row.owned_count ?? 0,
+        })),
+      );
+      const books = await this.previews(
+        rows.map(({ reader }) => reader.id),
+        booksEach,
+      );
+      return rows.map((row) => ({ ...row, books: booksOf(books, row.reader.id) }));
+    });
+  }
+
+  /** The newest books these readers own. */
+  private async previews(readers: string[], size: number): Promise<BookOnShelf<PreviewBook>[]> {
+    if (!readers.length || !this.supabase.client) return [];
+    const { data } = await this.supabase.db.rpc('shelf_previews', { readers, size });
+    return data ?? [];
+  }
+
+  /**
+   * The shelves of readers the signed-in reader compares with (similar readers, friends): the
+   * books both have first.
+   */
+  async sharedShelves(readers: string[]): Promise<ReadonlyMap<string, SharedBook[]>> {
+    const books = await this.supabase.cached(`shelves.shared.${readers.join()}`, () =>
+      this.compared(readers),
+    );
+    return new Map(readers.map((id) => [id, booksOf(books, id)]));
+  }
+
+  private async compared(readers: string[]): Promise<BookOnShelf<SharedBook>[]> {
+    if (!readers.length || !this.auth.user() || !this.supabase.client) return [];
+    const { data } = await this.supabase.db.rpc('similar_shelves', { readers, size: SHARED_SHELF });
+    return data ?? [];
   }
 
   /** Shelf and review counts of one reader; null when they have no username yet. */
@@ -121,7 +210,9 @@ export class Readers {
         .order('shared_count', { ascending: false })
         .order('username', { ascending: true })
         .range(...rangeOf(page));
-      return toPage(data, page.limit);
+      const { rows, ...rest } = toPage(data, page.limit);
+      const books = await this.compared(rows.map(({ id }) => id));
+      return { rows: rows.map((row) => ({ ...row, books: booksOf(books, row.id) })), ...rest };
     });
   }
 
@@ -140,6 +231,33 @@ export class Readers {
       return toPage(data, page.limit);
     });
   }
+
+  /** The reviews a reader wrote, newest first (ratings without text are not reviews). */
+  async reviews(readerId: string, page: PageRequest): Promise<Page<BookReviewed>> {
+    if (!this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`reviews.by.${readerId}.${page.offset}`, async () => {
+      const { data } = await this.supabase.db
+        .from('reviews')
+        .select(
+          'rating, body, created_at, book:books!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres)',
+        )
+        .eq('user_id', readerId)
+        .not('body', 'is', null)
+        .order('created_at', { ascending: false })
+        .order('book_id', { ascending: true })
+        .range(...rangeOf(page));
+      return toPage(
+        (data ?? []).map((row) => ({ ...row, body: row.body ?? '' })),
+        page.limit,
+      );
+    });
+  }
+}
+
+type BookOnShelf<T> = T & { reader_id: string };
+
+function booksOf<T>(books: readonly BookOnShelf<T>[], readerId: string): BookOnShelf<T>[] {
+  return books.filter((book) => book.reader_id === readerId);
 }
 
 function toCard(row: {

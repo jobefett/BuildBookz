@@ -1,8 +1,7 @@
 <h1 class="bb-title" i18n="@@search.title">Pretraga</h1>
-<p class="bb-sub" i18n="@@search.sub">Knjige, autori, čitaoci i gradovi.</p>
 
-<form class="mt-8.5" role="search" (submit)="$event.preventDefault(); commit()">
-  <label class="bb-search">
+<form class="mt-6" role="search" (submit)="$event.preventDefault(); commit()">
+  <label class="bb-search bb-search-big">
     <svg lucideSearch aria-hidden="true"></svg>
     <span class="sr-only" i18n="@@search.label">Pojam za pretragu</span>
     <input
@@ -12,7 +11,7 @@
       autocomplete="off"
       enterkeyhint="search"
       i18n-placeholder="@@search.placeholder"
-      placeholder="Na primer: Asimov, Dune, Beograd…"
+      placeholder="Naslov, autor, ISBN, čitalac ili grad"
       [bbValue]="text()"
       (input)="onInput($any($event.target).value)"
     />
@@ -21,57 +20,68 @@
 
 <div aria-live="polite" [attr.aria-busy]="searching()">
   @if (!searchable()) {
-    <p class="mt-10 flex flex-wrap items-center gap-2 text-muted">
+    <p class="mt-6 flex flex-wrap items-center gap-2 text-muted">
       <span i18n="@@search.try">Probaj:</span>
       @for (example of examples; track example) {
-        <button type="button" class="bb-btn bb-btn-ghost bb-btn-sm" (click)="try(example)">
+        <button type="button" class="bb-btn bb-btn-sm" (click)="try(example)">
           {{ example }}
         </button>
       }
     </p>
   } @else {
     @if (bookList.items().length) {
-      <h2 class="bb-group-label" i18n="@@search.books">Knjige ({{ bookList.total() }})</h2>
-      <div
-        class="bb-busy mt-9 flex max-w-[640px] flex-col gap-6.5"
-        [attr.aria-busy]="bookList.loading() && !bookList.loadingMore()"
-      >
-        @for (book of bookList.items(); track book.id; let i = $index) {
-          <bb-book-row [book]="book" [index]="i">
-            @if (book.avg_rating !== null) {
-              <span class="inline-flex items-center gap-1.5 text-[15px] whitespace-nowrap">
-                <i class="text-accent not-italic" aria-hidden="true">★</i>
-                <span class="sr-only" i18n="@@search.avg">Prosečna ocena</span>
-                {{ book.avg_rating | number: '1.1-1' }}
-              </span>
-            }
-          </bb-book-row>
-        }
-      </div>
-      <bb-load-more [list]="bookList" />
+      <section aria-labelledby="search-books">
+        <div class="mt-11 mb-7 flex flex-wrap items-center justify-between gap-4">
+          <h2 id="search-books" class="bb-part-title" i18n="@@search.books">
+            Knjige ({{ bookList.total() }})
+          </h2>
+          <bb-view-switch />
+        </div>
+        <bb-book-list
+          [items]="bookItems()"
+          i18n-label="@@catalogue.title"
+          label="Knjige"
+          [busy]="bookList.loading() && !bookList.loadingMore()"
+          [shelf]="shelf"
+        />
+        <bb-load-more class="mt-2" [list]="bookList" skeleton="books" />
+      </section>
     }
 
     @if (readerList.items().length) {
-      <h2 class="bb-group-label" i18n="@@search.readers">Čitaoci ({{ readerList.total() }})</h2>
-      <ol
-        class="bb-index bb-busy"
-        [attr.aria-busy]="readerList.loading() && !readerList.loadingMore()"
-      >
-        @for (reader of readerList.items(); track reader.id; let i = $index) {
-          <li>
-            <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
-              ><bb-reader-entry [reader]="reader">
-                <span bbCol>{{ reader.city }}</span>
-                <span class="text-[13px] whitespace-nowrap text-muted" i18n="@@search.readerBooks"
+      <section class="mt-11" aria-labelledby="search-readers">
+        <h2 id="search-readers" class="bb-part-title" i18n="@@search.readers">
+          Čitaoci ({{ readerList.total() }})
+        </h2>
+        <ol
+          class="bb-busy mt-5 grid gap-3.5"
+          [bbShines]="shelved()"
+          [attr.aria-busy]="readerList.loading() && !readerList.loadingMore()"
+        >
+          @for (reader of readerList.items(); track reader.id) {
+            <li>
+              <bb-reader-card [person]="reader" [books]="reader.books" [label]="shelfLabel(reader)">
+                {{ reader.city ? reader.city + ', ' : ''
+                }}<ng-container i18n="@@people.books"
                   >{{ reader.book_count }}
-                  {reader.book_count, plural, one {knjiga} few {knjige} other {knjiga}}</span
+                  {reader.book_count, plural,
+                    one {knjiga}
+                    few {knjige}
+                    other {knjiga}
+                  }</ng-container
                 >
-              </bb-reader-entry></a
-            >
-          </li>
-        }
-      </ol>
-      <bb-load-more [list]="readerList" skeleton="reader" />
+                <bb-friend-button
+                  act
+                  [reader]="reader"
+                  [relation]="relations.of(reader.id)"
+                  (changed)="relations.set(reader.id, $event)"
+                />
+              </bb-reader-card>
+            </li>
+          }
+        </ol>
+        <bb-load-more [list]="readerList" skeleton="card" />
+      </section>
     }
 
     @if (
@@ -79,7 +89,7 @@
       !bookList.items().length &&
       !readerList.items().length
     ) {
-      <bb-skeleton class="mt-9" [rows]="4" />
+      <bb-skeleton class="mt-11" kind="books" [rows]="6" />
     }
 
     @if (nothingFound()) {

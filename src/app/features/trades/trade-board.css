@@ -1,0 +1,81 @@
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.board {
+  display: grid;
+  gap: 14px;
+}
+.item {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 22px;
+  padding: 20px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background:
+    radial-gradient(
+      70% 140% at 0% 50%,
+      color-mix(in oklab, var(--c2) 18%, transparent),
+      transparent 70%
+    ),
+    var(--bb-surface);
+}
+.cover {
+  display: block;
+  align-self: start;
+}
+h2 {
+  font-size: 23px;
+  line-height: 1.2;
+}
+h2 a {
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+h2 a:hover,
+.who a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--bb-muted);
+}
+.readers {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.readers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.who {
+  flex: 1;
+  min-width: 180px;
+  font-size: 14.5px;
+}
+.who a {
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 560px) {
+  .item {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+  /* the name keeps the line to itself, the condition and the button share the next one */
+  .who {
+    min-width: calc(100% - 38px);
+  }
+}

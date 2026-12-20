@@ -1,0 +1,290 @@
+:host {
+  position: fixed;
+  top: 12px;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  padding-inline: var(--bb-gutter);
+  pointer-events: none;
+}
+.bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 16px;
+  max-width: calc(var(--bb-page) - 2 * var(--bb-gutter));
+  height: 60px;
+  margin: 0 auto;
+  padding: 0 10px 0 18px;
+  pointer-events: auto;
+}
+/* the glass is a layer of its own: a filter on the bar itself would also blur its panels */
+.bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--bb-glass-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-glass);
+  backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: var(--bb-shadow);
+  transition: background 0.3s;
+}
+:host(.scrolled) .bar::before {
+  background: var(--bb-glass-strong);
+}
+bb-logo {
+  top: -12px;
+  left: 22px;
+}
+:host(.scrolled) bb-logo {
+  --logo-h: 92px;
+}
+
+/* ---------- menu ---------- */
+.menu {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  gap: 8px;
+}
+.top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--bb-radius-s);
+  color: var(--bb-ink-2);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.top:hover,
+.open > .top {
+  background: var(--bb-hover);
+  color: var(--bb-ink);
+}
+.top[aria-current='page'],
+.top.current {
+  background: var(--bb-active);
+  color: var(--bb-ink);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bb-accent);
+}
+.panel {
+  width: 330px;
+}
+.item {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--bb-radius);
+  text-align: left;
+  text-decoration: none;
+}
+.item:hover,
+.item:focus-visible {
+  background: var(--bb-hover);
+}
+.item[aria-current='page'] {
+  background: var(--bb-active);
+}
+.item b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.item small {
+  color: var(--bb-muted);
+  font-size: 13px;
+}
+.ico {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border-radius: var(--bb-radius-s);
+  background: var(--bb-surface-2);
+  color: var(--bb-accent-text);
+}
+.guest-note {
+  margin-top: 6px;
+  padding: 12px 10px 8px;
+  border-top: 1px solid var(--bb-line);
+  color: var(--bb-muted);
+  font-size: 13.5px;
+}
+
+/* ---------- search, look, account ---------- */
+.end {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+}
+.search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  background: var(--bb-ghost);
+  color: var(--bb-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.search:hover {
+  border-color: var(--bb-line-2);
+  color: var(--bb-ink-2);
+}
+kbd {
+  padding: 2px 7px;
+  border-radius: var(--bb-radius-xs);
+  background: var(--bb-surface-2);
+  font: 500 12px/1.4 var(--font-sans);
+}
+.look .panel,
+.account .panel {
+  left: auto;
+  right: 0;
+  transform-origin: top right;
+}
+.look .panel {
+  right: -52px;
+  width: 372px;
+  max-height: calc(100dvh - 110px);
+  padding: 18px;
+  overflow-y: auto;
+}
+.gear {
+  transition: rotate 0.5s var(--bb-ease-spring);
+}
+.look.open .gear {
+  rotate: 60deg;
+}
+.me {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--bb-ink-2);
+}
+.me bb-avatar {
+  display: block;
+}
+.account .panel {
+  width: 260px;
+}
+.account .item {
+  grid-template-columns: 22px minmax(0, 1fr);
+  padding: 10px 12px;
+  font-size: 14.5px;
+}
+.account .item svg {
+  color: var(--bb-muted);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 8px 10px 12px;
+  border-bottom: 1px solid var(--bb-line);
+}
+
+/* a guest's bar also holds two buttons, so search is an icon there; on smaller screens always */
+.short {
+  width: 40px;
+  padding: 0;
+}
+.short .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.short kbd {
+  display: none;
+}
+@media (max-width: 1240px) {
+  .search {
+    width: 40px;
+    padding: 0;
+  }
+  .search .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .search kbd {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  :host {
+    top: 8px;
+  }
+  .bar {
+    grid-template-columns: 1fr auto;
+    height: 56px;
+  }
+  .menu,
+  .sign-in {
+    display: none;
+  }
+  .end {
+    grid-column: 2;
+  }
+  bb-logo {
+    --logo-w: 132px;
+    --logo-h: 88px;
+    --logo-size: 19.5px;
+    --logo-word-top: 6px;
+    top: -8px;
+    left: 12px;
+  }
+  :host(.scrolled) bb-logo {
+    --logo-h: 80px;
+  }
+  /* the panels take the whole width of the bar */
+  .look,
+  .account {
+    position: static;
+  }
+  .look .panel {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: calc(100dvh - 170px);
+  }
+}
+@media (max-width: 560px) {
+  .search {
+    display: none; /* the bottom bar has search */
+  }
+}
+/* the narrowest phones: a guest's sign-up button needs the gear's place ("Meni" has it too) */
+@media (max-width: 350px) {
+  .bar:has(.sign-in) .look > button {
+    display: none;
+  }
+}

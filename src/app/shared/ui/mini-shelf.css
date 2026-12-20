@@ -1,0 +1,104 @@
+:host {
+  display: block;
+}
+ul {
+  display: flex;
+  align-items: flex-end;
+  min-height: 62px;
+  margin: 0;
+  padding: 0 5px 9px;
+  background:
+    linear-gradient(var(--bb-ledge-top), var(--bb-ledge-top)) 0 calc(100% - 8px) / 100% 1px
+      no-repeat,
+    linear-gradient(var(--bb-ledge), var(--bb-ledge-front)) 0 calc(100% - 2px) / 100% 6px no-repeat;
+  list-style: none;
+}
+/* a long shelf gets thinner books */
+li {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+li:is(:hover, :focus-within, .up) {
+  z-index: 2;
+}
+/* shelves compared by their length: the longest fills at most the whole ledge */
+.even li {
+  flex: none;
+  width: min(22px, 100% / var(--room));
+}
+/* not shared with the signed-in reader: it steps back, after a little space */
+li:not(.dim) + .dim {
+  margin-left: 9px;
+}
+.dim:not(:hover, :focus-within, .up) a {
+  opacity: 0.34;
+}
+a {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  border-radius: 1.5px 1.5px 0 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.3),
+      transparent 22%,
+      rgb(255 255 255 / 0.16) 45%,
+      transparent 70%,
+      rgb(0 0 0 / 0.24)
+    ),
+    linear-gradient(var(--c2), var(--c2)) 0 5px / 100% 2px no-repeat,
+    linear-gradient(var(--c2), var(--c2)) 0 calc(100% - 10px) / 100% 1px no-repeat,
+    var(--c1);
+  box-shadow: 1px 0 0 var(--bb-surface);
+  transition:
+    opacity 0.2s,
+    transform 0.35s var(--bb-ease-spring);
+}
+a:focus-visible {
+  outline-offset: 1px;
+}
+.peek {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  width: 84px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: calc(-50% + var(--shift, 0px)) 8px;
+  /* small while hidden, so that it never makes the page wider at the end of a shelf */
+  scale: 0.2;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.2s,
+    scale 0.3s var(--bb-ease),
+    translate 0.35s var(--bb-ease),
+    visibility 0.2s;
+}
+.peek bb-book-cover {
+  box-shadow: 0 16px 28px -12px rgb(0 0 0 / 0.6);
+}
+a:focus-visible,
+.up a {
+  transform: translateY(-7px);
+}
+a:focus-visible .peek,
+.up .peek {
+  opacity: 1;
+  visibility: visible;
+  translate: calc(-50% + var(--shift, 0px)) 0;
+  scale: 1;
+}
+@media (hover: hover) {
+  li:hover a {
+    transform: translateY(-7px);
+  }
+  li:hover .peek {
+    opacity: 1;
+    visibility: visible;
+    translate: calc(-50% + var(--shift, 0px)) 0;
+    scale: 1;
+  }
+}

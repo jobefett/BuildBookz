@@ -1,5 +1,6 @@
 import { type Signal, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 
+import { onReturn } from '../layout/kept-pages';
 import { AppSettled } from './settled';
 
 /** One page of a list: its rows, whether another page follows, and the full count if known. */
@@ -55,6 +56,8 @@ export interface PagedList<T> {
   retry(): void;
   /** Starts over from the first page (after a change to the data). */
   reload(): void;
+  /** Asks for everything that is shown once more; the rows stay until the new ones arrive. */
+  refresh(): Promise<void>;
 }
 
 interface Loaded<T> {
@@ -73,15 +76,17 @@ interface State<T> {
 const EMPTY: State<never> = { items: [], hasMore: false, total: null, ready: false, last: null };
 
 /**
- * A paged list as signals; must be created in an injection context. `params` returning undefined means "nothing to list" (e.g. an empty
- * query). New parameters start over from the first page; the rows already shown stay on
+ * A paged list as signals; must be created in an injection context. `params` returning
+ * undefined means "nothing to list" (e.g. an empty query). New parameters start over from the first page; the rows already shown stay on
  * screen until it arrives. Every page is its own request, so the server renders the first
- * page and the browser fetches the rest.
+ * page and the browser fetches the rest. When the reader comes back to a page that was kept,
+ * the list refreshes itself, unless `refreshes` is false (a slow outside source).
  */
 export function pagedResource<P, T>(options: {
   params: () => P | undefined;
   pageSize: number;
   load: (params: P, page: PageRequest) => Promise<Page<T>>;
+  refreshes?: boolean;
 }): PagedList<T> {
   const { pageSize } = options;
   const settled = inject(AppSettled).settled;
@@ -130,6 +135,18 @@ export function pagedResource<P, T>(options: {
   const loading = computed(() => page.isLoading());
   const failed = computed(() => page.status() === 'error');
 
+  const refresh = async (): Promise<void> => {
+    const params = key();
+    const shown = state();
+    if (params === undefined || !shown.ready || loading()) return;
+    const all = { offset: 0, limit: offset() + pageSize };
+    const fresh = await options.load(params, all).catch(() => null);
+    // the reader may have chosen something else meanwhile
+    if (!fresh || state() !== shown) return;
+    state.set({ ...shown, items: fresh.rows, hasMore: fresh.hasMore, total: fresh.total });
+  };
+  if (options.refreshes !== false) onReturn(() => void refresh());
+
   return {
     items: computed(() => state().items),
     hasMore: computed(() => state().hasMore),
@@ -148,6 +165,7 @@ export function pagedResource<P, T>(options: {
       offset.set(0);
       generation.update((value) => value + 1);
     },
+    refresh,
   };
 }
 

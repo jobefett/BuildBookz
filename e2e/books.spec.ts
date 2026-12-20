@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 import { openHydrated, shelve, signIn } from './support';
 
 test('a guest browses the catalogue and a book page', async ({ page }) => {
-  await page.goto('/sr/books');
+  await openHydrated(page, '/sr/books');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Knjige');
   await expect(page.getByRole('link', { name: /Hobit/ })).toBeVisible();
 
+  // one button opens the panel with every genre and its number of books
+  await page.getByRole('button', { name: 'Žanr: Svi' }).click();
   await page
     .getByRole('navigation', { name: 'Žanrovi' })
     .getByRole('link', { name: 'Za decu' })
@@ -15,17 +17,42 @@ test('a guest browses the catalogue and a book page', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Mali princ/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /1984/ })).toHaveCount(0);
 
+  // the chosen genre is on the button; × takes it off
+  await expect(page.getByRole('button', { name: 'Žanr: Za decu' })).toBeFocused();
+  await page.getByRole('link', { name: 'Ukloni žanr Za decu' }).click();
+  await expect(page).toHaveURL(/\/sr\/books$/);
+  await expect(page.getByRole('button', { name: 'Žanr: Svi' })).toBeFocused();
+
   await page.goto('/sr/books/1984');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1984');
   await expect(page.getByText('George Orwell').first()).toBeVisible();
   await page.getByRole('tab', { name: /Ko je ima/ }).click();
-  await expect(page.getByRole('link', { name: /Boban/ })).toBeVisible();
+  await expect(
+    page.getByRole('tabpanel').getByRole('link', { name: 'Boban', exact: true }),
+  ).toBeVisible();
 
   // writing needs an account: the shelf buttons lead to sign-in and back
-  await expect(page.getByRole('link', { name: '+ Dodaj na policu' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Dodaj u biblioteku' })).toHaveAttribute(
     'href',
     '/sr/login?next=%2Fbooks%2F1984',
   );
+});
+
+test('the book page leads to the readers who offer the book and to similar books', async ({
+  page,
+}) => {
+  await openHydrated(page, '/sr/books/dune');
+  await page.getByRole('button', { name: /nudi za razmenu$/ }).click();
+  await expect(page.getByRole('tab', { name: /Ko je ima/ })).toBeFocused();
+  await expect(page.getByRole('tabpanel').getByText('nudi za razmenu').first()).toBeVisible();
+
+  const similar = page.getByRole('region', { name: 'Slične knjige' }).getByRole('link').first();
+  await similar.click();
+  await expect(page).not.toHaveURL(/\/books\/dune$/);
+  await expect(page).toHaveURL(/\/sr\/books\/[^/]+$/);
+  // and back to the book it started from
+  await page.getByRole('link', { name: 'Nazad: Dina' }).click();
+  await expect(page).toHaveURL(/\/sr\/books\/dune$/);
 });
 
 test('book pages are rendered on the server, in both languages', async ({ page }) => {
@@ -54,28 +81,25 @@ test('a reader adds a book, marks it as read, finds it in the library and remove
   await signIn(page, email);
 
   await page.goto(`/sr/books/${slug}`);
-  await page.getByRole('button', { name: '+ Dodaj na policu' }).click();
-  await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Ko je ima (3)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Dodaj u biblioteku' }).click();
+  await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Ko je ima 3' })).toBeVisible();
 
   const read = page.getByRole('button', { name: 'Označi kao pročitanu' });
   await read.click();
-  await expect(page.getByRole('button', { name: 'Pročitana ✓' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('button', { name: /^Pročitana/ })).toBeVisible();
 
   await page.goto('/sr/library');
   await page.getByRole('tab', { name: /Pročitano/ }).click();
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
-  await page.getByRole('tab', { name: /Želim/ }).click();
+  await page.getByRole('tab', { name: /Lista želja/ }).click();
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);
 
   await page.goto(`/sr/books/${slug}`);
   await page.getByRole('button', { name: 'Ukloni', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ukloni' }).click();
-  await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Ko je ima (2)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dodaj u biblioteku' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Ko je ima 2' })).toBeVisible();
 });
 
 test('adding a book searches our own catalogue first', async ({ page, isMobile }) => {
@@ -103,17 +127,30 @@ test('a reader shelves several books from "Add a book" without leaving the page'
   await openHydrated(page, '/sr/books/add');
   const search = page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' });
   await search.fill('bulgakov');
-  await page.getByRole('button', { name: /U biblioteku.*Majstor i Margarita/ }).click();
+  // our own catalogue comes first; Open Library may know more books with the same title
+  await page
+    .getByRole('button', { name: /U biblioteku.*Majstor i Margarita/ })
+    .first()
+    .click();
   await expect(page.getByText('„Majstor i Margarita“ je na tvojoj polici')).toBeVisible();
   await expect(page.getByText(/U biblioteci.*Majstor i Margarita/)).toBeVisible();
 
   await search.fill('mali princ');
-  await page.getByRole('button', { name: /Želim.*Mali princ/ }).click();
+  await page
+    .getByRole('button', { name: /Želim.*Mali princ/ })
+    .first()
+    .click();
   await expect(page.getByText('Dodato na listu želja')).toBeVisible();
   await expect(page.getByText(/Želiš.*Mali princ/)).toBeVisible();
   // a wish can still go to the library from here
-  await expect(page.getByRole('button', { name: /U biblioteku.*Mali princ/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /U biblioteku.*Mali princ/ }).first(),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/sr\/books\/add\?q=mali%20princ$/);
+  // both stand on the shelf of this visit, the last one first
+  const added = page.getByRole('list', { name: 'Dodato sada' }).getByRole('link');
+  await expect(added).toHaveText([/^Mali princ/, /^Majstor i Margarita/]);
+  await expect(page.getByText('1 knjiga na listi želja')).toBeVisible();
 
   await page.goto('/sr/library');
   await expect(page.getByRole('link', { name: /Majstor i Margarita/ })).toBeVisible();

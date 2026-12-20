@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- The site's icon: the ribbon behind the logo, with a B. Render with: node scripts/make-images.mjs -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@800&text=B&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      /* as in src/app/shared/ui/logo.css: the fold on top, stitched edges, the weave's sheen */
+      .ribbon {
+        --stitch: repeating-linear-gradient(
+          180deg,
+          rgb(255 255 255 / 0.75) 0 6.5vh,
+          transparent 6.5vh 13vh
+        );
+        position: absolute;
+        inset: 0 6vw;
+        background:
+          linear-gradient(180deg, rgb(0 0 0 / 0.3), transparent 16%),
+          var(--stitch) 7vw 0 / var(--thread, 0) 100% no-repeat,
+          var(--stitch) calc(100% - 7vw) 0 / var(--thread, 0) 100% no-repeat,
+          linear-gradient(
+            90deg,
+            rgb(0 0 0 / 0.12),
+            transparent 18%,
+            rgb(255 255 255 / 0.05) 50%,
+            transparent 82%,
+            rgb(0 0 0 / 0.14)
+          ),
+          linear-gradient(180deg, #d4622a, #b34a16);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+      }
+      /* a thread is thinner than a pixel on the smallest icon */
+      @media (min-width: 30px) {
+        .ribbon {
+          --thread: max(1px, 2.6vw);
+        }
+      }
+      b {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 82vh;
+        display: grid;
+        place-content: center;
+        color: #fff;
+        font:
+          800 70vh / 1 Figtree,
+          sans-serif;
+      }
+      /* phones cut the icon's corners themselves and show no transparency */
+      .tile {
+        background: radial-gradient(90% 80% at 80% 0, #3a3540, #0f1526 70%);
+      }
+      .tile .ribbon {
+        inset: 0 18vw 16vh;
+      }
+      .tile b {
+        height: 70vh;
+        font-size: 50vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ribbon"></div>
+    <b>B</b>
+    <script>
+      if (location.search) document.body.className = 'tile';
+    </script>
+  </body>
+</html>

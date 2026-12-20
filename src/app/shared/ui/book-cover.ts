@@ -10,116 +10,49 @@ import {
   linkedSignal,
 } from '@angular/core';
 
-import { hashOf } from './hash';
+import { type ColoredBook, bookColors } from './book-colors';
+import { BookFlight } from './book-flight';
+import { CoverReveal } from './cover-reveal';
 
-export interface CoverBook {
-  id: string;
+export interface CoverBook extends ColoredBook {
   title: string;
   authors: string[];
   cover_url: string | null;
 }
 
 /**
- * Generated cover art (a gradient, a motif, title and author) for books without a cover image.
- * The palettes are illustration colours, like a picture, not UI colours.
+ * A book's cover: drawn in the book's two colours with its title and author, and the real image
+ * over it. The drawn cover is always there, so a slow, failed or missing image never leaves an
+ * empty box.
  */
-const PALETTES: readonly [string, string, string][] = [
-  ['#e9b44c', '#c9772c', '#2b1d0e'],
-  ['#2f4858', '#1b2a33', '#f2e6d0'],
-  ['#9bc1bc', '#5c8d89', '#14261f'],
-  ['#ed6a5a', '#b23a48', '#fff4ec'],
-  ['#5d576b', '#353043', '#f4e9d8'],
-  ['#f4f1bb', '#d8d29a', '#2f2a1d'],
-  ['#36558f', '#1f2f57', '#f6f2e7'],
-  ['#c3a29e', '#8c6a64', '#241614'],
-];
-const MOTIFS = ['sun', 'planet', 'eye', 'bridge', 'moon', 'mountain'] as const;
-
 @Component({
   selector: 'bb-book-cover',
   template: `
-    <!-- the drawn cover is always there: it shows while the image loads and when it fails -->
-    <div
-      class="relative size-full overflow-hidden"
-      [style.background]="background()"
-      [style.color]="palette()[2]"
+    <span class="drawn"
+      ><b>{{ book().title }}</b
+      ><small>{{ book().authors[0] }}</small></span
     >
-      <svg
-        class="absolute inset-0 size-full"
-        viewBox="0 0 100 150"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        @switch (motif()) {
-          @case ('sun') {
-            <path d="M0 122 Q25 112 50 120 T100 116 V150 H0Z" opacity=".55" />
-            <circle cx="50" cy="100" r="20" />
-            <path d="M0 132 Q30 124 60 131 T100 128 V150 H0Z" opacity=".8" />
-          }
-          @case ('planet') {
-            <circle cx="50" cy="98" r="18" />
-            <ellipse
-              cx="50"
-              cy="98"
-              rx="34"
-              ry="7"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              opacity=".8"
-            />
-            <circle cx="20" cy="60" r="1.2" />
-            <circle cx="80" cy="70" r="1" />
-          }
-          @case ('eye') {
-            <path d="M14 98 Q50 70 86 98 Q50 126 14 98Z" opacity=".35" />
-            <circle cx="50" cy="98" r="13" />
-          }
-          @case ('bridge') {
-            <path d="M0 110 H100 V114 H0Z" />
-            <path
-              d="M4 114 Q14 96 24 114 M28 114 Q38 92 48 114 M52 114 Q62 92 72 114 M76 114 Q86 96 96 114"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-            />
-          }
-          @case ('moon') {
-            <path d="M62 76 A24 24 0 1 0 62 120 A19 19 0 1 1 62 76Z" />
-            <circle cx="24" cy="66" r="1.4" />
-          }
-          @default {
-            <path d="M0 132 L30 88 L44 106 L64 72 L100 132Z" />
-            <path d="M0 132 H100 V150 H0Z" opacity=".5" />
-          }
-        }
-      </svg>
-      <span
-        class="absolute top-[9%] right-[6%] left-[8%] leading-[1.02] font-extrabold tracking-[0.01em] uppercase"
-        [style.font-size]="titleSize()"
-        >{{ book().title }}</span
-      >
-      <span
-        class="absolute bottom-[5%] left-[8%] text-[7cqw] tracking-[0.08em] uppercase opacity-85"
-        >{{ book().authors[0] }}</span
-      >
-    </div>
+    @if (firstUrl(); as url) {
+      <img [src]="url" alt="" decoding="sync" />
+    }
     @if (imageUrl(); as url) {
       <img
-        class="absolute inset-0 block size-full object-cover"
-        [class.opacity-0]="reveal() === 'waiting'"
-        [class.bb-cover-fade]="reveal() === 'fading'"
+        [class.waiting]="waiting()"
+        [attr.loading]="large() || soon() ? 'eager' : 'lazy'"
+        [attr.fetchpriority]="large() || soon() ? 'high' : null"
         [src]="url"
         alt=""
-        loading="lazy"
+        decoding="async"
         (error)="broken.set(true)"
         (load)="onLoad($event)"
       />
     }
   `,
+  styleUrl: './book-cover.css',
   host: {
-    class:
-      'relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[2px_4px_4px_2px] @container',
+    '[style.--c1]': 'colors().c1',
+    '[style.--c2]': 'colors().c2',
+    '[style.--on]': 'colors().on',
     '[attr.role]': "decorative() ? null : 'img'",
     '[attr.aria-label]': 'decorative() ? null : label()',
     '[attr.aria-hidden]': 'decorative() || null',
@@ -127,72 +60,76 @@ const MOTIFS = ['sun', 'planet', 'eye', 'bridge', 'moon', 'mountain'] as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookCover {
+  private readonly covers = inject(CoverReveal);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   readonly book = input.required<CoverBook>();
   /** Next to the title (in a row or a link) the cover adds nothing for screen readers. */
   readonly decorative = input(false, { transform: booleanAttribute });
   /** A big cover (the book page): Open Library's large image instead of the medium one. */
   readonly large = input(false, { transform: booleanAttribute });
 
+  /** Among the first books of a page: its image does not wait until it is scrolled into view. */
+  readonly soon = input(false, { transform: booleanAttribute });
+
+  protected readonly colors = computed(() => bookColors(this.book()));
+  /** A signal of its own: new data about the same book does not start its image over. */
+  private readonly url = computed(() => this.book().cover_url);
+
   /**
-   * How the image appears over the drawn cover. `shown`: at once (the server's page, and an
-   * image that was already loaded or cached when the browser took over); `waiting`: still
-   * loading, kept transparent; `fading`: it arrived and fades in (220 ms, none with reduced
-   * motion). So cached covers never fade on every visit, and no cover waits for JavaScript.
+   * True while the image is still loading: it stays transparent and fades in when its turn
+   * comes (see CoverReveal). An image in the server's page, one that was already loaded when
+   * the browser took over and one shown before during the visit are never transparent, so no
+   * cover waits for JavaScript and none flashes.
    */
-  protected readonly reveal = linkedSignal<string | null, 'shown' | 'waiting' | 'fading'>({
-    source: () => this.book().cover_url,
-    computation: () => 'shown',
+  protected readonly waiting = linkedSignal({
+    source: this.url,
+    computation: () => false,
   });
 
   /** The image failed to load, or was Open Library's 1×1 "no cover" placeholder. */
   protected readonly broken = linkedSignal({
-    source: () => this.book().cover_url,
+    source: this.url,
     computation: () => false,
   });
   protected readonly imageUrl = computed(() => {
-    const url = this.book().cover_url;
+    const url = this.url();
     if (!url || this.broken()) return null;
     return this.large() ? url : mediumCover(url);
   });
+  /** Under a large image that still loads: the smaller one, if a list already showed it. */
+  protected readonly firstUrl = computed(() => {
+    const url = this.url();
+    if (!url || !this.large() || this.broken()) return null;
+    const medium = mediumCover(url);
+    return medium !== url && this.covers.wasShown(medium) ? medium : null;
+  });
 
-  private readonly hash = computed(() => hashOf(this.book().id));
-  protected readonly palette = computed(() => PALETTES[this.hash() % PALETTES.length]);
-  protected readonly motif = computed(() => MOTIFS[(this.hash() >>> 8) % MOTIFS.length]);
-  protected readonly background = computed(() => {
-    const [a, b] = this.palette();
-    return `linear-gradient(170deg, ${a}, ${b})`;
-  });
-  protected readonly titleSize = computed(() => {
-    const longest = Math.max(
-      ...this.book()
-        .title.split(' ')
-        .map((word) => word.length),
-    );
-    return `${Math.min(13, 108 / longest).toFixed(1)}cqw`;
-  });
   protected readonly label = computed(
     () => $localize`:@@cover.label:Korica knjige ${this.book().title}:title:`,
   );
 
   constructor() {
+    inject(BookFlight).register(this.host, this.book);
     // an image from the server-rendered page may have finished before hydration added the
     // (load) and (error) listeners
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
     afterNextRender(() => {
-      const img = host.nativeElement.querySelector('img');
-      if (!img) return;
+      const img = this.host.querySelector<HTMLImageElement>('img:last-of-type');
+      if (!img || !this.imageUrl()) return;
       if (img.complete) this.check(img);
-      else this.reveal.set('waiting');
+      else if (!this.covers.wasShown(img.src)) this.waiting.set(true);
     });
   }
 
   protected onLoad(event: Event): void {
-    this.check(event.target as HTMLImageElement);
-    if (this.reveal() === 'waiting') this.reveal.set('fading');
+    const img = event.target as HTMLImageElement;
+    this.check(img);
+    if (this.waiting()) this.covers.arrived(img.src, img, () => this.waiting.set(false));
   }
 
   private check(img: HTMLImageElement): void {
     if (img.naturalWidth <= 1) this.broken.set(true);
+    else if (!this.waiting()) this.covers.shown(img.src);
   }
 }
 

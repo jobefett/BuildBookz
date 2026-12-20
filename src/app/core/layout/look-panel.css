@@ -1,0 +1,81 @@
+:host {
+  display: grid;
+  gap: 16px;
+}
+fieldset {
+  min-width: 0;
+}
+legend,
+.group > p {
+  margin-bottom: 7px;
+  color: var(--bb-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+label {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+.card {
+  display: block;
+  padding: 6px 6px 7px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  font-size: 13.5px;
+  text-align: center;
+  transition: border-color 0.15s;
+}
+.card b {
+  display: block;
+  margin-top: 6px;
+  font-weight: 600;
+}
+label:hover .card {
+  border-color: var(--bb-line-2);
+}
+input:checked + .card {
+  border-color: var(--bb-accent-text);
+  box-shadow: inset 0 0 0 1px var(--bb-accent-text);
+}
+input:focus-visible + .card {
+  outline: 2px solid var(--bb-accent-text);
+  outline-offset: 2px;
+}
+/* a palette's swatch: its light and its dark page, each with a panel and its accent */
+.swatch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 54px;
+  overflow: hidden;
+  border-radius: var(--bb-radius-xs);
+}
+.swatch > span {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  background: var(--bb-bg);
+}
+.swatch i {
+  width: 62%;
+  height: 14px;
+  border: 1px solid var(--bb-line);
+  border-radius: 2px;
+  background: var(--bb-surface);
+}
+.swatch i + i {
+  height: 9px;
+  border: 0;
+  background: var(--bb-accent-fill);
+}
+.hint {
+  margin-top: 6px;
+  color: var(--bb-muted);
+  font-size: 13px;
+}

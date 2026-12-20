@@ -2,27 +2,30 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Directive,
+  PLATFORM_ID,
   computed,
   effect,
-  PLATFORM_ID,
   inject,
   input,
   signal,
   untracked,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 
 import { Books, LOOKUP_PAGE_SIZE, type LookupHit } from '../../core/books/books';
+import type { ShelfStatus } from '../../core/books/shelf';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { injectLang } from '../../core/i18n/locale';
-import { BookCover } from '../../shared/ui/book-cover';
 import { InputValue } from '../../shared/forms/input-value';
-import { BookRow } from '../../shared/ui/book-row';
+import { BookCover } from '../../shared/ui/book-cover';
 import { LoadMore } from '../../shared/ui/load-more';
+import { type MiniBook, MiniShelf } from '../../shared/ui/mini-shelf';
 import { ShelfActions, type ShelfActionChange } from '../../shared/ui/shelf-actions';
+import { Shines } from '../../shared/ui/shines';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Toasts } from '../../shared/ui/toast';
 
@@ -30,25 +33,57 @@ const MIN_QUERY = 2;
 const DEBOUNCE_MS = 450;
 const CATALOGUE_PAGE = 8;
 
+/** A found book, from our catalogue or from outside. */
+interface FoundRow {
+  key: string;
+  /** Its id once it is in our catalogue. */
+  book: { id: string | null; title: string };
+  slug: string | null;
+  /** Author, year, publisher. */
+  about: string;
+  cover: Omit<MiniBook, 'slug'>;
+  /** The outside record, when it is not from our catalogue. */
+  hit: LookupHit | null;
+  /** "U biblioteku" / "Želim" on a hit not in the catalogue yet stores it first. */
+  resolve: (() => Promise<string | null>) | null;
+}
+
+/** Only gives `let-row` its type. */
+@Directive({ selector: 'ng-template[bbRow]' })
+export class Row {
+  readonly bbRow = input.required<readonly FoundRow[]>();
+
+  // Angular reads only the signature
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  static ngTemplateContextGuard(_row: Row, context: unknown): context is { $implicit: FoundRow } {
+    return true;
+  }
+}
+
 /**
  * "Add a book": search our catalogue and Open Library / Google Books by title, author or
  * ISBN. Every result has "U biblioteku" / "Želim", so several books go on the shelf without
- * leaving the page (an outside hit is stored in the catalogue first, through lookup-book).
- * Choosing a result's title opens its book page.
+ * leaving the page (an outside hit is stored in the catalogue first, through lookup-book);
+ * those books line up on the shelf "Dodato sada" next to the results. Choosing a result's title opens its book page.
  */
 @Component({
   selector: 'app-add-book',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     LucideSearch,
     BookCover,
-    BookRow,
     InputValue,
     LoadMore,
+    MiniShelf,
+    Row,
     ShelfActions,
+    Shines,
     Skeleton,
   ],
   templateUrl: './add-book.html',
+  styleUrl: './add-book.css',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddBook {
@@ -85,6 +120,7 @@ export class AddBook {
       if (!result.ok) throw new Error(result.code);
       return { rows: result.value.results, hasMore: result.value.hasMore, total: null };
     },
+    refreshes: false,
   });
 
   /** Outside hits that are not already listed from our catalogue (each one once). */
@@ -98,18 +134,38 @@ export class AddBook {
       return true;
     });
   });
+  protected readonly local = computed<FoundRow[]>(() =>
+    this.catalogue.items().map((book) => ({
+      key: book.id,
+      book,
+      slug: book.slug,
+      about: about(book.authors),
+      cover: book,
+      hit: null,
+      resolve: null,
+    })),
+  );
   /** Outside hits with the catalogue book they are (already, or stored on this page). */
-  protected readonly rows = computed(() => {
+  protected readonly outer = computed<FoundRow[]>(() => {
     const stored = this.stored();
     return this.hits().map((hit) => {
       const key = hitKey(hit);
       const book = stored.get(key);
+      const id = hit.book_id ?? book?.id ?? null;
       return {
-        hit,
         key,
+        book: { id, title: hit.title },
         slug: hit.slug ?? book?.slug ?? null,
-        book: { id: hit.book_id ?? book?.id ?? null, title: hit.title },
-        /** "U biblioteku" / "Želim" on a hit not in the catalogue yet stores it first. */
+        about: about(hit.authors, hit.year, hit.publisher),
+        cover: {
+          id: id ?? key,
+          title: hit.title,
+          authors: hit.authors,
+          cover_url: hit.cover_url,
+          cover_c1: null,
+          cover_c2: null,
+        },
+        hit,
         resolve: async () => (await this.store(hit))?.id ?? null,
       };
     });
@@ -117,8 +173,13 @@ export class AddBook {
 
   protected readonly shelf = shelfLookup(() => [
     ...this.catalogue.items().map((b) => b.id),
-    ...this.rows().flatMap((r) => (r.book.id ? [r.book.id] : [])),
+    ...this.outer().flatMap((r) => (r.book.id ? [r.book.id] : [])),
   ]);
+
+  /** The books put on the shelf or the wishlist since the page was opened, the last one first. */
+  protected readonly added = signal<(MiniBook & { status: ShelfStatus })[]>([]);
+  protected readonly owned = computed(() => this.countAdded('owned'));
+  protected readonly wished = computed(() => this.countAdded('wishlist'));
 
   /** The first page of outside results failed (later pages offer to try again). */
   protected readonly outsideFailed = computed(() => this.outside.failed() && !this.outside.ready());
@@ -168,27 +229,24 @@ export class AddBook {
     });
   }
 
-  protected coverOf(hit: LookupHit) {
-    return {
-      id: `${hit.source}:${hit.id}`,
-      title: hit.title,
-      authors: hit.authors,
-      cover_url: hit.cover_url,
-    };
-  }
-
-  protected details(hit: LookupHit): string {
-    return [hit.authors.join(', '), hit.year, hit.publisher].filter(Boolean).join(' · ');
-  }
-
-  protected async choose(row: { hit: LookupHit; slug: string | null }): Promise<void> {
-    if (this.importing()) return;
-    const slug = row.slug ?? (await this.store(row.hit))?.slug;
+  protected async choose(row: FoundRow): Promise<void> {
+    if (this.importing() || !row.hit) return;
+    const slug = (await this.store(row.hit))?.slug;
     if (slug) await this.router.navigate(['/books', slug]);
   }
 
-  protected shelved(change: ShelfActionChange): void {
-    this.shelf.set(change.bookId, change.status);
+  protected shelved({ bookId, status }: ShelfActionChange, row: FoundRow): void {
+    this.shelf.set(bookId, status);
+    const slug = row.slug ?? this.stored().get(row.key)?.slug;
+    if (!slug) return;
+    this.added.update((books) => [
+      { ...row.cover, id: bookId, slug, status },
+      ...books.filter((book) => book.id !== bookId),
+    ]);
+  }
+
+  private countAdded(status: ShelfStatus): number {
+    return this.added().filter((book) => book.status === status).length;
   }
 
   /** Stores an outside hit in the catalogue (lookup-book); null after telling the reader why not. */
@@ -213,6 +271,10 @@ export class AddBook {
       this.importing.set(null);
     }
   }
+}
+
+function about(authors: string[], ...more: (string | number | null | undefined)[]): string {
+  return [authors.join(', '), ...more].filter(Boolean).join(' · ');
 }
 
 const hitKey = (hit: LookupHit): string => `${hit.source}:${hit.id}`;

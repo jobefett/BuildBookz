@@ -1,23 +1,41 @@
 <!doctype html>
-<html lang="sr">
+<html lang="sr" data-tone="lampa" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <title>BuildBookz</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- the query: browsers keep an icon for long, and the address had another one before -->
+    <link rel="icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=ribbon" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <script>
-      // Theme before the first paint: saved choice (cookie), otherwise the system preference.
+      // Before the first paint: the saved palette, theme and animations (cookies, see
+      // core/theme/look.ts); without a saved choice, as the device is set.
       (function () {
-        var saved = document.cookie.match(/(?:^|; )bb-theme=(light|dark)/);
-        var dark = saved ? saved[1] === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var html = document.documentElement.dataset;
+        var tone = document.cookie.match(/(?:^|; )bb-tone=(papir|mahovina)/);
+        var theme = document.cookie.match(/(?:^|; )bb-theme=(light|dark)/);
+        var dark = theme ? theme[1] === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        var motion = document.cookie.match(/(?:^|; )bb-motion=(on|off)/);
+        var still = motion
+          ? motion[1] === 'off'
+          : matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (tone) html.tone = tone[1];
+        html.theme = dark ? 'dark' : 'light';
+        html.motion = still ? 'off' : 'on';
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <!-- the build writes the font styles into the page; the covers go through two servers -->
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://covers.openlibrary.org" />
+    <link rel="preconnect" href="https://archive.org" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400..600&family=Onest:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- the wordmark on the ribbon: only its own letters -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&text=BuildBookz&display=swap"
       rel="stylesheet"
     />
   </head>

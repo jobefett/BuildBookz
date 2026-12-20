@@ -88,6 +88,8 @@ export type Database = {
       books: {
         Row: {
           authors: string[];
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
           external_id: string | null;
@@ -108,6 +110,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           authors?: string[];
+          cover_c1?: string | null;
+          cover_c2?: string | null;
           cover_url?: string | null;
           created_at?: string;
           external_id?: string | null;
@@ -127,6 +131,8 @@ export type Database = {
         };
         Update: {
           authors?: string[];
+          cover_c1?: string | null;
+          cover_c2?: string | null;
           cover_url?: string | null;
           created_at?: string;
           external_id?: string | null;
@@ -741,6 +747,8 @@ export type Database = {
         Row: {
           authors: string[];
           avg_rating: number | null;
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
           genres: string[];
@@ -748,6 +756,7 @@ export type Database = {
           isbn13: string | null;
           listed: boolean | null;
           owner_count: number | null;
+          pages: number | null;
           published_year: number | null;
           review_count: number | null;
           search_vector: unknown;
@@ -800,11 +809,17 @@ export type Database = {
       };
       shelf_entries: {
         Row: {
+          author_key: string | null;
           authors: string[];
           available_for_trade: boolean;
           book_id: string;
+          condition: string | null;
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
+          genres: string[];
+          pages: number | null;
           rating: number | null;
           read: boolean;
           search_vector: unknown;
@@ -866,6 +881,40 @@ export type Database = {
           },
         ];
       };
+      shelf_genre_counts: {
+        Row: {
+          genre: string | null;
+          owned_count: number | null;
+          read_count: number | null;
+          trade_count: number | null;
+          user_id: string;
+          wish_count: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_books_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
       site_totals: {
         Row: {
           book_count: number | null;
@@ -873,6 +922,7 @@ export type Database = {
           rating_count: number | null;
           reader_count: number | null;
           review_count: number | null;
+          trade_count: number | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -881,8 +931,12 @@ export type Database = {
         Row: {
           authors: string[];
           book_id: string;
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
+          genres: string[];
           kind: string | null;
+          pages: number | null;
           reader_count: number | null;
           readers: Json | null;
           slug: string;
@@ -892,11 +946,25 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      trade_board_counts: {
+        Row: {
+          book_count: number | null;
+          genre: string | null;
+          kind: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       trade_cards: {
         Row: {
           book_authors: string[];
+          book_condition: string | null;
+          book_cover_c1: string | null;
+          book_cover_c2: string | null;
           book_cover_url: string | null;
           book_id: string;
+          book_kept: boolean | null;
+          book_pages: number | null;
           book_slug: string;
           book_title: string;
           created_at: string;
@@ -908,7 +976,12 @@ export type Database = {
           note: string | null;
           offered_authors: string[] | null;
           offered_book_id: string | null;
+          offered_condition: string | null;
+          offered_cover_c1: string | null;
+          offered_cover_c2: string | null;
           offered_cover_url: string | null;
+          offered_kept: boolean | null;
+          offered_pages: number | null;
           offered_slug: string | null;
           offered_title: string | null;
           other_avatar_url: string | null;
@@ -988,6 +1061,53 @@ export type Database = {
       book_match_key: { Args: { author: string; title: string }; Returns: string };
       can_message: { Args: { other: string }; Returns: boolean };
       complete_trade: { Args: { trade: string }; Returns: string };
+      friends_books: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          added_at: string;
+          authors: string[];
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          id: string;
+          title: string;
+        }[];
+      };
+      friends_feed: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          at: string;
+          authors: string[];
+          avatar_url: string;
+          book_id: string;
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          display_name: string;
+          kind: string;
+          more: number;
+          rating: number;
+          reader_id: string;
+          slug: string;
+          title: string;
+          username: string;
+        }[];
+      };
+      genre_shelves: {
+        Args: { size?: number };
+        Returns: {
+          authors: string[];
+          book_count: number;
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          genre: string;
+          id: string;
+          pages: number;
+          slug: string;
+          title: string;
+        }[];
+      };
       immutable_unaccent: { Args: { value: string }; Returns: string };
       mark_conversation_read: { Args: { other: string }; Returns: undefined };
       match_books: {
@@ -1040,10 +1160,46 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           authors: string[];
+          avg_rating: number;
+          cover_c1: string;
+          cover_c2: string;
           cover_url: string;
+          genres: string[];
           id: string;
+          owner_count: number;
+          pages: number;
           recommender_count: number;
           score: number;
+          slug: string;
+          title: string;
+        }[];
+      };
+      shelf_previews: {
+        Args: { readers: string[]; size?: number };
+        Returns: {
+          authors: string[];
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          id: string;
+          pages: number;
+          reader_id: string;
+          slug: string;
+          title: string;
+        }[];
+      };
+      similar_books: {
+        Args: { book: string };
+        Returns: {
+          authors: string[];
+          avg_rating: number;
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          genres: string[];
+          id: string;
+          owner_count: number;
+          pages: number;
           slug: string;
           title: string;
         }[];
@@ -1060,7 +1216,44 @@ export type Database = {
           username: string;
         }[];
       };
+      similar_shelves: {
+        Args: { readers: string[]; size?: number };
+        Returns: {
+          authors: string[];
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          id: string;
+          pages: number;
+          reader_id: string;
+          shared: boolean;
+          slug: string;
+          title: string;
+        }[];
+      };
       unread_message_count: { Args: Record<PropertyKey, never>; Returns: number };
+      wished_offers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          authors: string[];
+          condition: string;
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          id: string;
+          offered_at: string;
+          open_initiator: string;
+          other_owners: number;
+          owner_avatar_url: string;
+          owner_city: string;
+          owner_display_name: string;
+          owner_id: string;
+          owner_username: string;
+          pages: number;
+          slug: string;
+          title: string;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

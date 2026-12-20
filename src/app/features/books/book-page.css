@@ -1,0 +1,242 @@
+:host {
+  --fill: var(--fill-light, var(--bb-accent-fill));
+  --on-fill: var(--ink-light, var(--bb-accent-ink));
+}
+:host-context([data-theme='dark']) {
+  --fill: var(--fill-dark, var(--bb-accent-fill));
+  --on-fill: var(--ink-dark, var(--bb-accent-ink));
+}
+
+/* the cover, enlarged until only its light is left, from the top of the window down */
+.top {
+  position: relative;
+  isolation: isolate;
+  /* a little higher than other pages: the back link comes first */
+  margin-top: -20px;
+  padding-bottom: 52px;
+  --strong: color-mix(in oklab, var(--bb-accent-text) 80%, var(--bb-ink));
+}
+.light {
+  position: absolute;
+  top: calc(-1 * var(--bb-page-top));
+  bottom: 0;
+  left: calc(50% - 50vw);
+  z-index: -1;
+  width: 100vw;
+  overflow: hidden;
+  background: radial-gradient(
+    90% 100% at 22% 20%,
+    color-mix(in oklab, var(--c2) 26%, transparent),
+    transparent
+  );
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
+}
+.light img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.42;
+  filter: blur(70px) saturate(1.5);
+  transform: scale(1.4);
+}
+:host-context([data-theme='dark']) .light img {
+  opacity: 0.62;
+}
+.light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--bb-bg) 25%, transparent),
+    color-mix(in oklab, var(--bb-bg) 72%, transparent) 70%
+  );
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-left: -8px;
+  padding: 6px 12px 6px 8px;
+  border-radius: var(--bb-radius);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.back:hover {
+  background: var(--bb-hover);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(28px, 5vw, 72px);
+  margin-top: 26px;
+  /* links stay readable over the light of any cover */
+  --bb-accent-text: var(--strong);
+}
+.cover {
+  --bb-glow: 0 40px 110px -24px;
+}
+.cover.arrived {
+  animation: hop 1s var(--bb-ease);
+}
+.cover.arrived bb-book {
+  border-radius: 4px;
+  animation: lit 1s var(--bb-ease);
+}
+@keyframes hop {
+  30% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes lit {
+  30% {
+    box-shadow:
+      0 0 0 3px var(--bb-accent),
+      0 40px 140px -10px color-mix(in oklab, var(--bb-accent) 80%, transparent);
+  }
+}
+.genre:hover {
+  background: var(--bb-active);
+  color: var(--bb-ink);
+}
+h1 {
+  font-size: clamp(38px, 5.4vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.authors {
+  margin-top: 10px;
+  color: var(--bb-ink-2);
+  font: 400 23px / 1.3 var(--font-voice);
+}
+/* the quiet grey is too quiet over the light of a cover */
+.quiet {
+  color: var(--bb-ink-2);
+  font-size: 14px;
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 40px;
+  margin-top: 26px;
+  padding: 16px 0;
+  border-block: 1px solid color-mix(in oklab, var(--bb-ink) 14%, transparent);
+}
+.average {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.average b {
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.average small {
+  color: var(--bb-ink-2);
+  font-size: 13px;
+}
+.unrate {
+  color: var(--bb-ink-2);
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+.unrate:hover {
+  color: var(--bb-ink);
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.book-btn,
+.book-btn:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--fill) 85%, transparent);
+}
+.book-btn:hover:not(:disabled) {
+  box-shadow: 0 12px 38px -8px color-mix(in oklab, var(--fill) 95%, transparent);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-right: 8px;
+  color: var(--bb-accent-text);
+  font-weight: 600;
+}
+.on {
+  border-color: var(--bb-line-2);
+  background: var(--bb-active);
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 22px;
+  color: var(--bb-ink-2);
+  font-size: 14.5px;
+}
+.faces bb-avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bb-bg);
+}
+.faces bb-avatar + bb-avatar {
+  margin-left: -8px;
+}
+
+.invite {
+  border: 1px dashed var(--bb-line-2);
+  border-radius: var(--bb-radius-l);
+}
+
+.quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+  gap: 18px;
+  margin-top: 24px;
+}
+@media (max-width: 860px) {
+  .top {
+    margin-top: -12px;
+    padding-bottom: 36px;
+  }
+}
+/* phones: the book first, then everything about it */
+@media (max-width: 640px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+    margin-top: 18px;
+  }
+  .cover {
+    width: min(52vw, 210px);
+  }
+  .authors {
+    font-size: 20px;
+  }
+  .score {
+    gap: 14px 24px;
+  }
+}

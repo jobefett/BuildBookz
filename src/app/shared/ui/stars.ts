@@ -17,13 +17,13 @@ import { formatNumber } from '@angular/common';
   template: `
     @for (fill of fills(); track $index) {
       <span class="relative inline-block" aria-hidden="true">
-        <span class="text-line">★</span>
+        <span class="text-star-empty opacity-55">★</span>
         <span class="absolute inset-y-0 left-0 overflow-hidden" [style.width.%]="fill">★</span>
       </span>
     }
   `,
   host: {
-    class: 'inline-flex text-accent leading-none',
+    class: 'inline-flex text-star leading-none',
     role: 'img',
     '[attr.aria-label]': 'label()',
   },

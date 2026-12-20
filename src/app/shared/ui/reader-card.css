@@ -1,0 +1,106 @@
+/* the buttons' column is as wide on every card, so the shelves stand under each other;
+   a page with more buttons sets --act */
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(var(--act, 152px), auto);
+  align-items: center;
+  gap: 24px;
+  padding: 18px 22px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-surface);
+  transition: border-color 0.2s;
+}
+:host(.ringed) {
+  grid-template-columns: 72px minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(var(--act, 152px), auto);
+}
+/* the covers that come out of a shelf lie over the neighbouring cards */
+:host(:is(:hover, :focus-within)) {
+  z-index: 3;
+  border-color: var(--bb-line-2);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.who p {
+  display: grid;
+  min-width: 0;
+}
+.who a {
+  width: fit-content;
+  max-width: 100%;
+  font: 600 21px / 1.2 var(--font-voice);
+  text-decoration: none;
+  overflow-wrap: break-word;
+}
+.who a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.who small {
+  margin-top: 2px;
+  color: var(--bb-muted);
+  font-size: 13.5px;
+}
+.bare {
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 1060px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 20px;
+  }
+  :host(.ringed) {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+  }
+  bb-match-ring {
+    --size: 64px;
+  }
+  bb-mini-shelf,
+  .bare {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  :host(.ringed) bb-mini-shelf {
+    grid-column: 2 / -1;
+  }
+}
+@media (max-width: 560px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  :host(.ringed) {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 14px 16px;
+  }
+  bb-match-ring {
+    --size: 56px;
+  }
+  bb-mini-shelf,
+  .bare,
+  :host(.ringed) bb-mini-shelf {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+  .act {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  /* a guest's card has no buttons */
+  .act:not(:has(button, a)) {
+    display: none;
+  }
+}

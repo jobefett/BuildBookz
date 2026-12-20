@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  DestroyRef,
   RESPONSE_INIT,
   computed,
   effect,
@@ -10,60 +12,97 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
+import {
+  LucideArrowLeftRight,
+  LucideBookPlus,
+  LucideCheck,
+  LucideHeart,
+  LucidePencil,
+} from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
+import { conditionLabel } from '../../core/books/condition-labels';
 import { genreLabel } from '../../core/books/genres';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { NavHistory } from '../../core/layout/nav-history';
 import { AppSettled } from '../../core/data/settled';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
-import { type OpenRequests, Trades, pairKey } from '../../core/social/trades';
+import { type OpenRequests, type TradeRole, Trades, pairKey } from '../../core/social/trades';
+import { Look } from '../../core/theme/look';
+import { RoomLight } from '../../core/theme/room-light';
+import { AskTrade } from '../../shared/ui/ask-trade';
 import { Avatar } from '../../shared/ui/avatar';
+import { BookObject } from '../../shared/ui/book';
+import { BookFlight } from '../../shared/ui/book-flight';
+import { bookColors, buttonColors } from '../../shared/ui/book-colors';
+import { BookGallery } from '../../shared/ui/book-gallery';
 import { LoadMore } from '../../shared/ui/load-more';
+import { Lost } from '../../shared/ui/lost';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
-import { BookCover } from '../../shared/ui/book-cover';
+import { mediumCover } from '../../shared/ui/book-cover';
+import { openConditionDialog } from '../../shared/ui/condition-dialog';
+import { ConditionTag } from '../../shared/ui/condition-tag';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
+import { OfferTrade } from '../../shared/ui/offer-trade';
+import { Person } from '../../shared/ui/person';
 import { RatingInput } from '../../shared/ui/rating-input';
-import { ReaderEntry } from '../../shared/ui/reader-entry';
+import { ReviewQuote } from '../../shared/ui/review-quote';
+import { Shines } from '../../shared/ui/shines';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
-import { openTradeDialog } from '../../shared/ui/trade-dialog';
-import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './review-dialog';
+import type { ReviewDialogData, ReviewDialogResult } from './review-dialog';
 
 type Tab = 'reviews' | 'owners' | 'wishers';
 
 const PAGE = 20;
+const SIMILAR = 10;
+/** How long the big book celebrates that it arrived in the library. */
+const ARRIVED_MS = 1000;
 
 /**
- * One book: what it is, how readers rate it, who owns it and who wants it (an owner may offer
- * them their copy), the signed-in reader's own copy
- * (add as owned or wished, mark as read, offer for trade, remove) and their own rating and
- * review (stars save at once; the text is written in a dialog).
+ * One book, in the light of its cover: what it is, how readers rate it, what they wrote, who
+ * owns it and who wants it (an owner may offer them their copy), similar books, the signed-in
+ * reader's own copy (add as owned or wished, mark as read, offer for trade, remove) and their
+ * own rating and review (stars save at once; the text is written in a dialog).
  */
 @Component({
   selector: 'app-book-page',
   imports: [
+    Lost,
     RouterLink,
-    DatePipe,
     DecimalPipe,
     NgTemplateOutlet,
+    AskTrade,
     Avatar,
-    BookCover,
+    BookGallery,
+    BookObject,
+    ConditionTag,
     LoadMore,
+    LucideArrowLeftRight,
+    LucideBookPlus,
+    LucideCheck,
+    LucideHeart,
+    LucidePencil,
+    OfferTrade,
+    Person,
     RatingInput,
-    ReaderEntry,
+    ReviewQuote,
+    Shines,
     Stars,
     Skeleton,
     TabList,
   ],
   templateUrl: './book-page.html',
+  styleUrl: './book-page.css',
+  host: { class: 'block', '[style]': 'colours()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookPage {
@@ -77,13 +116,11 @@ export class BookPage {
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
-  private readonly history = inject(NavHistory);
+  protected readonly history = inject(NavHistory);
+  private readonly flight = inject(BookFlight);
+  private readonly look = inject(Look);
+  private readonly destroyRef = inject(DestroyRef);
 
-  /** The in-app page the reader came from, with its tab and filters (none after a direct visit). */
-  protected readonly back = computed(() => {
-    const from = this.history.from();
-    return from ? { title: from.title, link: this.router.parseUrl(from.url) } : null;
-  });
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   protected readonly auth = inject(Auth);
 
@@ -93,7 +130,7 @@ export class BookPage {
   protected readonly tab = signal<Tab>('reviews');
   protected readonly busy = signal(false);
   protected readonly genreLabel = genreLabel;
-  protected readonly addOwnedLabel = $localize`:@@book.addOwned:+ Dodaj na policu`;
+  protected readonly addOwnedLabel = $localize`:@@book.addToLibrary:Dodaj u biblioteku`;
   protected readonly addWishLabel = $localize`:@@book.addWish:Želim je`;
   protected readonly myRatingLabel = $localize`:@@book.myRating:Tvoja ocena`;
   /** True while star ratings are being saved (several arrow presses save only the last). */
@@ -141,6 +178,10 @@ export class BookPage {
   );
 
   protected readonly page = computed(() => this.loaded.value() ?? null);
+  /** The book, or, until it has loaded, what the list it was clicked in knew about it. */
+  protected readonly shown = computed(
+    () => this.page()?.book ?? this.flight.coming(this.slug()) ?? null,
+  );
   protected readonly notFound = computed(
     () => this.loaded.hasValue() && this.loaded.value() === null,
   );
@@ -178,10 +219,70 @@ export class BookPage {
     if (!review?.body || !profile) return null;
     return { ...review, body: review.body, reader: profile };
   });
+
+  /** The reader, once it is known that they have not written about the book: "Šta ti misliš?" */
+  protected readonly invited = computed(() =>
+    this.myReview.hasValue() && !this.review()?.body ? this.auth.profile() : null,
+  );
+
+  /** Others who offer the book for trade: one by name, several as a number. */
+  protected readonly offering = computed(() => {
+    const own = this.entry()?.available_for_trade ? 1 : 0;
+    const count = (this.page()?.stats.for_trade_count ?? 0) - own;
+    if (count < 1) return null;
+    const reader = this.owners
+      .items()
+      .find((owner) => owner.available_for_trade && !this.isMine(owner.reader.id))?.reader;
+    const name = reader?.display_name.split(' ')[0] || reader?.username || null;
+    return { count, name: count === 1 ? name : null };
+  });
+
+  private readonly similarOf = resource({
+    params: () => this.bookId(),
+    loader: ({ params: id }) => this.books.similar(id, SIMILAR),
+  });
+  protected readonly similarBooks = computed(() => this.similarOf.value() ?? []);
+  protected readonly similar = computed(() => this.similarBooks().map((book) => ({ book })));
+  protected readonly similarShelf = shelfLookup(() => this.similarBooks().map((book) => book.id));
+
+  /** The cover, enlarged and blurred behind the header. */
+  protected readonly backdrop = computed(() => {
+    const url = this.shown()?.cover_url;
+    return url ? mediumCover(url) : null;
+  });
+  /** The book's colours for the page and for its main button, in a light and a dark theme. */
+  protected readonly colours = computed(() => {
+    const book = this.shown();
+    if (!book) return null;
+    const { c1, c2 } = bookColors(book);
+    const { light, dark } = buttonColors(book);
+    return {
+      '--c1': c1,
+      '--c2': c2,
+      '--fill-light': light?.fill ?? null,
+      '--ink-light': light?.ink ?? null,
+      '--fill-dark': dark?.fill ?? null,
+      '--ink-dark': dark?.ink ?? null,
+    };
+  });
+  /** True for a moment after the book was put in the library: it hops and lights up. */
+  protected readonly arrived = signal(false);
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly document = inject(DOCUMENT);
+
   protected readonly loginLink = computed(() => ({ next: `/books/${this.slug()}` }));
 
   constructor() {
     const seo = inject(Seo);
+    const room = inject(RoomLight);
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.timer);
+      room.page(null);
+    });
+    effect(() => {
+      const book = this.shown();
+      room.page(book ? bookColors(book).c2 : null);
+    });
     effect(() => {
       const book = this.page()?.book;
       if (book) {
@@ -207,13 +308,38 @@ export class BookPage {
   }
 
   /** Who started the open request with this owner (the reader would receive the book). */
-  protected askedOf(book: Book, ownerId: string): string | undefined {
-    return this.open().asked.get(pairKey(ownerId, book.id));
+  protected askedOf(book: Book, ownerId: string): TradeRole | null {
+    return this.open().asked.get(pairKey(ownerId, book.id)) ?? null;
+  }
+
+  /** The reader just asked this owner for the book. */
+  protected markAsked(book: Book, ownerId: string): void {
+    this.open.update(({ asked, offered }) => ({
+      asked: new Map(asked).set(pairKey(ownerId, book.id), 'requester'),
+      offered,
+    }));
+  }
+
+  /** From "Ana je nudi za razmenu" to the owners, with the keyboard focus on their tab. */
+  protected showOwners(): void {
+    this.tab.set('owners');
+    const tab = this.document.getElementById('tab-owners');
+    tab?.focus({ preventScroll: true });
+    tab?.scrollIntoView({ block: 'center', behavior: this.look.moves() ? 'smooth' : 'auto' });
   }
 
   /** Who started the open request with this reader (the reader would give the book). */
-  protected offeredOf(book: Book, readerId: string): string | undefined {
-    return this.open().offered.get(pairKey(readerId, book.id));
+  protected offeredOf(book: Book, readerId: string): TradeRole | null {
+    return this.open().offered.get(pairKey(readerId, book.id)) ?? null;
+  }
+
+  /** The reader just offered their copy to this reader (and may have said what it is like). */
+  protected markOffered(book: Book, readerId: string): void {
+    this.open.update(({ asked, offered }) => ({
+      asked,
+      offered: new Map(offered).set(pairKey(readerId, book.id), 'owner'),
+    }));
+    this.mine.reload();
   }
 
   /**
@@ -252,52 +378,15 @@ export class BookPage {
     }
   }
 
-  /** Asks an owner for this book (guests go to sign-in first). */
-  protected async askForTrade(
-    book: Book,
-    owner: { id: string; display_name: string; username: string | null },
-  ): Promise<void> {
-    if (!this.auth.signedIn()) {
-      await this.router.navigate(['/login'], { queryParams: this.loginLink() });
-      return;
-    }
-    openTradeDialog(this.dialog, {
-      mode: 'ask',
-      book: { id: book.id, title: book.title },
-      reader: { id: owner.id, name: owner.display_name || owner.username || '' },
-    }).subscribe((sent) => {
-      if (!sent) return;
-      this.open.update(({ asked, offered }) => ({
-        asked: new Map(asked).set(pairKey(owner.id, book.id), 'requester'),
-        offered,
-      }));
-    });
-  }
-
-  /** Offers the reader's own copy to a reader who wishes for the book. */
-  protected offerTo(
-    book: Book,
-    reader: { id: string; display_name: string; username: string | null },
-  ): void {
-    openTradeDialog(this.dialog, {
-      mode: 'offer',
-      book: { id: book.id, title: book.title },
-      reader: { id: reader.id, name: reader.display_name || reader.username || '' },
-    }).subscribe((sent) => {
-      if (!sent) return;
-      this.open.update(({ asked, offered }) => ({
-        asked,
-        offered: new Map(offered).set(pairKey(reader.id, book.id), 'owner'),
-      }));
-    });
-  }
-
   /** Opens the review dialog (guests go to sign-in first). */
   protected async writeReview(book: Book): Promise<void> {
     if (!this.auth.signedIn()) {
       await this.router.navigate(['/login'], { queryParams: this.loginLink() });
       return;
     }
+    // loaded only now: most visits never write a review
+    const { ReviewDialog } = await import('./review-dialog');
+    if (this.destroyRef.destroyed || this.dialog.openDialogs.length) return;
     const data: ReviewDialogData = {
       book: { id: book.id, title: book.title },
       review: this.review(),
@@ -370,7 +459,7 @@ export class BookPage {
   protected meta(book: Book): string {
     const pages = book.pages ? $localize`:@@book.pages:${book.pages}:count: str.` : null;
     const isbn = book.isbn13 ? `ISBN ${book.isbn13}` : null;
-    return [book.published_year, book.publisher, pages, isbn].filter(Boolean).join(' · ');
+    return [book.published_year, book.publisher, pages, isbn].filter(Boolean).join(', ');
   }
 
   protected async add(book: Book, status: ShelfStatus): Promise<void> {
@@ -378,6 +467,7 @@ export class BookPage {
       const entry = await this.shelf.add(book.id, status);
       if (!entry) return false;
       this.entry.set(entry);
+      if (status === 'owned') this.celebrate();
       this.toasts.show(
         status === 'owned'
           ? $localize`:@@book.toast.owned:„${book.title}:title:“ je na tvojoj polici`
@@ -385,6 +475,12 @@ export class BookPage {
       );
       return true;
     });
+  }
+
+  private celebrate(): void {
+    clearTimeout(this.timer);
+    this.arrived.set(true);
+    this.timer = setTimeout(() => this.arrived.set(false), ARRIVED_MS);
   }
 
   protected async change(book: Book, change: ShelfChange, message: string): Promise<void> {
@@ -407,14 +503,31 @@ export class BookPage {
     );
   }
 
-  protected toggleTrade(book: Book, entry: MyEntry): Promise<void> {
-    return this.change(
+  /**
+   * Offers the reader's copy for trade, which needs its condition; a copy that is offered
+   * already gets another condition or is taken back.
+   */
+  protected offerForTrade(book: Book, entry: MyEntry): void {
+    openConditionDialog(this.dialog, {
       book,
-      { available_for_trade: !entry.available_for_trade },
-      entry.available_for_trade
-        ? $localize`:@@book.toast.tradeOff:Sklonjeno iz razmene`
-        : $localize`:@@book.toast.tradeOn:Ponuđeno za razmenu`,
-    );
+      condition: entry.condition,
+      offered: entry.available_for_trade,
+    }).subscribe((changed) => {
+      if (changed) this.copyChanged(changed);
+    });
+  }
+
+  protected copyChanged(entry: MyEntry): void {
+    this.entry.set(entry);
+    this.loaded.reload();
+    this.owners.reload();
+  }
+
+  /** The button of a copy that is offered: "Nudiš je za razmenu: Čitana". */
+  protected offeredText(entry: MyEntry): string {
+    return entry.condition
+      ? $localize`:@@book.tradeIs:Nudiš je za razmenu: ${conditionLabel(entry.condition)}:condition:`
+      : $localize`:@@book.tradeIsUnsaid:Nudiš je za razmenu, navedi stanje`;
   }
 
   protected own(book: Book): Promise<void> {

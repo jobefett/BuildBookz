@@ -1,0 +1,94 @@
+<div class="field">
+  <svg lucideSearch class="size-5" aria-hidden="true"></svg>
+  <input
+    type="text"
+    role="combobox"
+    aria-expanded="true"
+    aria-controls="bb-pal-list"
+    aria-autocomplete="list"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+    enterkeyhint="search"
+    i18n-placeholder="@@nav.search"
+    placeholder="Traži knjige i čitaoce"
+    i18n-aria-label="@@nav.search"
+    aria-label="Traži knjige i čitaoce"
+    [attr.aria-activedescendant]="groups().length ? 'bb-pal-' + active() : null"
+    (input)="onInput($any($event.target).value)"
+    (keydown.arrowdown)="move($event, 1)"
+    (keydown.arrowup)="move($event, -1)"
+    (keydown.enter)="enter($event)"
+  />
+  <button
+    type="button"
+    (click)="ref.close()"
+    i18n-aria-label="@@palette.close"
+    aria-label="Esc, zatvori pretragu"
+  >
+    <span class="esc">Esc</span>
+    <svg lucideX class="size-4" aria-hidden="true"></svg>
+  </button>
+</div>
+
+<div
+  id="bb-pal-list"
+  class="list bb-busy"
+  role="listbox"
+  i18n-aria-label="@@palette.results"
+  aria-label="Rezultati"
+  [attr.aria-busy]="busy()"
+>
+  @for (group of groups(); track group.id) {
+    <div role="group" [attr.aria-labelledby]="'bb-pal-g-' + group.id">
+      <p [id]="'bb-pal-g-' + group.id">{{ group.label }}</p>
+      @for (option of group.options; track option.index) {
+        <div
+          class="option"
+          role="option"
+          tabindex="-1"
+          [id]="'bb-pal-' + option.index"
+          [attr.aria-selected]="option.index === active()"
+          (mousemove)="active.set(option.index)"
+          (click)="open(option)"
+          (keydown.enter)="open(option)"
+        >
+          @if (option.book; as book) {
+            <bb-book-cover class="cover" [book]="book" decorative />
+            <span class="text">
+              <b class="font-voice">{{ book.title }}</b>
+              <small>{{ book.authors.join(', ') }}</small>
+            </span>
+          } @else if (option.reader; as reader) {
+            <bb-avatar [person]="reader" [size]="28" />
+            <span class="text">
+              <b>{{ reader.display_name || reader.username }}</b>
+              <small>&#64;{{ reader.username }}{{ reader.city ? ', ' + reader.city : '' }}</small>
+            </span>
+          } @else {
+            <span class="ico">
+              <svg [lucideIcon]="option.icon!" class="size-4" aria-hidden="true"></svg>
+            </span>
+            <span class="text"
+              ><b>{{ option.label }}</b></span
+            >
+          }
+          <svg lucideCornerDownLeft class="enter size-4" aria-hidden="true"></svg>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<p class="foot" role="status">
+  @if (failed()) {
+    <ng-container i18n="@@list.failed">Učitavanje nije uspelo.</ng-container>
+  } @else if (nothing()) {
+    <ng-container i18n="@@palette.nothing"
+      >Nema knjiga ni čitalaca za „{{ text().trim() }}“. Probaj naslov, pisca ili
+      grad.</ng-container
+    >
+  } @else {
+    <span class="keys" i18n="@@palette.hint">Strelicama biraš, Enter otvara, Esc zatvara.</span>
+  }
+</p>

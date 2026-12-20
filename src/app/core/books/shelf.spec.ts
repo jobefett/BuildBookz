@@ -9,7 +9,17 @@ import { Shelf } from './shelf';
 function fakeDb(result: unknown) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  for (const name of ['from', 'insert', 'update', 'delete', 'select', 'eq', 'in', 'single']) {
+  for (const name of [
+    'from',
+    'insert',
+    'update',
+    'delete',
+    'select',
+    'eq',
+    'in',
+    'single',
+    'maybeSingle',
+  ]) {
     builder[name] = (...args: unknown[]) => {
       calls.push([name, args]);
       return builder;
@@ -33,7 +43,7 @@ function setup(result: unknown, userId: string | null = 'u1') {
   return { shelf: TestBed.inject(Shelf), calls };
 }
 
-const row = { status: 'owned', read: false, available_for_trade: false };
+const row = { status: 'owned', read: false, available_for_trade: false, condition: null };
 
 describe('Shelf', () => {
   it('adds a book to the signed-in reader’s own shelf', async () => {
@@ -47,6 +57,17 @@ describe('Shelf', () => {
     await shelf.update('b1', { status: 'wishlist' });
     expect(calls).toContainEqual(['update', [{ status: 'wishlist', available_for_trade: false }]]);
     expect(calls).toContainEqual(['eq', ['user_id', 'u1']]);
+  });
+
+  it('offers a copy together with its condition, and knows only the three there are', async () => {
+    const offered = { ...row, available_for_trade: true, condition: 'used' };
+    const { shelf, calls } = setup({ data: offered, error: null });
+    const change = { available_for_trade: true, condition: 'used' } as const;
+    expect(await shelf.update('b1', change)).toEqual(offered);
+    expect(calls).toContainEqual(['update', [change]]);
+    TestBed.resetTestingModule();
+    const { shelf: other } = setup({ data: { ...row, condition: 'worn' }, error: null });
+    expect((await other.entry('b1'))?.condition).toBeNull();
   });
 
   it('reports a removal only when one row went away', async () => {

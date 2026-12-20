@@ -85,7 +85,7 @@ bookz/
 
 - `profiles` — id (= auth.users.id), username (unique, lowercase), display_name, bio, avatar_url, created_at
 - `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[] (ids from a fixed, general list of 21, at most 3; sub-genres map onto their parent), external_source, external_id, search_vector; **canonical catalogue**, shared between users
-- `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (optional), notes, available_for_trade (bool, for later); unique(user_id, book_id)
+- `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (`like_new` | `used` | `damaged`, required while the copy is offered), notes, available_for_trade (bool); unique(user_id, book_id)
 - `reviews` — user_id, book_id, rating (1–5, check constraint), body, created_at, updated_at; unique(user_id, book_id)
 - `friendships` (phase 10a) — requester_id, addressee_id, status (`pending` | `accepted`), created_at, accepted_at; one row per pair; only the two readers see it; declining, withdrawing and unfriending delete the row (blocking is the separate table `blocks`)
 - `trade_requests` (phase 10a) — requester_id, owner_id, book_id (a book the owner offers for trade), offered_book_id (one of the requester's trade books, optional), note (≤ 500), status (`pending` | `accepted` | `declined` | `cancelled`), responded_at; one pending request per reader, owner and book; never deleted
@@ -165,6 +165,19 @@ bookz/
 - **10b — Messages** (Supabase Realtime), after 10a is approved; it may replace the trade contact for arranging trades and bring blocking with it. Possibly a mobile app later.
   - Decided (2026-12-14): messages between friends and readers who share a trade request; the trade contact stays and trades, friends and profiles link to the conversation; blocking ends friendships and pending requests and stops messages, friend and trade requests both ways (the blocked reader is not told); "Viđeno" and deleting one's own message. Pages `/messages` (conversations, blocked readers) and `/messages/:username`; menu item "Poruke" with the unread count; live updates through Broadcast from Database on a private topic per reader (the friend and trade counts are live too).
 
+**Phase 11 — Redesign "Čitaonica"** (approved 2026-12-19, in progress on `phase-11-redesign`)
+
+The look of `design/redesign/final/` moves into the app; routes, data access and rules stay. One branch, `phase-11-redesign`, merged into `main` **once, when every page has the new look**, because `main` is production and a half-changed site would confuse readers. Each step below ends with green tests and the user's review on the preview.
+
+1. **Foundation:** tokens for three palettes × light / dark, Literata + Onest, Figtree for the wordmark; the floating bar with the ribbon, dropdown groups, gear menu, bottom bar on phones; the choices live in cookies read before the first paint (as `bb-theme` today), "as the device" is the default. New CSP hash for the changed inline script. Shared parts: button, field, pill, tabs, dialog, toast, the genre filter button.
+2. **Books:** the cover in 3D, the fade over the drawn cover, the three views (Korice, Lista, Polica), the genre filter; catalogue, library, profile, "Knjige za tebe". Migration: two colours per cover in `books`, worked out by `lookup-book` on import and once for the existing books. The genre filter needs counts per list from the database, because lists are paged. *(Done 2026-12-20. Before a preview link shows it, the migration and `lookup-book` must be on the cloud project.)*
+3. **Home, book page and the wall of covers:** guest and signed-in home ("Nedavno na tvojoj polici", "Kod prijatelja", offered books the reader wants), the book page lit by its cover, reviews as quotes. *(Done 2026-12-20. Before a preview link shows it, its migration `home_and_book_page` must be on the cloud project, like step 2's.)*
+4. **Trades and similar taste:** swap tickets, the board, mini shelves. Migration for the condition of a copy: `user_books.condition` gets the values `like_new` / `used` / `damaged`, a trigger asks for one when a book becomes offered (old offers stay valid), `trade_board` and `trade_cards` return it. *(Done 2026-12-20; migration `copy_condition_and_trade_tickets`, also not on the cloud project yet.)*
+5. **Pages the prototype does not show:** readers, statistics, friends, messages, search, "Add a book", sign-in, sign-up, welcome, edit profile, 404. They get the same parts; a page that needs a new idea gets a small prototype first. *(Done 2026-12-20; the user chose statistics drawn with copies and messages with the list next to the conversation from sketches in `design/redesign/strane/`. Its migration is `genre_shelves`.)*
+6. **Finish:** English texts, axe in all three palettes and both themes, Lighthouse (the moving wall and two more font families must not cost performance), the link-preview image, removing the styles of design F, and the cover that flies from a list into the book page (a view transition in the prototype, left out of step 3 because it touches every list). *(Built and committed 2026-12-20. Corrections from the review the same day: the way back from a book, animations on/off, titles on the wall of covers, the tab icon, the menu opens by moving the mouse; migration `friends_books_titles`. Approved the same day.)*
+
+Decided 2026-12-20: the "Kod prijatelja" feed is **worked out from existing data** (shelves, ratings and reviews of friends); a table of events is improvement 16 below.
+
 ### Possible improvements (not scheduled; they may never happen)
 
 Collected after phase 9 (2026-12-14), from the user's questions and Claude's notes. None is a bug that blocks use; each is picked up only if the user asks for it.
@@ -219,6 +232,28 @@ Added 2026-12-17, from the user's notes:
    - Idea: a scheduled GitHub Actions workflow (e.g. every 3 days) that makes a small real query through the REST API with the publishable key (e.g. `site_totals`), and fails visibly if the database does not answer. No secret is needed, as the key is already public "config".
    - Notes: small. GitHub disables scheduled workflows in a public repository after 60 days without commits, so the workflow must be re-enabled then (GitHub sends an email first). A paid plan is never paused; restoring a paused Free project is possible for up to a year. `pg_cron` inside Supabase is not a reliable keep-alive (sources disagree on whether it counts).
 
+Added 2026-12-20, from the redesign (phase 11, step 3):
+
+16. **A table of events for the "Kod prijatelja" feed.** The feed on the signed-in home page is worked out from what is stored anyway: books friends put on a shelf, rated or reviewed, by the time of those rows. It shows only the present state: a book taken off a shelf disappears from the feed, a changed rating keeps its first date, and "marked as read", "offers for trade", "finished a trade" or "became friends" leave no time of their own.
+   - Idea: `activity_events` (who, what kind, which book or reader, when), written by triggers on `user_books`, `reviews`, `trade_requests` and `friendships`; the feed reads it, and the same rows can feed **notifications** ("Ana nudi knjigu koju želiš", "Marko je prihvatio razmenu") with a "seen" mark per reader.
+   - Notes: medium to large; a migration with RLS (friends only, blocked pairs left out, private kinds such as trades only to the two readers), triggers that do not repeat an event when a reader clicks back and forth, deleting old rows (e.g. after 6 months), a one-time fill from the existing rows so the feed does not start empty, pgTAP tests. The feed's page and its component stay as they are, only its source changes.
+   - **Best moment (Claude's proposal):** after phase 11 is in production, together with notifications, as a group of its own. Not earlier, because step 4 still changes trades (the triggers would be written twice) and the feed's look may change in the reviews; not for the feed alone, because for a few friends the existing data is enough. A reason to start sooner: the feed query becomes slow, or the friends ask for news the existing data cannot show.
+
+Added 2026-12-20, the user's ideas from the review of phase 11, step 6 (for later, nothing is decided yet):
+
+17. **A mini guide for new visitors.** Very short and effective: from the first moment a visitor understands what the site is about and wants to take part. It must be catchy.
+   - Idea: a question mark in the bar that starts a point-and-click guide: three or four stops (your shelf, who has the same books, swap them) on the real page, each one sentence long. On the first visit it offers itself once, and it can be skipped at any step. The last stop asks for something the visitor can do at once, such as choosing three books they own, which then wait on their shelf after they sign up.
+   - Notes: medium. A prototype first, because the words and the first seconds decide whether it works. Open: for guests only or also after sign-up; a form that asks questions ("What are you reading?") or a guide that points at things. It must work with the keyboard and on phones, stand still with animations off, and stay out of the first load.
+18. **A book's title in another language.** The same book, the same copy or a different one, under another name ("Zadužbina" / "Foundation"). Today one story is one row with one title, so a reader who owns the translation sees the other title, and a translation that Open Library keeps as a separate work becomes a second book.
+   - Idea: a table of titles per book (language, title, perhaps the ISBN of that edition); search finds the book by any of them, the book page shows the others under the main title, and a reader can choose which one their copy has.
+   - Notes: medium to large; builds on improvement 2 (`books.work_id`, `match_key`). Open: which title the catalogue shows on `/sr` and `/en`, and who may add one (from Open Library's editions on import, or readers by hand, which needs moderation). Existing pairs need a merge migration (`user_books`, `reviews`, trades).
+19. **Readers add their own picture of a book.** For books without a cover, or with the cover of another edition.
+   - Idea: a photo of the reader's own copy, shown on their shelf and in trades, where it also proves the condition; the catalogue's cover stays as it is. A reader's photo as the cover of a book that has none would be a second step.
+   - Notes: medium. A Storage bucket like `avatars` (resized in the browser, size limit, only our own addresses shown), RLS, deleting the file with the copy; the colours of the cover can be worked out from the photo. A picture everybody sees needs moderation or at least a way to report it; a photo of the reader's own copy does not need it as much.
+20. **A footer with the basics.** Today there is one line at the bottom of the page.
+   - Idea: what BuildBookz is in one sentence, links (books, readers, trades, statistics, the mini guide), contact, where the book data comes from (Open Library, Google Books), privacy and terms in plain words, language.
+   - Notes: small, except for the texts on privacy and terms, which the user must approve. Best together with 17, because the guide and the footer answer the same questions.
+
 #### Order of work (agreed 2026-12-17)
 
 The improvements are done in five groups, **one group at a time**: one branch and one PR per group (like a phase), the items of a group together. Groups do not run in parallel, because almost every group changes `messages.sr.xlf` / `messages.en.xlf` and every group needs the user's review; the only exception is group 1, which touches neither the app nor the translations.
@@ -241,6 +276,7 @@ Claude's other observations (no action planned):
 - **Availability:** Supabase Free pauses a project after 7 days without activity; the site then has no database until it is resumed in the dashboard. A keep-alive is improvement 15.
 - **Backups** are manual (`npm run backup:db`); the newest dump only covers data up to the day it was made.
 - **CSP hashes** of the fixed inline scripts depend on the Angular and Beasties versions; after an Angular update the unit tests and `e2e/security.spec.ts` show the new hashes to put into `core/security/headers.ts`.
+- **A page left open during a deploy** asks for files of the old build, which are gone, so a link to a page it has not opened yet does nothing until the reader reloads (seen locally 2026-12-20). The fix is small: reload the page at the new address when loading a part of it fails.
 - **`lookup-book`** has no per-reader rate limit; any signed-in reader can import many books. Acceptable for a few friends.
 - **Account deletion** does not exist yet (asked 2026-12-14, not chosen for this list); accounts are removed in the Supabase dashboard (Authentication → Users), and the profile, shelf and reviews follow by cascade.
 

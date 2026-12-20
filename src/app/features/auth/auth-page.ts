@@ -11,18 +11,17 @@ import {
   signUpSchema,
   usernameSchema,
 } from '../../core/validation/schemas';
-import { Logo } from '../../shared/ui/logo';
 import { Toasts } from '../../shared/ui/toast';
 import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
+import { Doorway } from './doorway';
 
 type Mode = 'login' | 'register';
 
-/** Sign-in and registration on one paper sheet (two tabs, two addresses: /login and /register). */
+/** Sign-in and registration on one panel (two tabs, two addresses: /login and /register). */
 @Component({
   selector: 'app-auth-page',
-  imports: [ReactiveFormsModule, RouterLink, Logo],
+  imports: [ReactiveFormsModule, RouterLink, Doorway],
   templateUrl: './auth-page.html',
-  styleUrl: './auth-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthPage {
@@ -47,7 +46,7 @@ export class AuthPage {
 
   protected readonly title = computed(() =>
     this.mode() === 'login'
-      ? $localize`:@@auth.login.title:Dobro došao nazad`
+      ? $localize`:@@auth.login.title:Tvoja polica te čeka`
       : $localize`:@@auth.register.title:Napravi nalog`,
   );
 
@@ -101,7 +100,7 @@ export class AuthPage {
           if (result.code === 'email_not_confirmed') this.pendingEmail.set(data.email);
           return;
         }
-        this.toasts.show($localize`:@@auth.signedIn:Prijavljen si.`);
+        this.toasts.show($localize`:@@auth.signedIn:Prijava je uspela.`);
         await this.router.navigateByUrl(safeNext(this.next()));
       }
     } finally {

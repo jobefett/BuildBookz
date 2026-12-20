@@ -1,19 +1,25 @@
 @if (notFound()) {
-  <h1 class="bb-title" i18n="@@profile.notFound">Čitalac nije pronađen</h1>
-  <p class="bb-sub">
-    <a class="bb-link" routerLink="/messages" i18n="@@messages.back">← Sve poruke</a>
-  </p>
+  <div class="lost">
+    <h2 class="bb-part-title" i18n="@@profile.notFound">Čitalac nije pronađen</h2>
+    <p class="mt-3">
+      <a class="bb-link" routerLink="/messages" i18n="@@messages.back">Sve poruke</a>
+    </p>
+  </div>
 } @else if (reader(); as reader) {
-  <p class="text-sm">
-    <a class="bb-link" routerLink="/messages" i18n="@@messages.back">← Sve poruke</a>
-  </p>
-  <header class="mt-4 flex items-center gap-4">
-    <bb-avatar [person]="reader" [size]="52" />
+  <header>
+    <a
+      class="bb-icon-btn back"
+      routerLink="/messages"
+      i18n-aria-label="@@messages.back"
+      aria-label="Sve poruke"
+      ><span class="text-xl" aria-hidden="true">←</span></a
+    >
+    <bb-avatar [person]="reader" [size]="42" />
     <div class="min-w-0 flex-1">
-      <h1 class="bb-title truncate">{{ name() }}</h1>
-      <p class="mt-1 text-sm text-muted">
-        <a class="bb-link" [routerLink]="['/u', reader.username]">&#64;{{ reader.username }}</a>
-      </p>
+      <h2>
+        <a [routerLink]="['/u', reader.username]">{{ name() }}</a>
+      </h2>
+      <p>&#64;{{ reader.username }}{{ reader.city ? ', ' + reader.city : '' }}</p>
     </div>
     <bb-block-menu
       [reader]="{
@@ -118,7 +124,7 @@
           <span class="sr-only" i18n="@@messages.field">Poruka za {{ name() }}</span>
           <textarea
             [formControl]="text"
-            rows="2"
+            rows="1"
             [attr.maxlength]="max"
             [attr.aria-invalid]="!!composerError()"
             aria-describedby="composer-hint"
@@ -139,11 +145,11 @@
           Pošalji
         </button>
       </form>
-      <p id="composer-hint" class="mt-2 text-xs text-muted" i18n="@@messages.hint">
+      <p id="composer-hint" class="hint" i18n="@@messages.hint">
         Enter šalje poruku, Shift+Enter prelazi u novi red.
       </p>
     } @else if (blocked()) {
-      <p class="bb-notice mt-5 flex flex-wrap items-center gap-3">
+      <p class="bb-notice m-4 flex flex-wrap items-center gap-3">
         <span i18n="@@messages.blockedNotice"
           >{{ name() }} je na tvom spisku blokiranih, pa ne možete da se dopisujete.</span
         >
@@ -152,7 +158,7 @@
         </button>
       </p>
     } @else {
-      <p class="bb-notice mt-5" i18n="@@messages.notAllowed">
+      <p class="bb-notice m-4" i18n="@@messages.notAllowed">
         Možete da se dopisujete kad ste prijatelji ili kad između vas postoji zahtev za razmenu.
       </p>
     }

@@ -1,0 +1,138 @@
+.mail {
+  /* both panes end above the fold: the list and the conversation scroll inside them */
+  --mail-h: max(460px, min(calc(100dvh - 270px), 860px));
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  height: var(--mail-h);
+  margin-top: 22px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-surface);
+  box-shadow: var(--bb-shadow);
+  overflow: hidden;
+}
+.mail[hidden] {
+  display: none;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--bb-line);
+}
+.side > .bb-tabs {
+  flex: none;
+  margin: 6px 0 0;
+  padding: 0 8px;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.talk {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 12px;
+  padding: 11px 10px;
+  border-radius: var(--bb-radius);
+  color: inherit;
+  text-decoration: none;
+}
+.talk:hover {
+  background: var(--bb-hover);
+}
+.talk[aria-current] {
+  background: var(--bb-active);
+}
+.talk:focus-visible {
+  outline-offset: -2px;
+}
+.talk bb-avatar {
+  grid-row: span 2;
+}
+.talk b,
+.reader a {
+  overflow: hidden;
+  font: 600 17px/1.3 var(--font-voice);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.talk small {
+  color: var(--bb-muted);
+  font-size: 12.5px;
+}
+.last {
+  overflow: hidden;
+  color: var(--bb-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unread .last {
+  color: var(--bb-ink);
+  font-weight: 600;
+}
+.talk .bb-count {
+  justify-self: end;
+}
+.reader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+}
+.reader a {
+  text-decoration: none;
+}
+.reader a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.choose {
+  margin: auto;
+  color: var(--bb-muted);
+}
+
+@media (max-width: 860px) {
+  .mail {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .side {
+    border-right: 0;
+  }
+  .mail:not(.talking) .main,
+  .talking .side {
+    display: none;
+  }
+  /* an open conversation fills the screen between the bar and the bottom bar */
+  .mail.talking {
+    height: max(380px, calc(100dvh - 222px));
+    margin-top: 0;
+  }
+  .small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

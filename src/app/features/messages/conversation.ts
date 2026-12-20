@@ -38,7 +38,7 @@ import { Toasts } from '../../shared/ui/toast';
 const PAGE = 30;
 
 /**
- * One conversation: the messages, oldest first in a box that starts at the bottom ("Show
+ * One conversation, the right side of "Messages": the messages, oldest first in a box that starts at the bottom ("Show
  * older" at the top), new ones arriving live, "Seen" under the reader's last message once the
  * other reader read it, Delete on the reader's own messages, and the box to write in, or a
  * note why writing is not possible (no friendship or trade request, or a block).
@@ -180,6 +180,15 @@ export class Conversation {
     effect(() => {
       const id = this.otherId();
       if (this.browser && id && this.pages.ready()) untracked(() => void this.markRead());
+    });
+
+    // what was written to one reader must not go to the next
+    effect(() => {
+      this.otherId();
+      untracked(() => {
+        this.text.reset('');
+        this.tried.set(false);
+      });
     });
 
     inject(Live)

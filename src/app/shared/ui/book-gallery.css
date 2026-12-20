@@ -1,0 +1,112 @@
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 44px 30px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* one line up to the edges of the window's gutter, with room for a lifted book and its glow */
+ul.strip {
+  grid-template-columns: none;
+  grid-auto-columns: 168px;
+  grid-auto-flow: column;
+  margin-inline: calc(-1 * var(--bb-strip-room));
+  padding: 22px var(--bb-strip-room) 30px;
+  overflow-x: auto;
+  scroll-padding-inline: var(--bb-strip-room);
+  scroll-snap-type: x proximity;
+  scrollbar-color: var(--bb-line-2) transparent;
+  scrollbar-width: thin;
+  mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--bb-strip-room) calc(100% - var(--bb-strip-room)),
+    transparent
+  );
+  --bb-strip-room: min(28px, var(--bb-gutter));
+}
+.strip li {
+  scroll-snap-align: start;
+}
+li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+}
+.link {
+  display: grid;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline: none;
+}
+.title {
+  font: 600 17px / 1.25 var(--font-voice);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.author {
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+.meta,
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 2px;
+  color: var(--bb-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.meta bb-avg-rating {
+  color: var(--bb-ink-2);
+}
+.meta bb-avg-rating:empty {
+  display: none;
+}
+/* the shelf buttons sit on the cover's top right corner and follow it as it turns */
+.actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    transform 0.5s var(--bb-ease-spring);
+}
+li:hover .actions,
+li:focus-within .actions,
+.actions:has(.state) {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .link:hover .title {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--c2, var(--bb-accent)) 70%, var(--bb-ink));
+    text-underline-offset: 4px;
+  }
+  li:hover .actions {
+    transform: translate(-9px, -5px);
+  }
+}
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+@media (max-width: 560px) {
+  ul {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 32px 18px;
+  }
+  ul.strip {
+    grid-template-columns: none;
+    grid-auto-columns: 140px;
+  }
+}

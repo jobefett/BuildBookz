@@ -27,8 +27,8 @@ test.describe('reader journey', () => {
     await page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' }).fill('andric');
     await page.getByRole('link', { name: /Na Drini ćuprija/ }).click();
     await expect(page).toHaveURL(/\/sr\/books\/drina$/);
-    await page.getByRole('button', { name: '+ Dodaj na policu' }).click();
-    await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
+    await page.getByRole('button', { name: 'Dodaj u biblioteku' }).click();
+    await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
 
     // rate it
     const mine = page.getByRole('radiogroup', { name: 'Tvoja ocena' });
@@ -57,10 +57,7 @@ test.describe('reader journey', () => {
         .getByRole('tabpanel')
         .getByRole('link', { name: new RegExp(username.replace('.', '\\.')) }),
     ).toBeVisible();
-    await guest
-      .getByRole('radiogroup', { name: 'Tvoja ocena' })
-      .getByRole('radio', { name: '4 od 5' })
-      .click();
+    await guest.getByRole('link', { name: 'Prijavi se da oceniš' }).click();
     await expect(guest).toHaveURL(/\/sr\/login/);
 
     await guestContext.close();

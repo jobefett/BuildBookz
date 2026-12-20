@@ -135,6 +135,41 @@ describe('pagedResource', () => {
     expect(list.items()).toEqual([]);
   });
 
+  it('refreshes every row that is shown, without taking any away meanwhile', async () => {
+    const { list, requests, failOnce } = setup();
+    await settle();
+    list.more();
+    await settle();
+    expect(list.items()).toHaveLength(6);
+
+    const refreshed = list.refresh();
+    expect(list.items()).toHaveLength(6);
+    expect(list.loading()).toBe(false);
+    await refreshed;
+    expect(requests.at(-1)?.page).toEqual({ offset: 0, limit: 6 });
+    expect(list.items()).toHaveLength(6);
+    expect(list.hasMore()).toBe(true);
+
+    // "Show more" goes on from there, and a failed refresh changes nothing
+    list.more();
+    await settle();
+    expect(list.items()).toHaveLength(7);
+    failOnce();
+    await list.refresh();
+    expect(list.items()).toHaveLength(7);
+    expect(list.failed()).toBe(false);
+  });
+
+  it('drops a refresh that arrives after the reader chose something else', async () => {
+    const { list, params } = setup();
+    await settle();
+    const late = list.refresh();
+    params.set('b');
+    await late;
+    await settle();
+    expect(list.items()).toEqual(['b0', 'b1', 'b2']);
+  });
+
   it('reloads from the first page', async () => {
     const { list, requests } = setup();
     await settle();

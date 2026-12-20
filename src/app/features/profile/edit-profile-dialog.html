@@ -1,5 +1,9 @@
 <div class="relative">
-  <h2 id="edit-profile-title" class="pr-8 text-[26px] font-medium" i18n="@@profile.edit">
+  <h2
+    id="edit-profile-title"
+    class="pr-8 text-[26px] leading-tight tracking-[-0.018em]"
+    i18n="@@profile.edit"
+  >
     Uredi profil
   </h2>
   <button
@@ -14,7 +18,7 @@
 
   <div class="mt-5 flex items-center gap-4">
     @if (auth.profile(); as profile) {
-      <bb-avatar [person]="profile" [size]="72" />
+      <bb-avatar [person]="profile" [size]="96" />
     }
     <div class="flex flex-wrap gap-2">
       <label class="bb-btn bb-btn-sm cursor-pointer" [class.opacity-60]="uploading()">
@@ -46,32 +50,34 @@
   </div>
 
   <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <label class="bb-field">
-      <span i18n="@@profile.field.name">Ime</span>
-      <input
-        id="profile-name"
-        formControlName="display_name"
-        autocomplete="name"
-        maxlength="60"
-        [attr.aria-invalid]="!!errorOf(form.controls.display_name)"
-      />
-      @if (errorOf(form.controls.display_name); as message) {
-        <small class="bb-error">{{ message }}</small>
-      }
-    </label>
-    <label class="bb-field">
-      <span i18n="@@profile.field.city">Grad</span>
-      <input
-        id="profile-city"
-        formControlName="city"
-        autocomplete="address-level2"
-        maxlength="60"
-        [attr.aria-invalid]="!!errorOf(form.controls.city)"
-      />
-      @if (errorOf(form.controls.city); as message) {
-        <small class="bb-error">{{ message }}</small>
-      }
-    </label>
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      <label class="bb-field">
+        <span i18n="@@profile.field.name">Ime</span>
+        <input
+          id="profile-name"
+          formControlName="display_name"
+          autocomplete="name"
+          maxlength="60"
+          [attr.aria-invalid]="!!errorOf(form.controls.display_name)"
+        />
+        @if (errorOf(form.controls.display_name); as message) {
+          <small class="bb-error">{{ message }}</small>
+        }
+      </label>
+      <label class="bb-field">
+        <span i18n="@@profile.field.city">Grad</span>
+        <input
+          id="profile-city"
+          formControlName="city"
+          autocomplete="address-level2"
+          maxlength="60"
+          [attr.aria-invalid]="!!errorOf(form.controls.city)"
+        />
+        @if (errorOf(form.controls.city); as message) {
+          <small class="bb-error">{{ message }}</small>
+        }
+      </label>
+    </div>
     <label class="bb-field">
       <span i18n="@@profile.field.bio">O meni</span>
       <textarea

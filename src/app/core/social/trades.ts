@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { Auth } from '../auth/auth';
+import { type Condition, toCondition } from '../books/conditions';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { Supabase } from '../supabase/supabase';
 
@@ -16,7 +17,17 @@ export interface TradeBook {
   title: string;
   authors: string[];
   cover_url: string | null;
+  cover_c1: string | null;
+  cover_c2: string | null;
+  pages: number | null;
 }
+
+/** One copy of a trade, as it stands on its giver's shelf now. */
+export type TradeCopy = TradeBook & {
+  /** The trade is open and the giver still has the copy. */
+  kept: boolean;
+  condition: Condition | null;
+};
 
 /** A trade request as one side sees it: the books, the other reader and, once accepted, their contact. */
 export interface TradeCard {
@@ -32,8 +43,8 @@ export interface TradeCard {
   otherDone: boolean;
   note: string | null;
   created_at: string;
-  book: TradeBook;
-  offered: TradeBook | null;
+  book: TradeCopy;
+  offered: TradeCopy | null;
   other: {
     id: string;
     username: string;
@@ -66,15 +77,27 @@ export function pairKey(readerId: string, bookId: string): string {
   return `${readerId}|${bookId}`;
 }
 
+/** A book on the signed-in reader's wishlist that somebody offers for trade. */
+export interface WishedOffer {
+  book: TradeBook;
+  /** What the owner's copy is like, when they said so. */
+  condition: Condition | null;
+  /** One owner; the one the reader already has an open request with comes first. */
+  owner: {
+    id: string;
+    username: string;
+    display_name: string;
+    city: string | null;
+    avatar_url: string | null;
+  };
+  /** How many more readers offer the same book. */
+  otherOwners: number;
+  /** Who started the open request with this owner about the book, if there is one. */
+  asked: TradeRole | null;
+}
+
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const NO_OPEN: OpenRequests = { asked: new Map(), offered: new Map() };
-
-const CARD_COLUMNS = [
-  'id, status, direction, my_role, initiator, my_done, other_done, note, created_at',
-  'book_id, book_slug, book_title, book_authors, book_cover_url',
-  'offered_book_id, offered_slug, offered_title, offered_authors, offered_cover_url',
-  'other_id, other_username, other_display_name, other_city, other_avatar_url, other_contact',
-].join(', ');
 
 /**
  * Trade requests (table trade_requests, view trade_cards) and the reader's own trade contact
@@ -134,6 +157,42 @@ export class Trades {
     return error ? null : (data as TradeStatus);
   }
 
+  /** Wished books that somebody offers for trade, the newest offer first, with the full count. */
+  async wishedOffers(page: PageRequest): Promise<Page<WishedOffer>> {
+    const me = this.auth.user()?.id;
+    if (!me || !this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`offers.wished.${me}.${page.offset}`, async () => {
+      const { data, count } = await this.supabase.db
+        .rpc('wished_offers', {}, { count: 'exact' })
+        .order('offered_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(...rangeOf(page));
+      const rows = (data ?? []).map((row): WishedOffer => ({
+        book: {
+          id: row.id,
+          slug: row.slug,
+          title: row.title,
+          authors: row.authors,
+          cover_url: row.cover_url,
+          cover_c1: row.cover_c1,
+          cover_c2: row.cover_c2,
+          pages: row.pages,
+        },
+        condition: toCondition(row.condition),
+        owner: {
+          id: row.owner_id,
+          username: row.owner_username,
+          display_name: row.owner_display_name,
+          city: row.owner_city,
+          avatar_url: row.owner_avatar_url,
+        },
+        otherOwners: row.other_owners,
+        asked: (row.open_initiator as TradeRole | null) ?? null,
+      }));
+      return toPage(rows, page.limit, count);
+    });
+  }
+
   /** One page of received or sent requests, newest first. */
   async list(direction: TradeDirection, page: PageRequest): Promise<Page<TradeCard>> {
     const me = this.auth.user()?.id;
@@ -141,7 +200,7 @@ export class Trades {
     return this.supabase.cached(`trades.${me}.${direction}.${page.offset}`, async () => {
       const { data, error } = await this.supabase.db
         .from('trade_cards')
-        .select(CARD_COLUMNS)
+        .select('*') // the view has exactly what a card shows
         .eq('direction', direction)
         .order('created_at', { ascending: false })
         .order('id', { ascending: true })
@@ -173,29 +232,47 @@ export class Trades {
     return open;
   }
 
+  /** How many requests and offers the signed-in reader has sent, whatever became of them. */
+  async sentCount(): Promise<number> {
+    const me = this.auth.user()?.id;
+    if (!me || !this.supabase.client) return 0;
+    return this.supabase.cached(`trades.sent.${me}`, async () => {
+      const { count } = await this.supabase.db
+        .from('trade_requests')
+        .select('id', { count: 'exact', head: true })
+        .or(
+          `and(initiator.eq.requester,requester_id.eq.${me}),and(initiator.eq.owner,owner_id.eq.${me})`,
+        );
+      return count ?? 0;
+    });
+  }
+
   /** The signed-in reader's own books offered for trade (to offer in return), by title. */
-  async myTradeBooks(): Promise<TradeBook[]> {
+  myTradeBooks(): Promise<TradeBook[]> {
+    return this.offeredByMe(false);
+  }
+
+  /** The signed-in reader's offers from before conditions existed: nothing says what they are like. */
+  async withoutCondition(): Promise<TradeBook[]> {
     const me = this.auth.user()?.id;
     if (!me || !this.supabase.client) return [];
-    const { data } = await this.supabase.db
+    return this.supabase.cached(`trades.unsaid.${me}`, () => this.offeredByMe(true));
+  }
+
+  private async offeredByMe(onlyWithoutCondition: boolean): Promise<TradeBook[]> {
+    const me = this.auth.user()?.id;
+    if (!me || !this.supabase.client) return [];
+    let query = this.supabase.db
       .from('shelf_entries')
-      .select('book_id, slug, title, authors, cover_url')
+      .select('book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages')
       .eq('user_id', me)
       .eq('status', 'owned')
-      .eq('available_for_trade', true)
-      .order('title', { ascending: true })
-      .limit(200);
-    return (data ?? []).flatMap((row) =>
-      row.book_id && row.slug && row.title
-        ? [
-            {
-              id: row.book_id,
-              slug: row.slug,
-              title: row.title,
-              authors: row.authors ?? [],
-              cover_url: row.cover_url,
-            },
-          ]
+      .eq('available_for_trade', true);
+    if (onlyWithoutCondition) query = query.is('condition', null);
+    const { data } = await query.order('title', { ascending: true }).limit(200);
+    return (data ?? []).flatMap(({ book_id, slug, title, authors, ...look }) =>
+      book_id && slug && title
+        ? [{ id: book_id, slug, title, authors: authors ?? [], ...look }]
         : [],
     );
   }
@@ -266,11 +343,21 @@ interface CardRow {
   book_title: string;
   book_authors: string[] | null;
   book_cover_url: string | null;
+  book_cover_c1: string | null;
+  book_cover_c2: string | null;
+  book_pages: number | null;
+  book_kept: boolean | null;
+  book_condition: string | null;
   offered_book_id: string | null;
   offered_slug: string | null;
   offered_title: string | null;
   offered_authors: string[] | null;
   offered_cover_url: string | null;
+  offered_cover_c1: string | null;
+  offered_cover_c2: string | null;
+  offered_pages: number | null;
+  offered_kept: boolean | null;
+  offered_condition: string | null;
   other_id: string;
   other_username: string | null;
   other_display_name: string | null;
@@ -296,6 +383,11 @@ function toCard(row: CardRow): TradeCard {
       title: row.book_title,
       authors: row.book_authors ?? [],
       cover_url: row.book_cover_url,
+      cover_c1: row.book_cover_c1,
+      cover_c2: row.book_cover_c2,
+      pages: row.book_pages,
+      kept: !!row.book_kept,
+      condition: toCondition(row.book_condition),
     },
     offered:
       row.offered_book_id && row.offered_slug && row.offered_title
@@ -305,6 +397,11 @@ function toCard(row: CardRow): TradeCard {
             title: row.offered_title,
             authors: row.offered_authors ?? [],
             cover_url: row.offered_cover_url,
+            cover_c1: row.offered_cover_c1,
+            cover_c2: row.offered_cover_c2,
+            pages: row.offered_pages,
+            kept: !!row.offered_kept,
+            condition: toCondition(row.offered_condition),
           }
         : null,
     other: {

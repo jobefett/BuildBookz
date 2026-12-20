@@ -1,7 +1,19 @@
-import type { TradeCard } from '../../core/social/trades';
-import { shelfChange, tradesTab } from './trades';
+import type { TradeCard, TradeCopy } from '../../core/social/trades';
+import { sidesOf } from './trade-ticket';
+import { tradesTab } from './trades';
 
-const book = (title: string) => ({ id: title, slug: title, title, authors: [], cover_url: null });
+const book = (title: string): TradeCopy => ({
+  id: title,
+  slug: title,
+  title,
+  authors: [],
+  cover_url: null,
+  cover_c1: null,
+  cover_c2: null,
+  pages: null,
+  kept: true,
+  condition: 'used',
+});
 
 function card(role: TradeCard['role'], offered: string | null): TradeCard {
   return {
@@ -31,11 +43,15 @@ describe('tradesTab', () => {
   });
 });
 
-describe('shelfChange', () => {
-  it('says what leaves and what joins the reader’s own shelf', () => {
-    expect(shelfChange(card('owner', 'Hobit'))).toEqual({ gives: 'Dina', gets: 'Hobit' });
-    expect(shelfChange(card('requester', 'Hobit'))).toEqual({ gives: 'Hobit', gets: 'Dina' });
-    expect(shelfChange(card('owner', null))).toEqual({ gives: 'Dina', gets: null });
-    expect(shelfChange(card('requester', null))).toEqual({ gives: null, gets: 'Dina' });
+describe('sidesOf', () => {
+  it('tells what the signed-in reader gets and what they give', () => {
+    const titles = (role: TradeCard['role'], offered: string | null) => {
+      const { gets, gives } = sidesOf(card(role, offered));
+      return [gets?.title ?? null, gives?.title ?? null];
+    };
+    expect(titles('owner', 'Hobit')).toEqual(['Hobit', 'Dina']);
+    expect(titles('requester', 'Hobit')).toEqual(['Dina', 'Hobit']);
+    expect(titles('owner', null)).toEqual([null, 'Dina']);
+    expect(titles('requester', null)).toEqual(['Dina', null]);
   });
 });

@@ -11,38 +11,45 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 
 import { Books } from '../../core/books/books';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { Readers } from '../../core/readers/readers';
 import { searchWords } from '../../core/search/words';
+import { relationLookup } from '../../core/social/relations';
 import { InputValue } from '../../shared/forms/input-value';
-import { BookRow } from '../../shared/ui/book-row';
+import { BookList } from '../../shared/ui/book-list';
+import { FriendButton } from '../../shared/ui/friend-button';
 import { LoadMore } from '../../shared/ui/load-more';
+import { ReaderCard } from '../../shared/ui/reader-card';
+import { Shines } from '../../shared/ui/shines';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { ReaderEntry } from '../../shared/ui/reader-entry';
+import { ViewSwitch } from '../../shared/ui/view-switch';
 
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 300;
-const PAGE = 10;
+const BOOKS = 12;
+const READERS = 10;
 
 /** Global search: books (title, author, ISBN) and readers (name, username, city). */
 @Component({
   selector: 'app-search-page',
   imports: [
-    RouterLink,
-    DecimalPipe,
     LucideSearch,
-    BookRow,
+    BookList,
+    FriendButton,
     InputValue,
     LoadMore,
-    ReaderEntry,
+    ReaderCard,
+    Shines,
     Skeleton,
+    ViewSwitch,
   ],
   templateUrl: './search-page.html',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchPage {
@@ -74,15 +81,24 @@ export class SearchPage {
 
   protected readonly bookList = pagedResource({
     params: () => this.searchable(),
-    pageSize: PAGE,
+    pageSize: BOOKS,
     load: (term, page) => this.books.searchCatalogue(term, page),
   });
 
   protected readonly readerList = pagedResource({
     params: () => this.searchable(),
-    pageSize: PAGE,
-    load: (term, page) => this.readers.list({ query: term }, page),
+    pageSize: READERS,
+    load: (term, page) => this.readers.listShelves({ query: term }, page),
   });
+
+  protected readonly bookItems = computed(() => this.bookList.items().map((book) => ({ book })));
+  /** The shelf buttons on the books that were found. */
+  protected readonly shelf = shelfLookup(() => this.bookList.items().map(({ id }) => id));
+  /** Every book on the readers' shelves, for the light of the room. */
+  protected readonly shelved = computed(() =>
+    this.readerList.items().flatMap((reader) => reader.books),
+  );
+  protected readonly relations = relationLookup(() => this.readerList.items().map(({ id }) => id));
 
   protected readonly searching = computed(
     () => this.bookList.loading() || this.readerList.loading(),
@@ -109,6 +125,10 @@ export class SearchPage {
       });
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  protected shelfLabel(reader: { display_name: string; username: string }): string {
+    return $localize`:@@home.shelfOf:Polica, ${reader.display_name || reader.username}:name:`;
   }
 
   protected onInput(value: string): void {

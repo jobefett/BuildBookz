@@ -52,12 +52,12 @@ export async function shelve(page: Page, slug: string, state: 'owned' | 'wishlis
     await page.getByRole('dialog').getByRole('button', { name: 'Ukloni' }).click();
   }
   if (state === 'none') {
-    await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Dodaj u biblioteku' })).toBeVisible();
   } else if (state === 'owned') {
-    await page.getByRole('button', { name: '+ Dodaj na policu' }).click();
-    await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
+    await page.getByRole('button', { name: 'Dodaj u biblioteku' }).click();
+    await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
   } else {
     await page.getByRole('button', { name: 'Želim je' }).click();
-    await expect(page.getByText('Na listi želja ✓')).toBeVisible();
+    await expect(page.getByText('Na listi želja', { exact: true })).toBeVisible();
   }
 }

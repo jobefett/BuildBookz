@@ -1,287 +1,56 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
-  padding: 24px;
 }
-
-.sheet {
-  position: relative;
-  max-width: 1200px;
-  min-height: calc(100vh - 48px);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  background: linear-gradient(
-    90deg,
-    var(--bb-side) 219px,
-    var(--bb-line) 219px 220px,
-    var(--bb-paper) 220px
-  );
-  border-radius: 14px;
-  overflow: clip;
-  box-shadow: var(--bb-shadow-sheet);
-}
-
-/* ---------- sidebar ---------- */
-.side {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: calc(100vh - 48px);
-  display: flex;
-  flex-direction: column;
-  padding: 30px 0 24px;
-  z-index: 2;
-}
-
-.nav {
-  position: relative;
-  margin-top: 48px;
-  display: flex;
-  flex-direction: column;
-}
-.nav a,
-.nav summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 28px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--bb-muted);
-  text-decoration: none;
-  transition: color 0.2s;
-}
-.nav .count {
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: var(--bb-radius-s);
   background: var(--bb-accent-fill);
   color: var(--bb-accent-ink);
-  font-size: 10px;
-  letter-spacing: 0;
-}
-.nav a:hover,
-.nav summary:hover,
-.nav a[aria-current='page'] {
-  color: var(--bb-ink);
-}
-.nav a:focus-visible,
-.nav summary:focus-visible {
-  outline-offset: -2px;
-}
-
-/* groups that fold (native details/summary) */
-.nav summary {
-  cursor: pointer;
-  list-style: none;
-}
-.nav summary::-webkit-details-marker {
-  display: none;
-}
-.nav summary .chev {
-  margin-left: auto;
-  transform: rotate(-90deg);
-  transition: transform 0.2s;
-}
-.nav details[open] > summary .chev {
-  transform: none;
-}
-.nav details > a {
-  padding-left: 42px;
-}
-.guest-note {
-  margin: 20px 20px 0;
-  max-width: 180px;
-  padding: 12px 14px;
-  border: 1px dashed var(--bb-line);
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--bb-muted);
-}
-/* the note sits inside the nav: its link is plain text, not a menu item */
-.nav .guest-note a {
-  display: inline;
-  padding: 0;
-  font-size: inherit;
-  letter-spacing: 0;
-  text-transform: none;
   font-weight: 600;
-  color: var(--bb-accent-text);
-  text-decoration: none;
 }
-.nav .guest-note a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.skip:focus {
+  top: 12px;
 }
-.marker {
-  position: absolute;
-  left: 0;
-  width: 3px;
-  height: 20px;
-  border-radius: 0 2px 2px 0;
-  background: var(--bb-accent);
-  pointer-events: none;
-  transition:
-    top 0.3s var(--bb-ease-spring),
-    opacity 0.2s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .marker,
-  .nav summary .chev {
-    transition: none;
-  }
-}
-
-.drawer-settings {
-  display: none;
-}
-
-.me {
-  position: relative;
-  margin: auto 20px 0;
-}
-.me-button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.view,
+.foot {
   width: 100%;
-  padding: 8px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-  transition: background 0.2s;
+  max-width: var(--bb-page);
+  margin: 0 auto;
+  padding-inline: var(--bb-gutter);
 }
-.me-button:hover {
-  background: var(--bb-surface-2);
+.view {
+  /* pages whose header reaches up to the edge of the window need it too */
+  --bb-page-top: 146px;
+  flex: 1;
+  padding-top: var(--bb-page-top);
+  padding-bottom: 88px;
+  outline: none;
 }
-.me-button .chev {
-  transition: transform 0.2s;
-}
-.me-button[aria-expanded='true'] .chev {
-  transform: rotate(180deg);
-}
-
-.login-link {
-  display: block;
-  margin: auto 28px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--bb-accent-text);
-  text-decoration: none;
-}
-.login-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-/* ---------- main column ---------- */
-.main {
-  position: relative;
-  min-width: 0;
-  padding: 28px 56px 64px;
-  box-shadow: -10px 0 18px -16px rgb(40 40 40 / 0.25);
-}
-.top {
-  position: relative;
-  z-index: 6;
+.foot {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  min-height: 44px;
-  margin-right: 24px;
-}
-.m-logo,
-.mobile-only {
-  display: none;
-}
-.page {
-  max-width: 760px;
+  justify-content: space-between;
+  gap: 16px;
   padding-top: 28px;
-  animation: bb-fade 0.35s ease-out;
+  padding-bottom: 44px;
+  /* a line as wide as the text above and below it */
+  background: linear-gradient(var(--bb-line), var(--bb-line)) center top /
+    calc(100% - 2 * var(--bb-gutter)) 1px no-repeat;
+  color: var(--bb-muted);
+  font-size: 14px;
 }
-
-.scrim {
-  display: none;
-}
-
-/* ---------- narrow screens: the sidebar becomes a drawer ---------- */
 @media (max-width: 860px) {
-  :host {
-    padding: 0;
+  .view {
+    --bb-page-top: 118px;
+    padding-bottom: 64px;
   }
-  .sheet {
-    grid-template-columns: minmax(0, 1fr);
-    border-radius: 0;
-    min-height: 100vh;
-    background: var(--bb-paper);
-  }
-  .side {
-    position: fixed;
-    z-index: 50;
-    inset: 0 auto 0 0;
-    width: 260px;
-    height: auto;
-    align-self: stretch;
-    background: var(--bb-side);
-    box-shadow: var(--bb-shadow);
-    transform: translateX(-102%);
-    visibility: hidden;
-    transition:
-      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
-      visibility 0s 0.3s;
-  }
-  .side.open {
-    transform: none;
-    visibility: visible;
-    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .drawer-settings {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 24px 20px 0;
-  }
-  .main {
-    padding: 14px 20px 90px;
-    box-shadow: none;
-  }
-  .top {
-    margin-right: 0;
-  }
-  .m-logo {
-    display: inline-flex;
-    margin-right: auto;
-  }
-  .mobile-only {
-    display: grid;
-  }
-  .desktop-only {
-    display: none;
-  }
-  .page {
-    padding-top: 18px;
-  }
-  .scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 49;
-    background: var(--bb-scrim);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s;
-  }
-  .scrim.open {
-    opacity: 1;
-    pointer-events: auto;
+  .foot {
+    flex-direction: column;
+    padding-bottom: 112px;
   }
 }

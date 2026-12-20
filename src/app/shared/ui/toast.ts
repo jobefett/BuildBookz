@@ -22,12 +22,14 @@ export class Toasts {
   selector: 'bb-toasts',
   template: `
     <div
-      class="pointer-events-none fixed bottom-18 left-1/2 z-[120] grid -translate-x-1/2 gap-2"
+      class="pointer-events-none fixed bottom-7 left-1/2 z-[120] grid w-max max-w-[calc(100vw-32px)] -translate-x-1/2 justify-items-center gap-2 max-[860px]:bottom-24"
       role="status"
       aria-live="polite"
     >
       @for (message of toasts.messages(); track message.id) {
-        <p class="animate-up rounded-full bg-ink px-4.5 py-2.5 text-sm text-paper shadow-paper">
+        <p
+          class="animate-up rounded-bb bg-ink px-4 py-2.5 text-sm font-medium text-bg shadow-panel"
+        >
           {{ message.text }}
         </p>
       }
