@@ -96,6 +96,51 @@ input::placeholder {
 .enter {
   opacity: 0;
 }
+/* the last line: looking outside the site is a different kind of search */
+[aria-labelledby='bb-pal-g-outside'] > p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[aria-labelledby='bb-pal-g-outside'] .option {
+  gap: 14px;
+  margin: 10px 2px 4px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--bb-line-2);
+  border-radius: var(--bb-radius-l);
+  background: color-mix(in srgb, var(--bb-surface-2) 60%, transparent);
+}
+[aria-labelledby='bb-pal-g-outside'] .option[aria-selected='true'] {
+  border-color: var(--bb-accent-text);
+  background: var(--bb-surface-2);
+}
+[aria-labelledby='bb-pal-g-outside'] .text small {
+  white-space: normal;
+}
+[aria-labelledby='bb-pal-g-outside'] .enter {
+  display: none;
+}
+.globe {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bb-accent-fill);
+  color: var(--bb-accent-ink);
+}
+.further {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--bb-line-2);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+}
 .option[aria-selected='true'] .enter {
   opacity: 0.6;
 }

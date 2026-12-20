@@ -84,10 +84,13 @@ describe('SearchPalette', () => {
     pal.type('din');
     await pal.settle();
     expect(pal.searched).toEqual(['din']);
-    expect(pal.groups()).toEqual(['Knjige', 'Čitaoci', 'Pretraga']);
+    expect(pal.groups()).toEqual(['Knjige', 'Čitaoci', 'Pretraga', 'Van sajta']);
     expect(pal.active()).toBe('Dina');
     pal.press('ArrowUp');
+    expect(pal.active()).toBe('Potraži „din“ i van našeg sajta');
+    pal.press('ArrowUp');
     expect(pal.active()).toBe('Svi rezultati za „din“');
+    pal.press('ArrowDown');
     pal.press('ArrowDown');
     pal.press('Enter');
     expect(pal.closed).toHaveBeenCalled();
@@ -105,7 +108,17 @@ describe('SearchPalette', () => {
     const pal = await render();
     pal.type('xyz');
     await pal.settle();
-    expect(pal.groups()).toEqual(['Pretraga']);
+    expect(pal.groups()).toEqual(['Pretraga', 'Van sajta']);
     expect(pal.el.querySelector('[role=status]')?.textContent).toContain('„xyz“');
+  });
+
+  it('looks for the text outside the site on the Add a book page', async () => {
+    const pal = await render();
+    pal.type('xyz');
+    await pal.settle();
+    pal.press('ArrowDown');
+    expect(pal.active()).toBe('Potraži „xyz“ i van našeg sajta');
+    pal.press('Enter');
+    expect(pal.navigate).toHaveBeenCalledWith(['/books/add'], { queryParams: { q: 'xyz' } });
   });
 });

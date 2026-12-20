@@ -40,7 +40,8 @@ test.describe('reader journey', () => {
     const guest = await guestContext.newPage();
     await openHydrated(guest, '/sr/search');
     await guest.getByRole('searchbox', { name: 'Pojam za pretragu' }).fill(username);
-    await guest.getByRole('link', { name: new RegExp(username.replace('.', '\\.')) }).click();
+    // exact: the search also offers to look for the same words beyond the site
+    await guest.getByRole('link', { name: username, exact: true }).click();
     await expect(guest).toHaveURL(new RegExp(`/sr/u/${username.replace('.', '\\.')}$`));
 
     // the profile lists the book with the reader's rating, and offers no editing

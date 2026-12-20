@@ -1,3 +1,6 @@
+.intro .bb-sub {
+  max-width: 62ch;
+}
 .sides {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -5,15 +8,71 @@
   gap: 0 56px;
   margin-top: 34px;
 }
-.found h2:not(:first-child) {
+.found > * + * {
   margin-top: 44px;
 }
-ul {
+.note {
+  margin-top: 4px;
+  color: var(--bb-muted);
+  font-size: 15px;
+}
+ul,
+ol {
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
-li {
+
+/* before a search: three steps, each a small card */
+.how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 0;
+  counter-reset: step;
+}
+.how li {
+  display: block;
+  padding: 18px 18px 20px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius-l);
+  background: var(--bb-surface);
+  counter-increment: step;
+}
+.how .ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--bb-surface-2);
+  color: var(--bb-accent-text);
+}
+.how .ico svg {
+  width: 20px;
+  height: 20px;
+}
+.how b {
+  display: block;
+  font: 600 18px/1.25 var(--font-voice);
+}
+.how b::before {
+  content: counter(step) '. ';
+  color: var(--bb-muted);
+}
+.how p {
+  margin-top: 6px;
+  color: var(--bb-ink-2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.newest bb-book-gallery {
+  margin-top: 18px;
+}
+
+/* our catalogue: lines */
+.rows li {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: center;
@@ -21,7 +80,7 @@ li {
   padding: 13px 8px;
   border-bottom: 1px solid var(--bb-line);
 }
-li:hover {
+.rows li:hover {
   background: var(--bb-hover);
 }
 li bb-book-cover {
@@ -52,6 +111,78 @@ small {
   font-size: 14px;
 }
 
+/* outside the site: a part of its own, with the source */
+.outside {
+  padding: 24px 26px 26px;
+  border: 1.5px dashed var(--bb-line-2);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bb-surface-2) 55%, transparent);
+}
+.outside-head {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+.globe {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--bb-accent-fill);
+  color: var(--bb-accent-ink);
+}
+.globe bb-globe-icon {
+  width: 22px;
+  height: 22px;
+}
+.outside h2 {
+  font: 600 24px/1.2 var(--font-voice);
+  letter-spacing: -0.01em;
+}
+.outside-head p {
+  margin-top: 3px;
+  color: var(--bb-muted);
+  font-size: 15px;
+}
+.source {
+  align-self: start;
+  color: var(--bb-accent-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+.cards li {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: 12px 16px;
+  padding: 14px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface);
+}
+.cards li bb-book-cover {
+  grid-row: 1 / span 2;
+}
+.cards .what :is(a, button) {
+  font-size: 17px;
+}
+.cards bb-shelf-actions {
+  grid-column: 2;
+}
+.outside bb-skeleton {
+  margin-top: 18px;
+}
+
 aside {
   position: sticky;
   top: 108px;
@@ -78,6 +209,11 @@ aside p {
   font-size: 14px;
 }
 
+@media (max-width: 1240px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 1060px) {
   .sides {
     grid-template-columns: minmax(0, 1fr);
@@ -92,8 +228,39 @@ aside p {
     display: none;
   }
 }
+@media (max-width: 760px) {
+  .how {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .how li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 4px 14px;
+    padding: 14px 16px;
+  }
+  .how .ico {
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+  .how p {
+    margin: 0;
+  }
+  .outside {
+    padding: 18px 14px;
+  }
+  .outside-head {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .globe {
+    width: 40px;
+    height: 40px;
+  }
+  .source {
+    grid-column: 2;
+  }
+}
 @media (max-width: 560px) {
-  li {
+  .rows li {
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 8px 16px;
     padding: 14px 0;

@@ -1,7 +1,12 @@
-<h1 class="bb-title" i18n="@@addBook.title">Dodaj knjigu</h1>
-<p class="bb-sub" i18n="@@addBook.sub">Potraži je po naslovu, autoru ili ISBN-u.</p>
+<header class="intro">
+  <h1 class="bb-title" i18n="@@addBook.title">Dodaj knjigu</h1>
+  <p class="bb-sub" i18n="@@addBook.sub">
+    Svaka knjiga koju dodaš staje na tvoju policu i u katalog svih polica, gde je vide i drugi
+    čitaoci.
+  </p>
+</header>
 
-<form class="mt-6" role="search" (submit)="$event.preventDefault(); commit()">
+<form class="mt-7" role="search" (submit)="$event.preventDefault(); commit()">
   <label class="bb-search bb-search-big">
     <svg lucideSearch aria-hidden="true"></svg>
     <span class="sr-only" i18n="@@addBook.label">Naslov, autor ili ISBN</span>
@@ -19,43 +24,110 @@
 </form>
 
 <div class="sides">
-  <div class="found" aria-live="polite" [attr.aria-busy]="searching()">
-    @if (!searchable()) {
-      <p class="mt-2 max-w-[52ch] text-muted" i18n="@@addBook.hint">
-        Prvo tražimo u našem katalogu, a zatim u Open Library. Svaku knjigu odmah stavi u biblioteku
-        ili na listu želja, ili otvori njenu stranicu.
-      </p>
+  <div class="found" aria-live="polite" [attr.aria-busy]="searching() || waiting()">
+    @if (!typed()) {
+      <!-- before a search: how adding works, and how the catalogue grows -->
+      <ol class="how">
+        <li>
+          <span class="ico"><svg lucideSearch aria-hidden="true"></svg></span>
+          <b i18n="@@addBook.how.find">Potraži je</b>
+          <p i18n="@@addBook.how.find.text">
+            Po naslovu, piscu ili ISBN-u. Prvo gledamo kod nas, pa u Open Library, sa milionima
+            knjiga.
+          </p>
+        </li>
+        <li>
+          <span class="ico"><svg lucideBookPlus aria-hidden="true"></svg></span>
+          <b i18n="@@addBook.how.add">Jedan klik</b>
+          <p i18n="@@addBook.how.add.text">
+            „U biblioteku“ ako je imaš, „Želim“ ako je tražiš. Dodaj ih koliko hoćeš, jednu za
+            drugom.
+          </p>
+        </li>
+        <li>
+          <span class="ico"><svg lucideLibrary aria-hidden="true"></svg></span>
+          <b i18n="@@addBook.how.both">Kod tebe i u katalogu</b>
+          <p i18n="@@addBook.how.both.text">
+            Knjiga je na tvojoj polici, a u katalogu svih polica je nađu čitaoci koji je traže.
+          </p>
+        </li>
+      </ol>
+
+      @if (newest().length) {
+        <section class="newest" aria-labelledby="add-newest">
+          <h2 id="add-newest" class="bb-part-title" i18n="@@addBook.newest">
+            Najnovije u katalogu
+          </h2>
+          <p class="note" i18n="@@addBook.newest.note">
+            Ovako raste: knjige koje su čitaoci dodali.
+          </p>
+          <bb-book-gallery
+            strip
+            [items]="newest()"
+            i18n-label="@@addBook.newest"
+            label="Najnovije u katalogu"
+            [shelf]="newestShelf"
+          />
+        </section>
+      }
     } @else {
+      @if ((catalogue.pending() || waiting()) && !catalogue.items().length) {
+        <bb-skeleton [rows]="3" />
+      }
       @if (local().length) {
-        <h2 class="bb-part-title" i18n="@@addBook.inCatalogue">U katalogu</h2>
-        <ul
-          class="bb-busy"
-          [bbShines]="catalogue.items()"
-          [attr.aria-busy]="catalogue.loading() && !catalogue.loadingMore()"
-        >
-          @for (row of local(); track row.key) {
-            <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
-          }
-        </ul>
-        <bb-load-more [list]="catalogue" />
+        <section aria-labelledby="add-ours">
+          <h2 id="add-ours" class="bb-part-title" i18n="@@addBook.inCatalogue">Već u katalogu</h2>
+          <p class="note" i18n="@@addBook.inCatalogue.note">
+            Ove knjige su već ovde. Dodaj ih na svoju policu.
+          </p>
+          <ul
+            class="rows bb-busy"
+            [bbShines]="catalogue.items()"
+            [attr.aria-busy]="(catalogue.loading() && !catalogue.loadingMore()) || waiting()"
+          >
+            @for (row of local(); track row.key) {
+              <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
+            }
+          </ul>
+          <bb-load-more [list]="catalogue" />
+        </section>
       }
 
-      @if (outer().length) {
-        <h2 class="bb-part-title" i18n="@@addBook.outside">Iz Open Library i Google Books</h2>
-        <ul>
-          @for (row of outer(); track row.key) {
-            <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
+      @if (outer().length || outside.pending()) {
+        <section class="outside" aria-labelledby="add-outside">
+          <div class="outside-head">
+            <span class="globe"><bb-globe-icon /></span>
+            <div>
+              <h2 id="add-outside" i18n="@@addBook.outside">Izvan našeg sajta</h2>
+              <p i18n="@@addBook.outside.note">
+                Ove knjige još niko ovde nema. Dodaj jednu i ona staje na tvoju policu i u katalog
+                svih polica.
+              </p>
+            </div>
+            @if (sources()) {
+              <small class="source" i18n="@@addBook.outside.source">Izvor: {{ sources() }}</small>
+            }
+          </div>
+          @if (outer().length) {
+            <ul class="cards">
+              @for (row of outer(); track row.key) {
+                <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
+              }
+            </ul>
+            <bb-load-more [list]="outside" />
+          } @else {
+            <bb-skeleton [rows]="3" />
           }
-        </ul>
-        <bb-load-more [list]="outside" />
+        </section>
       }
 
       @if (searching()) {
         @if (
-          (catalogue.pending() || outside.pending()) && !catalogue.items().length && !hits().length
+          !catalogue.pending() &&
+          !outside.pending() &&
+          !catalogue.loadingMore() &&
+          !outside.loadingMore()
         ) {
-          <bb-skeleton [rows]="5" />
-        } @else if (!catalogue.loadingMore() && !outside.loadingMore()) {
           <p class="mt-8 text-sm text-muted" i18n="@@addBook.searching">Tražim…</p>
         }
       } @else if (outsideFailed()) {
@@ -101,7 +173,7 @@
   </aside>
 </div>
 
-<!-- one found book, from our catalogue or from outside -->
+<!-- one found book, from our catalogue (a line) or from outside (a card) -->
 <ng-template #line [bbRow]="local()" let-row>
   <li [attr.data-book]="row.book.id">
     <bb-book-cover [book]="row.cover" decorative />

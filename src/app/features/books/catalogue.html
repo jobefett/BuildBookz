@@ -5,7 +5,10 @@
       <p class="bb-sub" i18n="@@catalogue.sub">Sve što čitaoci drže na policama ili žele.</p>
     </div>
     @if (auth.signedIn()) {
-      <a class="bb-btn" routerLink="/books/add" i18n="@@catalogue.add">+ Dodaj knjigu</a>
+      <a class="bb-btn bb-btn-primary" routerLink="/books/add">
+        <svg lucidePlus class="size-[17px]" aria-hidden="true"></svg>
+        <span i18n="@@library.add">Dodaj knjigu</span>
+      </a>
     }
   </div>
 </bb-page-head>

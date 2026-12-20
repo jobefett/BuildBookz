@@ -1,0 +1,249 @@
+@if (ready()) {
+  @let book = picked();
+  @if (scene() === 0 || !book) {
+    <!-- the invitation: a strip at the bottom that does not stop anything -->
+    <section class="invite" role="region" aria-labelledby="bb-guide-ask" (keydown.escape)="close()">
+      <div class="words">
+        <h2 id="bb-guide-ask" i18n="@@guide.ask">Koju od ovih imaš kod kuće?</h2>
+        <p class="lede" i18n="@@guide.ask.lede">Klikni je. Traje 20 sekundi.</p>
+        <button type="button" class="bb-link none" (click)="none()" i18n="@@guide.none">
+          Nijednu, ali pokaži mi
+        </button>
+      </div>
+      <div class="ledge choices">
+        @for (choice of choices(); track choice.id; let i = $index) {
+          <button
+            type="button"
+            class="cov"
+            [style.--i]="i"
+            [attr.aria-label]="haveLabel(choice)"
+            (click)="pick(choice)"
+          >
+            <bb-book-cover [book]="choice" decorative soon />
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="bb-icon-btn x"
+        i18n-aria-label="@@guide.close"
+        aria-label="Zatvori uputstvo"
+        (click)="close()"
+      >
+        <svg lucideX class="size-5" aria-hidden="true"></svg>
+      </button>
+    </section>
+  } @else {
+    <div class="dim" aria-hidden="true" (click)="close()"></div>
+    <section
+      #sheet
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bb-guide-h"
+      cdkTrapFocus
+      [attr.data-scene]="scene()"
+      [style.--c]="(taken() ?? book).cover_c1"
+      (keydown.escape)="close()"
+    >
+      @switch (scene()) {
+        @case (1) {
+          <div class="head">
+            <h2 #heading id="bb-guide-h" tabindex="-1">
+              @if (pretend()) {
+                <span i18n="@@guide.one.pretend">Recimo da imaš {{ book.title }}.</span>
+              } @else {
+                <span i18n="@@guide.one.title">{{ book.title }} je na tvojoj polici.</span>
+              }
+              <br />
+              <span i18n="@@guide.one.title2">I u katalogu svih polica.</span>
+            </h2>
+            <p class="lede" i18n="@@guide.one.lede">
+              Tako se dodaje knjiga: jedan klik, dva mesta. Kod tebe, i u katalogu, gde je vide svi
+              čitaoci.
+            </p>
+          </div>
+          <div class="two">
+            <figure>
+              <div class="ledge mine-shelf">
+                <bb-book-cover class="me" [book]="book" decorative />
+                <i class="gap" style="--h: 170"></i>
+                <i class="gap" style="--h: 196"></i>
+                <i class="gap" style="--h: 158"></i>
+              </div>
+              <figcaption class="cap"><b i18n="@@guide.one.mine">Tvoja polica</b></figcaption>
+            </figure>
+            <figure>
+              <div class="ledge spines" aria-hidden="true">
+                @for (spine of spines(); track spine.id) {
+                  <i
+                    class="sp"
+                    [class.mine]="spine.mine"
+                    [style.--c1]="spine.c1"
+                    [style.--c2]="spine.band"
+                    [style.--w]="spine.width"
+                    [style.--h]="spine.height"
+                  ></i>
+                }
+              </div>
+              <figcaption class="cap">
+                <b i18n="@@guide.one.catalogue">Katalog svih polica</b>
+                <span i18n="@@guide.one.once">svaka knjiga jednom</span>
+              </figcaption>
+            </figure>
+            <svg class="arc" aria-hidden="true">
+              <defs>
+                <marker
+                  id="bb-guide-head"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M1 1 8 5 1 9" />
+                </marker>
+              </defs>
+              <path #arc marker-end="url(#bb-guide-head)" />
+            </svg>
+          </div>
+          <p class="more">
+            <span class="globe"><bb-globe-icon /></span>
+            <span i18n="@@guide.one.more"
+              ><b>Nema je ovde?</b> Strana „Dodaj knjigu“ i pretraga traže je i van sajta. Dodaješ
+              je istim klikom, i ona ulazi u katalog.</span
+            >
+          </p>
+        }
+        @case (2) {
+          <div class="head">
+            <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.two.title">
+              Ana iz tvog kraja baš traži {{ book.title }}.
+            </h2>
+            <p class="lede" i18n="@@guide.two.lede">A ovo je Anina polica. Šta bi tebi prijalo?</p>
+          </div>
+          <div class="ana">
+            <div class="who">
+              <p class="person">
+                <span class="av" aria-hidden="true">A</span>
+                <span><b>Ana</b><small i18n="@@guide.two.example">primer čitaoca</small></span>
+              </p>
+              <p class="wish">
+                <bb-book-cover [book]="book" decorative />
+                <span>
+                  <small
+                    ><svg lucideHeart class="size-[15px]" aria-hidden="true"></svg
+                    ><ng-container i18n="@@guide.two.wish">Na listi želja</ng-container></small
+                  >
+                  <b>{{ book.title }}</b>
+                </span>
+              </p>
+            </div>
+            <div
+              class="ledge"
+              role="group"
+              i18n-aria-label="@@guide.two.shelf"
+              aria-label="Anina polica"
+            >
+              @for (other of anas(); track other.id) {
+                <button
+                  type="button"
+                  class="cov"
+                  [attr.aria-label]="takeLabel(other)"
+                  (click)="take(other)"
+                >
+                  <bb-book-cover [book]="other" decorative />
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @case (3) {
+          @let got = taken();
+          <div class="deal">
+            @if (got) {
+              <div class="ticket">
+                <div class="side">
+                  <small i18n="@@guide.three.give">Daješ</small>
+                  <bb-book-cover [book]="book" decorative />
+                  <b>{{ book.title }}</b>
+                </div>
+                <span class="swap"
+                  ><svg lucideArrowLeftRight class="size-5" aria-hidden="true"></svg
+                ></span>
+                <div class="side">
+                  <small i18n="@@guide.three.get">Dobijaš</small>
+                  <bb-book-cover [book]="got" decorative />
+                  <b>{{ got.title }}</b>
+                </div>
+              </div>
+            }
+            <div>
+              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.three.title">
+                Nađete se i zamenite.
+              </h2>
+              <p class="lede" i18n="@@guide.three.lede">
+                Dogovor ide kroz poruke, knjige iz ruke u ruku. Bez novca i bez pošte.
+              </p>
+              @if (auth.signedIn()) {
+                <a
+                  class="bb-btn bb-btn-primary go"
+                  routerLink="/books/add"
+                  (click)="close()"
+                  i18n="@@guide.three.add"
+                  >Dodaj knjigu</a
+                >
+                <button type="button" class="bb-btn" (click)="close()" i18n="@@guide.three.close">
+                  Zatvori
+                </button>
+              } @else {
+                <a class="bb-btn bb-btn-primary go" routerLink="/register" (click)="close()">
+                  @if (pretend()) {
+                    <ng-container i18n="@@nav.signUp">Napravi nalog</ng-container>
+                  } @else {
+                    <ng-container i18n="@@guide.three.signUp"
+                      >Napravi nalog, {{ book.title }} te čeka</ng-container
+                    >
+                  }
+                </a>
+                <button type="button" class="bb-btn" (click)="close()" i18n="@@guide.three.later">
+                  Razgledaj prvo
+                </button>
+              }
+            </div>
+          </div>
+        }
+      }
+
+      <div class="foot">
+        <span class="steps" role="img" [attr.aria-label]="stepLabel()">
+          @for (step of steps; track step) {
+            <i [class.on]="step <= scene()"></i>
+          }
+        </span>
+        @if (scene() === 3) {
+          <span class="always" i18n="@@guide.always">Uputstvo te uvek čeka u podešavanjima.</span>
+        } @else {
+          <button type="button" class="bb-btn bb-btn-ghost bb-btn-sm" (click)="close()">
+            <ng-container i18n="@@guide.skip">Preskoči</ng-container>
+          </button>
+        }
+        @if (scene() === 1) {
+          <button type="button" class="bb-btn bb-btn-primary" (click)="next()" i18n="@@guide.next">
+            Ko je traži?
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="bb-icon-btn x"
+        i18n-aria-label="@@guide.close"
+        aria-label="Zatvori uputstvo"
+        (click)="close()"
+      >
+        <svg lucideX class="size-5" aria-hidden="true"></svg>
+      </button>
+    </section>
+  }
+}

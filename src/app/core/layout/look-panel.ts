@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import {
+  LucideBookOpen,
   LucideDynamicIcon,
   type LucideIcon,
   LucideLayoutGrid,
@@ -13,17 +14,18 @@ import {
 } from '@lucide/angular';
 import { filter, map } from 'rxjs';
 
+import { Dropdown } from '../../shared/ui/dropdown';
 import { injectLang } from '../i18n/locale';
 import { type BookView, Look, type Mode, type Motion, type Tone, type Wall } from '../theme/look';
 
 /**
  * The settings behind the gear: palette, light or dark, the way books are shown, animations, the
- * covers behind headers, language.
+ * covers behind headers, language, and the mini guide again.
  * Every choice applies at once.
  */
 @Component({
   selector: 'bb-look-panel',
-  imports: [LucideDynamicIcon],
+  imports: [LucideBookOpen, LucideDynamicIcon],
   template: `
     <fieldset>
       <legend i18n="@@look.tone">Boje</legend>
@@ -145,12 +147,22 @@ import { type BookView, Look, type Mode, type Motion, type Tone, type Wall } fro
         }
       </div>
     </div>
+    <button type="button" class="guide" (click)="startGuide()">
+      <span class="ico"><svg lucideBookOpen class="size-[18px]" aria-hidden="true"></svg></span>
+      <span class="grid text-left">
+        <b i18n="@@guide.start">Kako radi BuildBookz</b>
+        <small i18n="@@guide.start.text">Uputstvo od 20 sekundi</small>
+      </span>
+    </button>
   `,
   styleUrl: './look-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LookPanel {
   protected readonly look = inject(Look);
+  private readonly injector = inject(Injector);
+  /** The gear's dropdown, closed when the guide starts. */
+  private readonly dropdown = inject(Dropdown, { optional: true });
   private readonly router = inject(Router);
   private readonly lang = injectLang();
 
@@ -189,6 +201,12 @@ export class LookPanel {
     ),
     { initialValue: this.router.url },
   );
+
+  protected async startGuide(): Promise<void> {
+    this.dropdown?.close(true);
+    const { openGuide } = await import('../guide/guide');
+    openGuide(this.injector, 'settings');
+  }
 
   /** The same page in each language (a full page load: each language is its own build). */
   protected readonly langs = computed(() =>

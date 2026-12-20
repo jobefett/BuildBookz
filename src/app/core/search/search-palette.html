@@ -53,7 +53,16 @@
           (click)="open(option)"
           (keydown.enter)="open(option)"
         >
-          @if (option.book; as book) {
+          @if (option.outside !== undefined) {
+            <span class="globe"><bb-globe-icon /></span>
+            <span class="text">
+              <b i18n="@@palette.outside">Potraži „{{ option.outside }}“ i van našeg sajta</b>
+              <small i18n="@@palette.outside.text"
+                >U Open Library, sa milionima knjiga. Nađenu odmah stavljaš na policu.</small
+              >
+            </span>
+            <span class="further" aria-hidden="true" i18n="@@palette.outside.go">Traži dalje</span>
+          } @else if (option.book; as book) {
             <bb-book-cover class="cover" [book]="book" decorative />
             <span class="text">
               <b class="font-voice">{{ book.title }}</b>

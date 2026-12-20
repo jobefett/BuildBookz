@@ -97,5 +97,20 @@
         Nema rezultata za „{{ term() }}“.
       </p>
     }
+
+    @if (bookList.ready() || nothingFound()) {
+      <!-- a book that is not here yet: the Add a book page looks further -->
+      <a class="further" routerLink="/books/add" [queryParams]="{ q: term() }">
+        <span class="globe"><bb-globe-icon /></span>
+        <span class="grid">
+          <b i18n="@@search.outside">Potraži „{{ term() }}“ i van našeg sajta</b>
+          <small i18n="@@search.outside.text"
+            >Knjige koje ovde još niko nema, iz Open Library. Dodaješ ih na svoju policu i u katalog
+            svih polica.</small
+          >
+        </span>
+        <span class="go" i18n="@@palette.outside.go">Traži dalje</span>
+      </a>
+    }
   }
 </div>

@@ -107,7 +107,7 @@ test('adding a book searches our own catalogue first', async ({ page, isMobile }
   await openHydrated(page, '/sr/books/add');
   await page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' }).fill('andric');
   await expect(page).toHaveURL(/\/sr\/books\/add\?q=andric$/);
-  await expect(page.getByRole('heading', { name: 'U katalogu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Već u katalogu' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Na Drini ćuprija/ })).toBeVisible();
 
   // the ISBN finds the same book
