@@ -1,27 +1,14 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  afterNextRender,
-  computed,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { spineLook } from './book-colors';
 import { BookCover } from './book-cover';
 import type { BookItem } from './book-list';
-
-/** The width of the cover above a raised book (see .peek in the styles). */
-const PEEK_WIDTH = 96;
+import { ShelfMoves } from './shelf-moves';
 
 /**
  * The view "Polica": spines on a shelf, in the colours of their covers and as wide as the books
- * are thick. Hover or focus pulls a book up and its cover comes out above it; the arrow keys,
- * Home and End move along the shelf. On a touch screen the first tap takes the book off the
- * shelf and the second one opens it.
+ * are thick. Hover or focus pulls a book up and its cover comes out above it (see ShelfMoves).
  */
 @Component({
   selector: 'bb-book-shelf',
@@ -30,7 +17,7 @@ const PEEK_WIDTH = 96;
     <ul [attr.aria-label]="label()">
       @for (spine of spines(); track spine.book.id) {
         <li
-          [class.up]="up() === spine.book.id || lit() === spine.book.id"
+          [class.up]="moves.up() === spine.book.id || lit() === spine.book.id"
           [attr.data-book]="spine.book.id"
         >
           <a
@@ -58,18 +45,15 @@ const PEEK_WIDTH = 96;
     </ul>
   `,
   styleUrl: './book-shelf.css',
-  host: { '(keydown)': 'onKey($event)' },
+  hostDirectives: [ShelfMoves],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookShelf {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  protected readonly moves = inject(ShelfMoves);
 
   readonly items = input.required<readonly BookItem[]>();
   readonly label = input.required<string>();
   readonly lit = input<string | null>(null);
-
-  /** The book taken off the shelf by a tap. */
-  protected readonly up = signal<string | null>(null);
 
   protected readonly spines = computed(() =>
     this.items().map(({ book }) => ({
@@ -78,58 +62,4 @@ export class BookShelf {
       surname: (book.authors[0] ?? '').split(' ').at(-1) ?? '',
     })),
   );
-
-  constructor() {
-    afterNextRender(() => {
-      let touch = false;
-      this.host.addEventListener('pointerdown', (event) => {
-        touch = event.pointerType === 'touch';
-      });
-      for (const type of ['pointerover', 'focusin'] as const) {
-        this.host.addEventListener(type, (event) => this.keepOnScreen(event.target as Element));
-      }
-      // before the link's own click handler
-      this.host.addEventListener(
-        'click',
-        (event) => {
-          const slot = touch && (event.target as Element).closest<HTMLElement>('[data-book]');
-          const id = (slot && slot.dataset['book']) || null;
-          if (id && this.up() !== id) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-          this.up.set(id);
-        },
-        { capture: true },
-      );
-    });
-  }
-
-  /** The cover of a book at the edge of the screen moves in, so that all of it is seen. */
-  private keepOnScreen(target: Element): void {
-    const slot = target.closest<HTMLElement>('[data-book]');
-    if (!slot) return;
-    const { left, width } = slot.getBoundingClientRect();
-    const centre = left + width / 2;
-    const reach = PEEK_WIDTH / 2 + 8;
-    const limit = this.host.ownerDocument.documentElement.clientWidth - reach;
-    const shift = Math.max(reach, Math.min(limit, centre)) - centre;
-    slot.style.setProperty('--shift', `${Math.round(shift)}px`);
-  }
-
-  protected onKey(event: KeyboardEvent): void {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const links = [...this.host.querySelectorAll('a')];
-    const at = links.indexOf(event.target as HTMLAnchorElement);
-    if (at < 0) return;
-    const next = {
-      ArrowLeft: Math.max(0, at - 1),
-      ArrowRight: Math.min(links.length - 1, at + 1),
-      Home: 0,
-      End: links.length - 1,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    links[next].focus();
-  }
 }

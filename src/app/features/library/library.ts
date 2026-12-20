@@ -18,6 +18,7 @@ import type { ShelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
 import { Readers } from '../../core/readers/readers';
+import { PageHead, firstShown } from '../../shared/ui/page-head';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookReviews } from '../../shared/ui/book-reviews';
 import { GenreFilter } from '../../shared/ui/genre-filter';
@@ -44,6 +45,7 @@ const FILTER_DEBOUNCE_MS = 300;
     BookReviews,
     GenreFilter,
     InputValue,
+    PageHead,
     ShelfBooks,
     Skeleton,
     TabList,
@@ -137,6 +139,7 @@ export class Library {
     pageSize: PAGE,
     load: ({ user, ...query }, page) => this.shelf.entries(user, query, page),
   });
+  protected readonly wall = firstShown(() => this.list.items().map((entry) => entry.book));
   protected readonly reviews = pagedResource({
     params: () => (this.tab() === 'reviews' ? this.userId() : undefined),
     pageSize: PAGE,

@@ -6,6 +6,29 @@ ul {
   padding: 0;
   list-style: none;
 }
+/* one line up to the edges of the window's gutter, with room for a lifted book and its glow */
+ul.strip {
+  grid-template-columns: none;
+  grid-auto-columns: 168px;
+  grid-auto-flow: column;
+  margin-inline: calc(-1 * var(--bb-strip-room));
+  padding: 22px var(--bb-strip-room) 30px;
+  overflow-x: auto;
+  scroll-padding-inline: var(--bb-strip-room);
+  scroll-snap-type: x proximity;
+  scrollbar-color: var(--bb-line-2) transparent;
+  scrollbar-width: thin;
+  mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--bb-strip-room) calc(100% - var(--bb-strip-room)),
+    transparent
+  );
+  --bb-strip-room: min(28px, var(--bb-gutter));
+}
+.strip li {
+  scroll-snap-align: start;
+}
 li {
   position: relative;
   display: grid;
@@ -81,5 +104,9 @@ li:focus-within .actions,
   ul {
     grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
     gap: 32px 18px;
+  }
+  ul.strip {
+    grid-template-columns: none;
+    grid-auto-columns: 140px;
   }
 }

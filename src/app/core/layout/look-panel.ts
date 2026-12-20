@@ -14,10 +14,11 @@ import {
 import { filter, map } from 'rxjs';
 
 import { injectLang } from '../i18n/locale';
-import { type BookView, Look, type Mode, type Tone } from '../theme/look';
+import { type BookView, Look, type Mode, type Tone, type Wall } from '../theme/look';
 
 /**
- * The settings behind the gear: palette, light or dark, the way books are shown, language.
+ * The settings behind the gear: palette, light or dark, the way books are shown, the covers
+ * behind headers, language.
  * Every choice applies at once.
  */
 @Component({
@@ -90,6 +91,24 @@ import { type BookView, Look, type Mode, type Tone } from '../theme/look';
         }
       </div>
     </fieldset>
+    <fieldset>
+      <legend i18n="@@look.wall">Korice u pozadini</legend>
+      <div class="bb-seg">
+        @for (wall of walls; track wall.id) {
+          <label class="flex-auto">
+            <input
+              class="sr-only"
+              type="radio"
+              name="bb-wall"
+              [value]="wall.id"
+              [checked]="look.wall() === wall.id"
+              (change)="look.setWall(wall.id)"
+            />
+            <span class="bb-seg-item">{{ wall.label }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
     <div class="group" role="group" aria-labelledby="look-lang">
       <p id="look-lang" i18n="@@look.lang">Jezik</p>
       <div class="bb-seg">
@@ -129,6 +148,12 @@ export class LookPanel {
     { id: 'covers', label: $localize`:@@view.covers:Korice`, icon: LucideLayoutGrid },
     { id: 'list', label: $localize`:@@view.list:Lista`, icon: LucideList },
     { id: 'shelf', label: $localize`:@@view.shelf:Polica`, icon: LucideLibrary },
+  ];
+
+  protected readonly walls: { id: Wall; label: string }[] = [
+    { id: 'moving', label: $localize`:@@look.wall.moving:Pokretne` },
+    { id: 'still', label: $localize`:@@look.wall.still:Mirne` },
+    { id: 'off', label: $localize`:@@look.wall.off:Bez njih` },
   ];
 
   private readonly url = toSignal(

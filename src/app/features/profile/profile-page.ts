@@ -29,6 +29,7 @@ import { Avatar } from '../../shared/ui/avatar';
 import { BlockMenu } from '../../shared/ui/block-menu';
 import { BookReviews } from '../../shared/ui/book-reviews';
 import { FriendButton } from '../../shared/ui/friend-button';
+import { PageHead, firstShown } from '../../shared/ui/page-head';
 import { GenreFilter } from '../../shared/ui/genre-filter';
 import { ShelfBooks } from '../../shared/ui/shelf-books';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -51,6 +52,7 @@ const PAGE = 30;
     BookReviews,
     FriendButton,
     GenreFilter,
+    PageHead,
     ShelfBooks,
     Skeleton,
     TabList,
@@ -127,6 +129,11 @@ export class ProfilePage {
     pageSize: PAGE,
     load: ({ id, ...query }, page) => this.shelf.entries(id, query, page),
   });
+
+  protected readonly wall = firstShown(
+    () => this.entries.items().map((entry) => entry.book),
+    this.readerId,
+  );
 
   /** The visitor's own status of each book, for "U biblioteku" / "Želim". */
   protected readonly myShelf = shelfLookup(() =>

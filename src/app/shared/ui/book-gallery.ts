@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, type TemplateRef, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type TemplateRef,
+  booleanAttribute,
+  input,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -8,12 +14,15 @@ import { AvgRating, OwnerCount } from './book-facts';
 import type { BookItem, BookItemContext } from './book-list';
 import { ShelfActions } from './shelf-actions';
 
-/** The view "Korice": covers as large as the page allows, each a book that turns in 3D. */
+/**
+ * The view "Korice": covers as large as the page allows, each a book that turns in 3D. With
+ * `strip` they stay in one line that scrolls sideways (a short choice on another page).
+ */
 @Component({
   selector: 'bb-book-gallery',
   imports: [NgTemplateOutlet, RouterLink, AvgRating, BookObject, OwnerCount, ShelfActions],
   template: `
-    <ul [attr.aria-label]="label()">
+    <ul [attr.aria-label]="label()" [class.strip]="strip()">
       @for (item of items(); track item.book.id) {
         @let book = item.book;
         <li
@@ -56,6 +65,7 @@ import { ShelfActions } from './shelf-actions';
 export class BookGallery {
   readonly items = input.required<readonly BookItem[]>();
   readonly label = input.required<string>();
+  readonly strip = input(false, { transform: booleanAttribute });
   readonly lit = input<string | null>(null);
   readonly shelf = input<ShelfLookup | null>(null);
   // the page's template gets the page's own item type (see BookList)

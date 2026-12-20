@@ -66,6 +66,27 @@ export function pairKey(readerId: string, bookId: string): string {
   return `${readerId}|${bookId}`;
 }
 
+/** A book on the signed-in reader's wishlist that somebody offers for trade. */
+export interface WishedOffer {
+  book: TradeBook & {
+    cover_c1: string | null;
+    cover_c2: string | null;
+    pages: number | null;
+  };
+  /** One owner; the one the reader already has an open request with comes first. */
+  owner: {
+    id: string;
+    username: string;
+    display_name: string;
+    city: string | null;
+    avatar_url: string | null;
+  };
+  /** How many more readers offer the same book. */
+  otherOwners: number;
+  /** Who started the open request with this owner about the book, if there is one. */
+  asked: TradeRole | null;
+}
+
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const NO_OPEN: OpenRequests = { asked: new Map(), offered: new Map() };
 
@@ -132,6 +153,41 @@ export class Trades {
     if (!this.auth.user()) return null;
     const { data, error } = await this.supabase.db.rpc('complete_trade', { trade: id });
     return error ? null : (data as TradeStatus);
+  }
+
+  /** Wished books that somebody offers for trade, the newest offer first, with the full count. */
+  async wishedOffers(page: PageRequest): Promise<Page<WishedOffer>> {
+    const me = this.auth.user()?.id;
+    if (!me || !this.supabase.client) return EMPTY_PAGE;
+    return this.supabase.cached(`offers.wished.${me}.${page.offset}`, async () => {
+      const { data, count } = await this.supabase.db
+        .rpc('wished_offers', {}, { count: 'exact' })
+        .order('offered_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(...rangeOf(page));
+      const rows = (data ?? []).map((row): WishedOffer => ({
+        book: {
+          id: row.id,
+          slug: row.slug,
+          title: row.title,
+          authors: row.authors,
+          cover_url: row.cover_url,
+          cover_c1: row.cover_c1,
+          cover_c2: row.cover_c2,
+          pages: row.pages,
+        },
+        owner: {
+          id: row.owner_id,
+          username: row.owner_username,
+          display_name: row.owner_display_name,
+          city: row.owner_city,
+          avatar_url: row.owner_avatar_url,
+        },
+        otherOwners: row.other_owners,
+        asked: (row.open_initiator as TradeRole | null) ?? null,
+      }));
+      return toPage(rows, page.limit, count);
+    });
   }
 
   /** One page of received or sent requests, newest first. */

@@ -1,12 +1,14 @@
-<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-  <div>
-    <h1 class="bb-title" i18n="@@catalogue.title">Knjige</h1>
-    <p class="bb-sub" i18n="@@catalogue.sub">Sve što čitaoci drže na policama ili žele.</p>
+<bb-page-head class="pb-1" [books]="wall()">
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div>
+      <h1 class="bb-title" i18n="@@catalogue.title">Knjige</h1>
+      <p class="bb-sub" i18n="@@catalogue.sub">Sve što čitaoci drže na policama ili žele.</p>
+    </div>
+    @if (auth.signedIn()) {
+      <a class="bb-btn" routerLink="/books/add" i18n="@@catalogue.add">+ Dodaj knjigu</a>
+    }
   </div>
-  @if (auth.signedIn()) {
-    <a class="bb-btn" routerLink="/books/add" i18n="@@catalogue.add">+ Dodaj knjigu</a>
-  }
-</div>
+</bb-page-head>
 
 <div class="toolbar">
   <bb-genre-filter

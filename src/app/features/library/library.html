@@ -1,14 +1,16 @@
-<h1 class="bb-title" i18n="@@library.title">Moja biblioteka</h1>
-<p class="bb-sub">
-  @if (ready() && !empty()) {
-    <ng-container i18n="@@library.summary"
-      >{{ counts().owned }} {counts().owned, plural, one {knjiga} few {knjige} other {knjiga}} na
-      polici, {{ counts().read }} pročitano, {{ counts().trade }} za razmenu.</ng-container
-    >
-  } @else {
-    <ng-container i18n="@@library.sub">Tvoje knjige, tvoje priče.</ng-container>
-  }
-</p>
+<bb-page-head [books]="wall()">
+  <h1 class="bb-title" i18n="@@library.title">Moja biblioteka</h1>
+  <p class="bb-sub">
+    @if (ready() && !empty()) {
+      <ng-container i18n="@@library.summary"
+        >{{ counts().owned }} {counts().owned, plural, one {knjiga} few {knjige} other {knjiga}} na
+        polici, {{ counts().read }} pročitano, {{ counts().trade }} za razmenu.</ng-container
+      >
+    } @else {
+      <ng-container i18n="@@library.sub">Tvoje knjige, tvoje priče.</ng-container>
+    }
+  </p>
+</bb-page-head>
 
 @if (ready()) {
   @if (!empty()) {

@@ -34,9 +34,9 @@ export interface CoverBook extends ColoredBook {
     @if (imageUrl(); as url) {
       <img
         [class.waiting]="waiting()"
+        [attr.loading]="large() ? 'eager' : 'lazy'"
         [src]="url"
         alt=""
-        loading="lazy"
         decoding="async"
         (error)="broken.set(true)"
         (load)="onLoad($event)"

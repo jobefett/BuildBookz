@@ -21,6 +21,7 @@ import { Stats } from '../../core/stats/stats';
 import { BookList } from '../../shared/ui/book-list';
 import { GenreFilter } from '../../shared/ui/genre-filter';
 import { LoadMore } from '../../shared/ui/load-more';
+import { PageHead, firstShown } from '../../shared/ui/page-head';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ViewSwitch } from '../../shared/ui/view-switch';
 
@@ -33,7 +34,16 @@ const STOP_MS = 420;
 /** The catalogue: every book readers keep, with the genre filter, an order and three views. */
 @Component({
   selector: 'app-catalogue',
-  imports: [RouterLink, LucideShuffle, BookList, GenreFilter, LoadMore, Skeleton, ViewSwitch],
+  imports: [
+    RouterLink,
+    LucideShuffle,
+    BookList,
+    GenreFilter,
+    LoadMore,
+    PageHead,
+    Skeleton,
+    ViewSwitch,
+  ],
   templateUrl: './catalogue.html',
   styleUrl: './catalogue.css',
   host: { class: 'bb-wide block' },
@@ -82,6 +92,7 @@ export class Catalogue {
     load: ({ genre, sort }, page) => this.books.catalogue(genre, page, sort),
   });
   protected readonly items = computed(() => this.list.items().map((book) => ({ book })));
+  protected readonly wall = firstShown(() => this.list.items());
 
   /** The reader's shelf status of each listed book, for "U biblioteku" / "Želim". */
   protected readonly shelf = shelfLookup(() => this.list.items().map((b) => b.id));

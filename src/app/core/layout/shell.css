@@ -25,8 +25,10 @@
   padding-inline: var(--bb-gutter);
 }
 .view {
+  /* pages whose header reaches up to the edge of the window need it too */
+  --bb-page-top: 146px;
   flex: 1;
-  padding-top: 146px;
+  padding-top: var(--bb-page-top);
   padding-bottom: 88px;
   outline: none;
 }
@@ -44,7 +46,7 @@
 }
 @media (max-width: 860px) {
   .view {
-    padding-top: 118px;
+    --bb-page-top: 118px;
     padding-bottom: 64px;
   }
   .foot {

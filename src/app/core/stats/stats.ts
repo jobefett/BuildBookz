@@ -9,6 +9,8 @@ export interface SiteTotals {
   owned_count: number;
   rating_count: number;
   review_count: number;
+  /** Copies their owners offer for trade. */
+  trade_count: number;
 }
 
 /** Catalogue-wide counts (the ranked lists come from Books.ranking). */
@@ -27,6 +29,7 @@ export class Stats {
             owned_count: data.owned_count ?? 0,
             rating_count: data.rating_count ?? 0,
             review_count: data.review_count ?? 0,
+            trade_count: data.trade_count ?? 0,
           }
         : null;
     });

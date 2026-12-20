@@ -1,0 +1,71 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { type ColoredBook, bookColors } from './book-colors';
+import { BookCover } from './book-cover';
+import { hashOf } from './hash';
+import { ShelfMoves } from './shelf-moves';
+
+export interface MiniBook extends ColoredBook {
+  slug: string;
+  title: string;
+  authors: string[];
+  cover_url: string | null;
+  pages?: number | null;
+}
+
+/**
+ * A reader's shelf in miniature: spines in the colours of the covers, without words; the cover
+ * comes out above a book under the pointer or focus. The whole shelf is one stop for the Tab
+ * key, the arrow keys move along it.
+ */
+@Component({
+  selector: 'bb-mini-shelf',
+  imports: [RouterLink, BookCover],
+  template: `
+    <ul [attr.aria-label]="label()">
+      @for (spine of spines(); track spine.book.id) {
+        <li [class.up]="moves.up() === spine.book.id" [attr.data-book]="spine.book.id">
+          <a
+            [routerLink]="['/books', spine.book.slug]"
+            [attr.tabindex]="stop() === spine.book.id ? 0 : -1"
+            [style.--c1]="spine.colors.c1"
+            [style.--c2]="spine.colors.c2"
+            [style.width.px]="spine.width"
+            [style.height.px]="spine.height"
+          >
+            <span class="sr-only">{{ spine.book.title }}, {{ spine.book.authors.join(', ') }}</span>
+            <span class="peek" aria-hidden="true"
+              ><bb-book-cover [book]="spine.book" decorative
+            /></span>
+          </a>
+        </li>
+      }
+    </ul>
+  `,
+  styleUrl: './mini-shelf.css',
+  hostDirectives: [ShelfMoves],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MiniShelf {
+  protected readonly moves = inject(ShelfMoves);
+
+  readonly books = input.required<readonly MiniBook[]>();
+  readonly label = input.required<string>();
+
+  protected readonly spines = computed(() =>
+    this.books().map((book) => ({
+      book,
+      colors: bookColors(book),
+      width: Math.round(Math.min(17, Math.max(9, (book.pages || 300) / 34))),
+      height: 38 + (hashOf(book.id) % 6) * 3,
+    })),
+  );
+
+  /** The one book the Tab key stops at: the last one visited, or the first. */
+  protected readonly stop = computed(() => {
+    const current = this.moves.current();
+    const books = this.books();
+    return books.some((book) => book.id === current) ? current : books[0]?.id;
+  });
+}

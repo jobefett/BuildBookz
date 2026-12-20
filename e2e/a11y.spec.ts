@@ -81,7 +81,9 @@ async function expectAccessible(page: Page, url: string, open = true): Promise<v
     .analyze();
   const problems = results.violations.map(
     (v) =>
-      `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target.join(' ')).join('\n  ')}`,
+      `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes
+        .map((n) => `${n.target.join(' ')}: ${n.any[0]?.message ?? ''}`)
+        .join('\n  ')}`,
   );
   expect(problems, `${url}\n${problems.join('\n')}`).toEqual([]);
 }

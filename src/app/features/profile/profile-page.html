@@ -4,71 +4,73 @@
     <a class="bb-link" routerLink="/people" i18n="@@profile.backToPeople">Nazad na čitaoce</a>
   </p>
 } @else if (profile(); as profile) {
-  <section class="head">
-    <bb-avatar [person]="profile" [size]="96" />
-    <div class="min-w-0">
-      <h1 class="name">{{ profile.display_name || profile.username }}</h1>
-      <p class="mt-1.5 text-ink-2">{{ handleLine(profile) }}</p>
-      @if (profile.bio) {
-        <p class="bio">{{ profile.bio }}</p>
-      }
-      <div class="mt-4.5 flex flex-wrap items-center gap-2.5">
-        @if (isMe()) {
-          <button type="button" class="bb-btn bb-btn-sm" (click)="edit()">
-            <svg lucidePencil class="size-4" aria-hidden="true"></svg>
-            <span i18n="@@profile.edit">Uredi profil</span>
-          </button>
-        } @else if (profile.username) {
-          <bb-friend-button
-            [reader]="{
-              id: profile.id,
-              username: profile.username,
-              display_name: profile.display_name,
-            }"
-            [relation]="relation()"
-            (changed)="relationChanged($event)"
-          />
-          @if (canWrite()) {
-            <a class="bb-btn bb-btn-sm" [routerLink]="['/messages', profile.username]">
-              <ng-container i18n="@@profile.message">Pošalji poruku</ng-container>
-              &ngsp;<span class="sr-only" i18n="@@profile.messageHint"
-                >čitaocu {{ profile.display_name || profile.username }}</span
-              >
-            </a>
-          }
-          @if (auth.signedIn()) {
-            <bb-block-menu
+  <bb-page-head [books]="wall()">
+    <section class="head">
+      <bb-avatar [person]="profile" [size]="96" />
+      <div class="min-w-0">
+        <h1 class="name">{{ profile.display_name || profile.username }}</h1>
+        <p class="mt-1.5 text-ink-2">{{ handleLine(profile) }}</p>
+        @if (profile.bio) {
+          <p class="bio">{{ profile.bio }}</p>
+        }
+        <div class="mt-4.5 flex flex-wrap items-center gap-2.5">
+          @if (isMe()) {
+            <button type="button" class="bb-btn bb-btn-sm" (click)="edit()">
+              <svg lucidePencil class="size-4" aria-hidden="true"></svg>
+              <span i18n="@@profile.edit">Uredi profil</span>
+            </button>
+          } @else if (profile.username) {
+            <bb-friend-button
               [reader]="{
                 id: profile.id,
                 username: profile.username,
                 display_name: profile.display_name,
               }"
-              [blocked]="relation() === 'blocked'"
-              (changed)="relationChanged($event ? 'blocked' : 'none')"
+              [relation]="relation()"
+              (changed)="relationChanged($event)"
             />
+            @if (canWrite()) {
+              <a class="bb-btn bb-btn-sm" [routerLink]="['/messages', profile.username]">
+                <ng-container i18n="@@profile.message">Pošalji poruku</ng-container>
+                &ngsp;<span class="sr-only" i18n="@@profile.messageHint"
+                  >čitaocu {{ profile.display_name || profile.username }}</span
+                >
+              </a>
+            }
+            @if (auth.signedIn()) {
+              <bb-block-menu
+                [reader]="{
+                  id: profile.id,
+                  username: profile.username,
+                  display_name: profile.display_name,
+                }"
+                [blocked]="relation() === 'blocked'"
+                (changed)="relationChanged($event ? 'blocked' : 'none')"
+              />
+            }
           }
-        }
+        </div>
       </div>
-    </div>
-  </section>
-  <dl class="counts">
-    <div>
-      <dt i18n="@@profile.count.owned">na polici</dt>
-      <dd>{{ counts().owned }}</dd>
-    </div>
-    <div>
-      <dt i18n="@@profile.count.read">pročitano</dt>
-      <dd>{{ counts().read }}</dd>
-    </div>
-    <div>
-      <dt i18n="@@profile.count.trade">za razmenu</dt>
-      <dd>{{ counts().trade }}</dd>
-    </div>
-    <div>
-      <dt i18n="@@profile.count.wish">želi</dt>
-      <dd>{{ counts().wish }}</dd>
-    </div>
-  </dl>
+    </section>
+    <dl class="counts">
+      <div>
+        <dt i18n="@@profile.count.owned">na polici</dt>
+        <dd>{{ counts().owned }}</dd>
+      </div>
+      <div>
+        <dt i18n="@@profile.count.read">pročitano</dt>
+        <dd>{{ counts().read }}</dd>
+      </div>
+      <div>
+        <dt i18n="@@profile.count.trade">za razmenu</dt>
+        <dd>{{ counts().trade }}</dd>
+      </div>
+      <div>
+        <dt i18n="@@profile.count.wish">želi</dt>
+        <dd>{{ counts().wish }}</dd>
+      </div>
+    </dl>
+  </bb-page-head>
 
   <div class="bb-tabs-row">
     <div

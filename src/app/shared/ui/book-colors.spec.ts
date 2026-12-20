@@ -1,4 +1,4 @@
-import { bookColors, contrast, spineLook, thickness } from './book-colors';
+import { bookColors, buttonColors, contrast, spineLook, thickness } from './book-colors';
 
 describe('book colours', () => {
   it('uses the colours of the cover, with ink that reads on them', () => {
@@ -21,6 +21,16 @@ describe('book colours', () => {
       const spine = spineLook({ id: c1, cover_c1: c1, cover_c2: '#ffffff' });
       expect(contrast(spine.c1, spine.on)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('colours a button like the book only where it stands out and reads well', () => {
+    const { light, dark } = buttonColors({ id: 'a', cover_c1: '#162b4d', cover_c2: '#e2b83a' });
+    // the yellow accent shows on a dark page; on a light one the dark blue board does
+    expect(dark).toEqual({ fill: '#e2b83a', ink: '#1b1a18' });
+    expect(light).toEqual({ fill: '#162b4d', ink: '#fbfaf8' });
+    const grey = buttonColors({ id: 'a', cover_c1: '#f1f0ee', cover_c2: '#e8e6e2' });
+    expect(grey.light).toBeNull();
+    for (const c of [light, dark]) expect(contrast(c!.fill, c!.ink)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('draws the bands in ink when the accent would not show on the spine', () => {

@@ -1,0 +1,82 @@
+<section class="hero">
+  <div class="back">
+    @if (look.wall() !== 'off' && wall().length) {
+      <bb-cover-wall class="deep" [books]="wall()" [rows]="3" />
+    }
+  </div>
+  <div class="words">
+    <h1 i18n="@@home.guest.title">Pogledaj šta čitaju ljudi oko tebe.</h1>
+    <p class="lede" i18n="@@home.guest.lede">
+      Vodi svoju policu, oceni pročitano i pronađi čitaoce sličnog ukusa. Knjige menjaš uživo, sa
+      ljudima iz svog grada.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-2.5">
+      <a class="bb-btn bb-btn-primary" routerLink="/register" i18n="@@home.hero.cta"
+        >Napravi nalog</a
+      >
+      <a class="bb-btn" routerLink="/books" i18n="@@home.guest.browse">Pogledaj knjige</a>
+    </div>
+    @if (totals(); as totals) {
+      @if (totals.owned_count) {
+        <p class="mt-5.5 text-sm text-muted" i18n="@@home.guest.totals">
+          {{ totals.owned_count }}
+          {totals.owned_count, plural, one {knjiga} few {knjige} other {knjiga}} na policama
+          {{ totals.reader_count }}
+          {totals.reader_count, plural, one {čitaoca} few {čitaoca} other {čitalaca}},
+          {{ totals.trade_count }}
+          {totals.trade_count, plural, one {se nudi} few {se nude} other {se nudi}} za razmenu.
+        </p>
+      }
+    }
+  </div>
+</section>
+
+<div [bbShines]="shown()">
+  @if (strip().length) {
+    <section class="part" aria-labelledby="home-popular">
+      <div class="part-head">
+        <h2 id="home-popular" class="bb-part-title" i18n="@@home.popular">Najviše na policama</h2>
+        <a class="bb-link" routerLink="/books" i18n="@@home.allBooks">Sve knjige</a>
+      </div>
+      <bb-book-gallery
+        strip
+        [items]="strip()"
+        i18n-label="@@home.popular"
+        label="Najviše na policama"
+        [shelf]="shelf"
+      />
+    </section>
+  }
+
+  @if (shelves().length) {
+    <section class="part" aria-labelledby="home-readers">
+      <div class="part-head">
+        <h2 id="home-readers" class="bb-part-title" i18n="@@home.readers">
+          Čitaoci i njihove police
+        </h2>
+        <a class="bb-link" routerLink="/people" i18n="@@home.allReaders">Svi čitaoci</a>
+      </div>
+      <ul class="readers">
+        @for (item of shelves(); track item.reader.id) {
+          @let name = item.reader.display_name || item.reader.username;
+          <li>
+            <bb-avatar [person]="item.reader" [size]="44" />
+            <span class="min-w-0">
+              <a [routerLink]="['/u', item.reader.username]">{{ name }}</a>
+              <small>
+                @if (item.reader.city) {
+                  {{ item.reader.city }},
+                }
+                <ng-container i18n="@@count.books"
+                  >{{ item.owned_count }}
+                  {item.owned_count, plural, one {knjiga} few {knjige} other {knjiga}}</ng-container
+                ></small
+              >
+            </span>
+            <bb-mini-shelf class="shelf" [books]="item.books" [label]="shelfLabel(name)" />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

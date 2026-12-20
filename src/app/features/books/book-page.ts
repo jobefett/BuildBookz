@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  DestroyRef,
   RESPONSE_INIT,
   computed,
   effect,
@@ -10,28 +12,43 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
+import {
+  LucideArrowLeftRight,
+  LucideBookPlus,
+  LucideCheck,
+  LucideHeart,
+  LucidePencil,
+} from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
 import { genreLabel } from '../../core/books/genres';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { NavHistory } from '../../core/layout/nav-history';
 import { AppSettled } from '../../core/data/settled';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
-import { type OpenRequests, Trades, pairKey } from '../../core/social/trades';
+import { type OpenRequests, type TradeRole, Trades, pairKey } from '../../core/social/trades';
+import { RoomLight } from '../../core/theme/room-light';
+import { AskTrade } from '../../shared/ui/ask-trade';
 import { Avatar } from '../../shared/ui/avatar';
+import { BookObject } from '../../shared/ui/book';
+import { bookColors, buttonColors } from '../../shared/ui/book-colors';
+import { BookGallery } from '../../shared/ui/book-gallery';
 import { LoadMore } from '../../shared/ui/load-more';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
-import { BookCover } from '../../shared/ui/book-cover';
+import { mediumCover } from '../../shared/ui/book-cover';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
+import { Person } from '../../shared/ui/person';
 import { RatingInput } from '../../shared/ui/rating-input';
-import { ReaderEntry } from '../../shared/ui/reader-entry';
+import { ReviewQuote } from '../../shared/ui/review-quote';
+import { Shines } from '../../shared/ui/shines';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
 import { openTradeDialog } from '../../shared/ui/trade-dialog';
@@ -40,30 +57,43 @@ import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './
 type Tab = 'reviews' | 'owners' | 'wishers';
 
 const PAGE = 20;
+const SIMILAR = 10;
+/** How long the big book celebrates that it arrived in the library. */
+const ARRIVED_MS = 1000;
 
 /**
- * One book: what it is, how readers rate it, who owns it and who wants it (an owner may offer
- * them their copy), the signed-in reader's own copy
- * (add as owned or wished, mark as read, offer for trade, remove) and their own rating and
- * review (stars save at once; the text is written in a dialog).
+ * One book, in the light of its cover: what it is, how readers rate it, what they wrote, who
+ * owns it and who wants it (an owner may offer them their copy), similar books, the signed-in
+ * reader's own copy (add as owned or wished, mark as read, offer for trade, remove) and their
+ * own rating and review (stars save at once; the text is written in a dialog).
  */
 @Component({
   selector: 'app-book-page',
   imports: [
     RouterLink,
-    DatePipe,
     DecimalPipe,
     NgTemplateOutlet,
+    AskTrade,
     Avatar,
-    BookCover,
+    BookGallery,
+    BookObject,
     LoadMore,
+    LucideArrowLeftRight,
+    LucideBookPlus,
+    LucideCheck,
+    LucideHeart,
+    LucidePencil,
+    Person,
     RatingInput,
-    ReaderEntry,
+    ReviewQuote,
+    Shines,
     Stars,
     Skeleton,
     TabList,
   ],
   templateUrl: './book-page.html',
+  styleUrl: './book-page.css',
+  host: { class: 'bb-wide block', '[style]': 'colours()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookPage {
@@ -93,7 +123,7 @@ export class BookPage {
   protected readonly tab = signal<Tab>('reviews');
   protected readonly busy = signal(false);
   protected readonly genreLabel = genreLabel;
-  protected readonly addOwnedLabel = $localize`:@@book.addOwned:+ Dodaj na policu`;
+  protected readonly addOwnedLabel = $localize`:@@book.addToLibrary:Dodaj u biblioteku`;
   protected readonly addWishLabel = $localize`:@@book.addWish:Želim je`;
   protected readonly myRatingLabel = $localize`:@@book.myRating:Tvoja ocena`;
   /** True while star ratings are being saved (several arrow presses save only the last). */
@@ -178,10 +208,70 @@ export class BookPage {
     if (!review?.body || !profile) return null;
     return { ...review, body: review.body, reader: profile };
   });
+
+  /** The reader, once it is known that they have not written about the book: "Šta ti misliš?" */
+  protected readonly invited = computed(() =>
+    this.myReview.hasValue() && !this.review()?.body ? this.auth.profile() : null,
+  );
+
+  /** Others who offer the book for trade: one by name, several as a number. */
+  protected readonly offering = computed(() => {
+    const own = this.entry()?.available_for_trade ? 1 : 0;
+    const count = (this.page()?.stats.for_trade_count ?? 0) - own;
+    if (count < 1) return null;
+    const reader = this.owners
+      .items()
+      .find((owner) => owner.available_for_trade && !this.isMine(owner.reader.id))?.reader;
+    const name = reader?.display_name.split(' ')[0] || reader?.username || null;
+    return { count, name: count === 1 ? name : null };
+  });
+
+  private readonly similarOf = resource({
+    params: () => this.bookId(),
+    loader: ({ params: id }) => this.books.similar(id, SIMILAR),
+  });
+  protected readonly similarBooks = computed(() => this.similarOf.value() ?? []);
+  protected readonly similar = computed(() => this.similarBooks().map((book) => ({ book })));
+  protected readonly similarShelf = shelfLookup(() => this.similarBooks().map((book) => book.id));
+
+  /** The cover, enlarged and blurred behind the header. */
+  protected readonly backdrop = computed(() => {
+    const url = this.page()?.book.cover_url;
+    return url ? mediumCover(url) : null;
+  });
+  /** The book's colours for the page and for its main button, in a light and a dark theme. */
+  protected readonly colours = computed(() => {
+    const book = this.page()?.book;
+    if (!book) return null;
+    const { c1, c2 } = bookColors(book);
+    const { light, dark } = buttonColors(book);
+    return {
+      '--c1': c1,
+      '--c2': c2,
+      '--fill-light': light?.fill ?? null,
+      '--ink-light': light?.ink ?? null,
+      '--fill-dark': dark?.fill ?? null,
+      '--ink-dark': dark?.ink ?? null,
+    };
+  });
+  /** True for a moment after the book was put in the library: it hops and lights up. */
+  protected readonly arrived = signal(false);
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly document = inject(DOCUMENT);
+
   protected readonly loginLink = computed(() => ({ next: `/books/${this.slug()}` }));
 
   constructor() {
     const seo = inject(Seo);
+    const room = inject(RoomLight);
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.timer);
+      room.page(null);
+    });
+    effect(() => {
+      const book = this.page()?.book;
+      room.page(book ? bookColors(book).c2 : null);
+    });
     effect(() => {
       const book = this.page()?.book;
       if (book) {
@@ -207,8 +297,25 @@ export class BookPage {
   }
 
   /** Who started the open request with this owner (the reader would receive the book). */
-  protected askedOf(book: Book, ownerId: string): string | undefined {
-    return this.open().asked.get(pairKey(ownerId, book.id));
+  protected askedOf(book: Book, ownerId: string): TradeRole | null {
+    return this.open().asked.get(pairKey(ownerId, book.id)) ?? null;
+  }
+
+  /** The reader just asked this owner for the book. */
+  protected markAsked(book: Book, ownerId: string): void {
+    this.open.update(({ asked, offered }) => ({
+      asked: new Map(asked).set(pairKey(ownerId, book.id), 'requester'),
+      offered,
+    }));
+  }
+
+  /** From "Ana je nudi za razmenu" to the owners, with the keyboard focus on their tab. */
+  protected showOwners(): void {
+    this.tab.set('owners');
+    const tab = this.document.getElementById('tab-owners');
+    tab?.focus({ preventScroll: true });
+    const still = this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tab?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
   }
 
   /** Who started the open request with this reader (the reader would give the book). */
@@ -250,28 +357,6 @@ export class BookPage {
     } finally {
       this.rating.set(false);
     }
-  }
-
-  /** Asks an owner for this book (guests go to sign-in first). */
-  protected async askForTrade(
-    book: Book,
-    owner: { id: string; display_name: string; username: string | null },
-  ): Promise<void> {
-    if (!this.auth.signedIn()) {
-      await this.router.navigate(['/login'], { queryParams: this.loginLink() });
-      return;
-    }
-    openTradeDialog(this.dialog, {
-      mode: 'ask',
-      book: { id: book.id, title: book.title },
-      reader: { id: owner.id, name: owner.display_name || owner.username || '' },
-    }).subscribe((sent) => {
-      if (!sent) return;
-      this.open.update(({ asked, offered }) => ({
-        asked: new Map(asked).set(pairKey(owner.id, book.id), 'requester'),
-        offered,
-      }));
-    });
   }
 
   /** Offers the reader's own copy to a reader who wishes for the book. */
@@ -370,7 +455,7 @@ export class BookPage {
   protected meta(book: Book): string {
     const pages = book.pages ? $localize`:@@book.pages:${book.pages}:count: str.` : null;
     const isbn = book.isbn13 ? `ISBN ${book.isbn13}` : null;
-    return [book.published_year, book.publisher, pages, isbn].filter(Boolean).join(' · ');
+    return [book.published_year, book.publisher, pages, isbn].filter(Boolean).join(', ');
   }
 
   protected async add(book: Book, status: ShelfStatus): Promise<void> {
@@ -378,6 +463,7 @@ export class BookPage {
       const entry = await this.shelf.add(book.id, status);
       if (!entry) return false;
       this.entry.set(entry);
+      if (status === 'owned') this.celebrate();
       this.toasts.show(
         status === 'owned'
           ? $localize`:@@book.toast.owned:„${book.title}:title:“ je na tvojoj polici`
@@ -385,6 +471,12 @@ export class BookPage {
       );
       return true;
     });
+  }
+
+  private celebrate(): void {
+    clearTimeout(this.timer);
+    this.arrived.set(true);
+    this.timer = setTimeout(() => this.arrived.set(false), ARRIVED_MS);
   }
 
   protected async change(book: Book, change: ShelfChange, message: string): Promise<void> {

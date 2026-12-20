@@ -15,14 +15,12 @@
   display: grid;
   align-content: space-between;
   padding: 13cqi 11cqi 11cqi 13cqi;
-  background:
-    linear-gradient(var(--c2), var(--c2)) 13cqi 86% / 24cqi 1.5px no-repeat,
-    linear-gradient(
-      160deg,
-      color-mix(in oklab, var(--c1) 92%, #fff),
-      var(--c1) 45%,
-      color-mix(in oklab, var(--c1) 82%, #000)
-    );
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--c1) 92%, #fff),
+    var(--c1) 45%,
+    color-mix(in oklab, var(--c1) 82%, #000)
+  );
   color: var(--on);
   line-height: 1.15;
 }
@@ -33,6 +31,15 @@
 }
 .drawn small {
   font-size: max(4px, 7.5cqi);
+}
+/* part of the author's line, so a name of two lines pushes it up */
+.drawn small::before {
+  content: '';
+  display: block;
+  width: 24cqi;
+  height: 1.5px;
+  margin-bottom: 1.6cqi;
+  background: linear-gradient(var(--c2), var(--c2));
 }
 img {
   position: absolute;

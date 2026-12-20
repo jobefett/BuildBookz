@@ -83,7 +83,9 @@ test('a trade request is accepted, and both readers see the other contact', asyn
   await signIn(page, trade.requester);
   await page.goto(`/sr/books/${trade.slug}`);
   await page.getByRole('tab', { name: /Ko je ima/ }).click();
-  await page.getByRole('button', { name: `Zatraži razmenu od ${trade.ownerName}` }).click();
+  await page
+    .getByRole('button', { name: `Zatraži razmenu: ${trade.title}, ${trade.ownerName}` })
+    .click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('U zamenu nudim').selectOption({ label: trade.offered });
   await dialog.getByLabel('Poruka (nije obavezna)').fill(note);
@@ -242,8 +244,8 @@ test('an owner offers a book to a reader who wants it, and both confirm the trad
 
   // the book moved from one shelf to the other
   await page.goto(`/sr/books/${trade.slug}`);
-  await expect(page.getByRole('button', { name: '+ Dodaj na policu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dodaj u biblioteku' })).toBeVisible();
   await switchTo(page, trade.wisher);
   await page.goto(`/sr/books/${trade.slug}`);
-  await expect(page.getByText('Na tvojoj polici ✓')).toBeVisible();
+  await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
 });

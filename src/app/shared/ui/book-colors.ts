@@ -74,6 +74,31 @@ export function spineLook(book: ColoredBook & { pages?: number | null }): SpineL
   };
 }
 
+export interface ButtonColors {
+  fill: string;
+  ink: string;
+}
+
+/**
+ * The page colour closest to the books in each theme (--bb-bg in styles.css): the darkest of
+ * the light palettes and the lightest of the dark ones. The server does not know which theme a
+ * device prefers, so both answers go into the page and the styles pick one.
+ */
+const PAGES = { light: '#f0efec', dark: '#0d1916' };
+
+/**
+ * A button in a book's own colour: its accent when that stands out on the page and its words
+ * read well on it (WCAG AA), else its main colour, else null (the palette's accent is used).
+ */
+export function buttonColors(book: ColoredBook): Record<'light' | 'dark', ButtonColors | null> {
+  const { c1, c2 } = bookColors(book);
+  const on = (page: string) =>
+    [c2, c1]
+      .map((fill) => ({ fill, ink: inkOn(fill) }))
+      .find(({ fill, ink }) => contrast(fill, page) >= 3 && contrast(fill, ink) >= 4.5) ?? null;
+  return { light: on(PAGES.light), dark: on(PAGES.dark) };
+}
+
 /** WCAG contrast ratio of two #rrggbb colours. */
 export function contrast(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)];

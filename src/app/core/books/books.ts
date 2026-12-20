@@ -328,6 +328,15 @@ export class Books {
     });
   }
 
+  /** Books like this one: by the same author first, then those sharing its rarer genres. */
+  async similar(bookId: string, limit: number): Promise<BookCard[]> {
+    if (!this.supabase.client) return [];
+    return this.supabase.cached(`books.like.${bookId}`, async () => {
+      const { data } = await this.supabase.db.rpc('similar_books', { book: bookId }).limit(limit);
+      return (data ?? []).map(toCard);
+    });
+  }
+
   /**
    * Our own catalogue: an exact ISBN, or every word as a prefix of title/author/publisher;
    * the most owned first.

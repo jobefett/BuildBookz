@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  input,
+} from '@angular/core';
 
 import { bookColors, thickness } from './book-colors';
 import { BookCover, type CoverBook } from './book-cover';
@@ -16,7 +22,7 @@ import { BookCover, type CoverBook } from './book-cover';
       <span class="back"></span>
       <span class="spine"></span>
       <span class="pages"></span>
-      <span class="face"><bb-book-cover [book]="book()" decorative /></span>
+      <span class="face"><bb-book-cover [book]="book()" [large]="large()" decorative /></span>
     </span>
   `,
   styleUrl: './book.css',
@@ -30,6 +36,8 @@ import { BookCover, type CoverBook } from './book-cover';
 })
 export class BookObject {
   readonly book = input.required<CoverBook & { pages?: number | null }>();
+  /** The big book of a page: a large image, loaded at once. */
+  readonly large = input(false, { transform: booleanAttribute });
 
   protected readonly colors = computed(() => bookColors(this.book()));
   protected readonly thickness = computed(() => thickness(this.book().pages).toFixed(3));

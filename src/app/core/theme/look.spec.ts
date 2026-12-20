@@ -4,24 +4,27 @@ import { Look, readLook } from './look';
 
 describe('readLook', () => {
   it('follows the device and starts with Lampa when nothing is saved', () => {
-    const start = { tone: 'lampa', mode: 'auto', view: 'covers' };
+    const start = { tone: 'lampa', mode: 'auto', view: 'covers', wall: 'moving' };
     expect(readLook('')).toEqual(start);
     expect(readLook('other=1; sb-token=dark')).toEqual(start);
   });
 
   it('reads the saved choices among other cookies', () => {
-    expect(readLook('a=b; bb-theme=dark; bb-view=shelf; bb-tone=mahovina')).toEqual({
+    const cookies = 'a=b; bb-theme=dark; bb-view=shelf; bb-wall=still; bb-tone=mahovina';
+    expect(readLook(cookies)).toEqual({
       tone: 'mahovina',
       mode: 'dark',
       view: 'shelf',
+      wall: 'still',
     });
   });
 
   it('ignores values it does not know', () => {
-    expect(readLook('bb-theme=pink; bb-tone=neon; bb-view=pile')).toEqual({
+    expect(readLook('bb-theme=pink; bb-tone=neon; bb-view=pile; bb-wall=brick')).toEqual({
       tone: 'lampa',
       mode: 'auto',
       view: 'covers',
+      wall: 'moving',
     });
   });
 });
@@ -30,7 +33,7 @@ describe('Look', () => {
   const html = document.documentElement;
 
   afterEach(() => {
-    for (const name of ['bb-theme', 'bb-tone', 'bb-view'])
+    for (const name of ['bb-theme', 'bb-tone', 'bb-view', 'bb-wall'])
       document.cookie = `${name}=; path=/; max-age=0`;
     delete html.dataset['theme'];
     delete html.dataset['tone'];
@@ -50,6 +53,15 @@ describe('Look', () => {
     look.setView('shelf');
     expect(look.view()).toBe('shelf');
     expect(readLook(document.cookie).view).toBe('shelf');
+  });
+
+  it('remembers the wall of covers, except the moving one, which is the default', () => {
+    const look = TestBed.inject(Look);
+    look.setWall('off');
+    expect(look.wall()).toBe('off');
+    expect(readLook(document.cookie).wall).toBe('off');
+    look.setWall('moving');
+    expect(document.cookie).not.toContain('bb-wall');
   });
 
   it('forgets light or dark when the reader goes back to the device', () => {

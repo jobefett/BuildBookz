@@ -1,9 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   Directive,
   TemplateRef,
+  computed,
   contentChild,
   inject,
   input,
@@ -12,11 +12,10 @@ import {
 import type { BookFacts, ListBook } from '../../core/books/books';
 import type { ShelfLookup } from '../../core/books/shelf-lookup';
 import { Look } from '../../core/theme/look';
-import { RoomLight } from '../../core/theme/room-light';
-import { bookColors } from './book-colors';
 import { BookGallery } from './book-gallery';
 import { BookRows } from './book-rows';
 import { BookShelf } from './book-shelf';
+import { Shines } from './shines';
 
 /** One entry of a list of books; pages add what they know (a rating, when it was added). */
 export interface BookItem {
@@ -68,46 +67,43 @@ export class BookSide<T extends BookItem> {
 /** Books the way the reader wants to see them: covers, a list, or spines on a shelf. */
 @Component({
   selector: 'bb-book-list',
-  imports: [BookGallery, BookRows, BookShelf],
+  imports: [BookGallery, BookRows, BookShelf, Shines],
   template: `
-    @switch (look.view()) {
-      @case ('shelf') {
-        <bb-book-shelf [items]="items()" [label]="label()" [lit]="lit()" />
+    <div [bbShines]="books()">
+      @switch (look.view()) {
+        @case ('shelf') {
+          <bb-book-shelf [items]="items()" [label]="label()" [lit]="lit()" />
+        }
+        @case ('list') {
+          <bb-book-rows
+            [items]="items()"
+            [label]="label()"
+            [lit]="lit()"
+            [shelf]="shelf()"
+            [note]="note()?.template ?? null"
+            [side]="side()?.template ?? null"
+          />
+        }
+        @default {
+          <bb-book-gallery
+            [items]="items()"
+            [label]="label()"
+            [lit]="lit()"
+            [shelf]="shelf()"
+            [note]="note()?.template ?? null"
+          />
+        }
       }
-      @case ('list') {
-        <bb-book-rows
-          [items]="items()"
-          [label]="label()"
-          [lit]="lit()"
-          [shelf]="shelf()"
-          [note]="note()?.template ?? null"
-          [side]="side()?.template ?? null"
-        />
-      }
-      @default {
-        <bb-book-gallery
-          [items]="items()"
-          [label]="label()"
-          [lit]="lit()"
-          [shelf]="shelf()"
-          [note]="note()?.template ?? null"
-        />
-      }
-    }
+    </div>
   `,
   host: {
     class: 'bb-busy block',
     '[attr.aria-busy]': 'busy()',
-    '(pointerover)': 'light($event.target)',
-    '(pointerleave)': 'room.rest()',
-    '(focusin)': 'light($event.target)',
-    '(focusout)': 'room.rest()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookList<T extends BookItem> {
   protected readonly look = inject(Look);
-  protected readonly room = inject(RoomLight);
 
   readonly items = input.required<readonly T[]>();
   /** The list's name for screen readers. */
@@ -121,16 +117,5 @@ export class BookList<T extends BookItem> {
 
   protected readonly note = contentChild<BookNote<T>>(BookNote);
   protected readonly side = contentChild<BookSide<T>>(BookSide);
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.room.rest());
-  }
-
-  /** The room takes the accent colour of the book under the pointer or focus. */
-  protected light(target: EventTarget | null): void {
-    const id = (target as Element).closest<HTMLElement>('[data-book]')?.dataset['book'];
-    const item = id && this.items().find(({ book }) => book.id === id);
-    if (item) this.room.shine(bookColors(item.book).c2);
-    else this.room.rest();
-  }
+  protected readonly books = computed(() => this.items().map(({ book }) => book));
 }

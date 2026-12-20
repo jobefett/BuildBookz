@@ -139,7 +139,9 @@ values
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000010', 'owned', false, false, null, '2026-11-04T12:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000004', 'wishlist', false, false, null, '2026-11-07T12:00:00Z');
 
--- reviews
+-- reviews; the trigger would stamp every one with the time of the seed, so they get their own
+-- dates (friends_feed() shows a written review by its last change)
+alter table public.reviews disable trigger reviews_touch;
 insert into public.reviews (user_id, book_id, rating, body, created_at)
 values
   ('00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 5, 'Svet koji se oseća stvarnije od našeg. Čitam je svake druge godine.', '2026-11-02T18:00:00Z'),
@@ -172,6 +174,8 @@ values
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000014', 5, null, '2026-11-23T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000011', 5, null, '2026-11-26T18:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000008', 4, null, '2026-11-01T18:00:00Z');
+update public.reviews set updated_at = created_at;
+alter table public.reviews enable trigger reviews_touch;
 
 -- friendships (phase 10a): boban is friends with marko_sf and ana.cita; nikola.r asked boban
 insert into public.friendships (requester_id, addressee_id, status, created_at, accepted_at)

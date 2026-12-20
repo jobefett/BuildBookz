@@ -51,6 +51,19 @@ export interface BookReviewed {
   book: ListBook;
 }
 
+/** A book on a shelf in miniature. */
+export type PreviewBook = Pick<
+  ListBook,
+  'id' | 'slug' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'pages'
+>;
+
+/** A reader with the newest books of their shelf (the guest home page). */
+export interface ReaderShelf {
+  reader: Omit<ReaderCard, 'book_count'>;
+  owned_count: number;
+  books: PreviewBook[];
+}
+
 export interface ReaderFilter {
   /** Words that must all appear in the name, username or city (accents do not matter). */
   query?: string;
@@ -89,6 +102,35 @@ export class Readers {
         .order('username', { ascending: true })
         .range(...rangeOf(page));
       return toPage((data ?? []).flatMap(toCard), page.limit, count);
+    });
+  }
+
+  /** The readers with the most books on the shelf, each with the newest of them. */
+  async shelves(readers: number, booksEach: number): Promise<ReaderShelf[]> {
+    if (!this.supabase.client) return [];
+    return this.supabase.cached('readers.shelves', async () => {
+      const { data } = await this.supabase.db
+        .from('reader_cards')
+        .select('id, username, display_name, city, avatar_url, book_count, owned_count')
+        .gt('owned_count', 0)
+        .order('owned_count', { ascending: false })
+        .order('username', { ascending: true })
+        .limit(readers);
+      const rows = (data ?? []).flatMap((row) =>
+        toCard(row).map(({ id, username, display_name, city, avatar_url }) => ({
+          reader: { id, username, display_name, city, avatar_url },
+          owned_count: row.owned_count ?? 0,
+        })),
+      );
+      if (!rows.length) return [];
+      const previews = await this.supabase.db.rpc('shelf_previews', {
+        readers: rows.map(({ reader }) => reader.id),
+        size: booksEach,
+      });
+      return rows.map((row) => ({
+        ...row,
+        books: (previews.data ?? []).filter((book) => book.reader_id === row.reader.id),
+      }));
     });
   }
 
