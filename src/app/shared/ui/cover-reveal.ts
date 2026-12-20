@@ -1,4 +1,6 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+
+import { Look } from '../../core/theme/look';
 
 interface Arrival {
   image: HTMLElement;
@@ -17,7 +19,7 @@ const LONGEST_MS = 900;
  */
 @Injectable({ providedIn: 'root' })
 export class CoverReveal {
-  private readonly view = inject(DOCUMENT).defaultView;
+  private readonly look = inject(Look);
   private readonly seen = new Set<string>();
   private arrivals: Arrival[] = [];
 
@@ -32,7 +34,7 @@ export class CoverReveal {
   /** The image has loaded: `show` is called when its turn comes. */
   arrived(url: string, image: HTMLElement, show: () => void): void {
     this.seen.add(url);
-    if (this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (!this.look.moves()) {
       show();
       return;
     }

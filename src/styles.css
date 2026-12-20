@@ -356,19 +356,19 @@
     cursor: pointer;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-    ::view-transition-group(*),
-    ::view-transition-old(*),
-    ::view-transition-new(*) {
-      animation: none !important;
-    }
+  /* animations are off: in the settings, or on the device (see core/theme/look.ts) */
+  [data-motion='off'],
+  [data-motion='off'] *,
+  [data-motion='off'] *::before,
+  [data-motion='off'] *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-motion='off']::view-transition-group(*),
+  [data-motion='off']::view-transition-old(*),
+  [data-motion='off']::view-transition-new(*) {
+    animation: none !important;
   }
 
   /* a cover on its way from a list to the book page (shared/ui/book-flight.ts); the page under
@@ -384,6 +384,11 @@
     animation-duration: 0.5s;
     animation-timing-function: var(--bb-ease);
   }
+  /* both pictures fill the frame: a cover that lands as a spine seems to turn its side to you */
+  ::view-transition-old(bb-book),
+  ::view-transition-new(bb-book) {
+    height: 100%;
+  }
 }
 
 /*
@@ -391,7 +396,7 @@
  * what utilities cannot express well (states, pseudo-elements, parts used in many places).
  */
 @layer components {
-  /* Loading placeholders (bb-skeleton): a soft shimmer, still when reduced motion is on. */
+  /* Loading placeholders (bb-skeleton): a soft shimmer, still when animations are off. */
   .bb-skel {
     border-radius: 4px;
     background: linear-gradient(
@@ -403,10 +408,8 @@
       0 0 / 300% 100%;
     animation: bb-shimmer 1.6s ease-in-out infinite;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .bb-skel {
-      animation: none !important;
-    }
+  [data-motion='off'] .bb-skel {
+    animation: none !important;
   }
 
   /* A list waiting for new rows (other tab or filter) fades a little after a short delay. */
@@ -492,11 +495,9 @@
       --bb-glow: 0 26px 70px -14px;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .bb-turns {
-      --bb-ry: 0deg !important;
-      --bb-ty: 0 !important;
-    }
+  [data-motion='off'] .bb-turns {
+    --bb-ry: 0deg !important;
+    --bb-ty: 0 !important;
   }
 
   /* buttons */

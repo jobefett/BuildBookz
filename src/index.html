@@ -5,18 +5,24 @@
     <title>BuildBookz</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <link rel="icon" sizes="16x16 32x32 48x48" href="favicon.ico" />
+    <!-- the query: browsers keep an icon for long, and the address had another one before -->
+    <link rel="icon" sizes="16x16 32x32 48x48" href="favicon.ico?v=ribbon" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <script>
-      // Colours before the first paint: the saved palette and theme (cookies, see
-      // core/theme/look.ts); without a saved theme, light or dark as the device is set.
+      // Before the first paint: the saved palette, theme and animations (cookies, see
+      // core/theme/look.ts); without a saved choice, as the device is set.
       (function () {
         var html = document.documentElement.dataset;
         var tone = document.cookie.match(/(?:^|; )bb-tone=(papir|mahovina)/);
         var theme = document.cookie.match(/(?:^|; )bb-theme=(light|dark)/);
         var dark = theme ? theme[1] === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        var motion = document.cookie.match(/(?:^|; )bb-motion=(on|off)/);
+        var still = motion
+          ? motion[1] === 'off'
+          : matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (tone) html.tone = tone[1];
         html.theme = dark ? 'dark' : 'light';
+        html.motion = still ? 'off' : 'on';
       })();
     </script>
     <!-- the build writes the font styles into the page; the covers go through two servers -->

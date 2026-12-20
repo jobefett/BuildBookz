@@ -38,6 +38,70 @@ async function render() {
   return { el, key, click, open, done: () => fixture.nativeElement.remove() };
 }
 
+@Component({
+  imports: [DROPDOWN],
+  template: `
+    <nav bbDropdownGroup>
+      @for (name of ['a', 'b']; track name) {
+        <div bbDropdown>
+          <button [id]="name" type="button" bbDropdownTrigger>{{ name }}</button>
+          <div bbDropdownPanel><a href="#x">x</a></div>
+        </div>
+      }
+    </nav>
+  `,
+})
+class Menu {}
+
+describe('Dropdowns in a group', () => {
+  const button = (id: string) => document.getElementById(id)!;
+  const open = (id: string) => button(id).getAttribute('aria-expanded') === 'true';
+
+  async function menu() {
+    const fixture = TestBed.createComponent(Menu);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    const point = async (id: string, type: string, pointerType = 'mouse', wait = 130) => {
+      const event = new Event(type);
+      Object.assign(event, { pointerType });
+      button(id).dispatchEvent(event);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      await fixture.whenStable();
+    };
+    const click = async (id: string) => {
+      button(id).click();
+      await fixture.whenStable();
+    };
+    return { point, click, done: () => fixture.nativeElement.remove() };
+  }
+
+  it('opens the next one under the mouse once one is open', async () => {
+    const { point, click, done } = await menu();
+    await point('b', 'pointerenter');
+    expect(open('b')).toBe(false); // nothing is open yet: a click opens the first one
+
+    button('a').focus();
+    await click('a');
+    await point('b', 'pointerenter');
+    expect([open('a'), open('b')]).toEqual([false, true]);
+    expect(document.activeElement).toBe(button('b'));
+    // the click that often follows does not close it again
+    await click('b');
+    expect(open('b')).toBe(true);
+    done();
+  });
+
+  it('ignores a button the mouse only crosses, and a finger', async () => {
+    const { point, click, done } = await menu();
+    await click('a');
+    await point('b', 'pointerenter', 'mouse', 10);
+    await point('b', 'pointerleave');
+    await point('b', 'pointerenter', 'touch');
+    expect([open('a'), open('b')]).toEqual([true, false]);
+    done();
+  });
+});
+
 describe('Dropdown', () => {
   it('opens and closes with its button, which points at the panel', async () => {
     const { el, click, open, done } = await render();

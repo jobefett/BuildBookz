@@ -1065,10 +1065,12 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           added_at: string;
+          authors: string[];
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
           id: string;
+          title: string;
         }[];
       };
       friends_feed: {

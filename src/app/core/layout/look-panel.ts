@@ -14,11 +14,11 @@ import {
 import { filter, map } from 'rxjs';
 
 import { injectLang } from '../i18n/locale';
-import { type BookView, Look, type Mode, type Tone, type Wall } from '../theme/look';
+import { type BookView, Look, type Mode, type Motion, type Tone, type Wall } from '../theme/look';
 
 /**
- * The settings behind the gear: palette, light or dark, the way books are shown, the covers
- * behind headers, language.
+ * The settings behind the gear: palette, light or dark, the way books are shown, animations, the
+ * covers behind headers, language.
  * Every choice applies at once.
  */
 @Component({
@@ -92,6 +92,24 @@ import { type BookView, Look, type Mode, type Tone, type Wall } from '../theme/l
       </div>
     </fieldset>
     <fieldset>
+      <legend i18n="@@look.motion">Animacije</legend>
+      <div class="bb-seg">
+        @for (motion of motions; track motion.id) {
+          <label class="flex-auto">
+            <input
+              class="sr-only"
+              type="radio"
+              name="bb-motion"
+              [value]="motion.id"
+              [checked]="look.moves() === (motion.id === 'on')"
+              (change)="look.setMotion(motion.id)"
+            />
+            <span class="bb-seg-item">{{ motion.label }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+    <fieldset>
       <legend i18n="@@look.wall">Korice u pozadini</legend>
       <div class="bb-seg">
         @for (wall of walls; track wall.id) {
@@ -108,6 +126,9 @@ import { type BookView, Look, type Mode, type Tone, type Wall } from '../theme/l
           </label>
         }
       </div>
+      @if (look.wall() === 'moving' && !look.moves()) {
+        <p class="hint" i18n="@@look.wall.calm">Miruju dok su animacije isključene.</p>
+      }
     </fieldset>
     <div class="group" role="group" aria-labelledby="look-lang">
       <p id="look-lang" i18n="@@look.lang">Jezik</p>
@@ -148,6 +169,11 @@ export class LookPanel {
     { id: 'covers', label: $localize`:@@view.covers:Korice`, icon: LucideLayoutGrid },
     { id: 'list', label: $localize`:@@view.list:Lista`, icon: LucideList },
     { id: 'shelf', label: $localize`:@@view.shelf:Polica`, icon: LucideLibrary },
+  ];
+
+  protected readonly motions: { id: Motion; label: string }[] = [
+    { id: 'on', label: $localize`:@@look.motion.on:Uključene` },
+    { id: 'off', label: $localize`:@@look.motion.off:Isključene` },
   ];
 
   protected readonly walls: { id: Wall; label: string }[] = [

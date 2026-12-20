@@ -104,10 +104,8 @@ const BOOKS = [
         align-content: start;
       }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .leans {
-        animation: none;
-      }
+    :host-context([data-motion='off']) .leans {
+      animation: none;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

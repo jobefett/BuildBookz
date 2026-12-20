@@ -4,27 +4,32 @@ import { Look, readLook } from './look';
 
 describe('readLook', () => {
   it('follows the device and starts with Lampa when nothing is saved', () => {
-    const start = { tone: 'lampa', mode: 'auto', view: 'covers', wall: 'moving' };
+    const start = { tone: 'lampa', mode: 'auto', view: 'covers', wall: 'moving', motion: null };
     expect(readLook('')).toEqual(start);
     expect(readLook('other=1; sb-token=dark')).toEqual(start);
   });
 
   it('reads the saved choices among other cookies', () => {
-    const cookies = 'a=b; bb-theme=dark; bb-view=shelf; bb-wall=still; bb-tone=mahovina';
+    const cookies =
+      'a=b; bb-theme=dark; bb-view=shelf; bb-wall=still; bb-tone=mahovina; bb-motion=off';
     expect(readLook(cookies)).toEqual({
       tone: 'mahovina',
       mode: 'dark',
       view: 'shelf',
       wall: 'still',
+      motion: 'off',
     });
   });
 
   it('ignores values it does not know', () => {
-    expect(readLook('bb-theme=pink; bb-tone=neon; bb-view=pile; bb-wall=brick')).toEqual({
+    expect(
+      readLook('bb-theme=pink; bb-tone=neon; bb-view=pile; bb-wall=brick; bb-motion=x'),
+    ).toEqual({
       tone: 'lampa',
       mode: 'auto',
       view: 'covers',
       wall: 'moving',
+      motion: null,
     });
   });
 });
@@ -33,10 +38,12 @@ describe('Look', () => {
   const html = document.documentElement;
 
   afterEach(() => {
-    for (const name of ['bb-theme', 'bb-tone', 'bb-view', 'bb-wall'])
+    for (const name of ['bb-theme', 'bb-tone', 'bb-view', 'bb-wall', 'bb-motion'])
       document.cookie = `${name}=; path=/; max-age=0`;
     delete html.dataset['theme'];
     delete html.dataset['tone'];
+    delete html.dataset['motion'];
+    vi.restoreAllMocks();
   });
 
   it('puts the choice on <html> and remembers it', () => {
@@ -62,6 +69,30 @@ describe('Look', () => {
     expect(readLook(document.cookie).wall).toBe('off');
     look.setWall('moving');
     expect(document.cookie).not.toContain('bb-wall');
+  });
+
+  it('moves unless the device asks for less motion, and the reader may say otherwise', () => {
+    const device = (matches: boolean) =>
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query) =>
+          ({
+            matches: matches && query.includes('reduced-motion'),
+            addEventListener: () => undefined,
+          }) as unknown as MediaQueryList,
+      );
+    if (!window.matchMedia) Object.assign(window, { matchMedia: () => undefined });
+    device(true);
+    const look = TestBed.inject(Look);
+    expect(look.moves()).toBe(false);
+    look.setMotion('on');
+    expect(look.moves()).toBe(true);
+    expect(html.dataset['motion']).toBe('on');
+    expect(readLook(document.cookie).motion).toBe('on');
+
+    device(false);
+    look.setMotion('off');
+    expect(look.moves()).toBe(false);
+    expect(html.dataset['motion']).toBe('off');
   });
 
   it('forgets light or dark when the reader goes back to the device', () => {

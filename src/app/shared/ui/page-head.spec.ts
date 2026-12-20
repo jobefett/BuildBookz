@@ -3,7 +3,8 @@ import { signal } from '@angular/core';
 import { firstShown } from './page-head';
 
 describe('firstShown', () => {
-  const books = (...ids: string[]) => ids.map((id) => ({ id, cover_url: null }));
+  const books = (...ids: string[]) =>
+    ids.map((id) => ({ id, title: id, authors: [], cover_url: null }));
 
   it('keeps the first books while the list is filtered', () => {
     const list = signal(books());

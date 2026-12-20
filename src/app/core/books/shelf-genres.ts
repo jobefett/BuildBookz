@@ -1,5 +1,6 @@
 import { type Signal, computed, inject, resource } from '@angular/core';
 
+import { onReturn } from '../layout/kept-pages';
 import type { GenreCount } from './books';
 import { Shelf, type ShelfGroup } from './shelf';
 
@@ -33,6 +34,8 @@ export function shelfGenreFilter(options: {
     params: options.reader,
     loader: ({ params }) => shelf.genres(params),
   });
+  onReturn(() => counts.reload());
+  const known = computed(() => counts.hasValue() || counts.status() === 'error');
   const genres = computed(() => {
     const found = counts.hasValue() ? counts.value()[options.group()] : [];
     return (options.total() ?? 0) > LONG_SHELF && found.length > 1 ? found : [];
@@ -43,9 +46,7 @@ export function shelfGenreFilter(options: {
       const chosen = options.chosen();
       return genres().find((item) => item.genre === chosen)?.genre ?? null;
     }),
-    ready: computed(
-      () => !options.chosen() || (!counts.isLoading() && options.total() !== undefined),
-    ),
+    ready: computed(() => !options.chosen() || (known() && options.total() !== undefined)),
     reload: () => counts.reload(),
   };
 }

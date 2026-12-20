@@ -16,6 +16,7 @@ import { Shelf } from '../../core/books/shelf';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
+import { onReturn } from '../../core/layout/kept-pages';
 import { Readers } from '../../core/readers/readers';
 import { Badges } from '../../core/social/badges';
 import { Feed } from '../../core/social/feed';
@@ -164,6 +165,14 @@ export class ReaderHome {
   ]);
 
   protected readonly accent = (book: Parameters<typeof bookColors>[0]) => bookColors(book).c2;
+
+  constructor() {
+    onReturn(() => {
+      this.recentOf.reload();
+      this.offersOf.reload();
+      this.suggestionsOf.reload();
+    });
+  }
 
   protected asked(offer: WishedOffer): void {
     this.askedNow.update((ids) => new Set(ids).add(offer.book.id));

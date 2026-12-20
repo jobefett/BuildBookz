@@ -1,9 +1,9 @@
 <!-- back to the page the reader came from in the app; "All books" after a direct visit -->
 <ng-template #backLink>
-  @if (back(); as back) {
-    <a class="back" [routerLink]="back.link"
+  @if (history.from(); as from) {
+    <a class="back" [href]="history.href()" (click)="history.back($event)"
       ><span aria-hidden="true">←</span>
-      <span><span class="sr-only" i18n="@@book.backTo">Nazad:</span> {{ back.title }}</span></a
+      <span><span class="sr-only" i18n="@@book.backTo">Nazad:</span> {{ from.title }}</span></a
     >
   } @else {
     <a class="back" routerLink="/books"

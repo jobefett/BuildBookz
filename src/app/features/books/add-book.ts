@@ -120,6 +120,7 @@ export class AddBook {
       if (!result.ok) throw new Error(result.code);
       return { rows: result.value.results, hasMore: result.value.hasMore, total: null };
     },
+    refreshes: false,
   });
 
   /** Outside hits that are not already listed from our catalogue (each one once). */

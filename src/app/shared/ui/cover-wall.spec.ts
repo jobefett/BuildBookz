@@ -8,7 +8,12 @@ describe('CoverWall', () => {
     const fixture = TestBed.createComponent(CoverWall);
     fixture.componentRef.setInput(
       'books',
-      covers.map((cover_url, i) => ({ id: `b${i}`, cover_url })),
+      covers.map((cover_url, i) => ({
+        id: `b${i}`,
+        title: `Book ${i}`,
+        authors: [`Author ${i}`],
+        cover_url,
+      })),
     );
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
@@ -22,9 +27,11 @@ describe('CoverWall', () => {
     expect(host.querySelectorAll('img')).toHaveLength(places.length);
   });
 
-  it('shows the colour of a book without a cover otherwise', async () => {
+  it('shows the title and the author of a book without a cover otherwise', async () => {
     const host = await render([cover(1), null]);
-    expect(host.querySelectorAll('.track > span:empty').length).toBeGreaterThan(0);
+    const places = [...host.querySelectorAll<HTMLElement>('.track > span')];
+    const drawn = places.find((place) => !place.querySelector('img'));
+    expect(drawn?.dataset).toMatchObject({ title: 'Book 1', author: 'Author 1' });
     expect(host.getAttribute('aria-hidden')).toBe('true');
   });
 });

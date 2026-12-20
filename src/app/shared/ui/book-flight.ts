@@ -2,31 +2,41 @@ import { ApplicationRef, DOCUMENT, Injectable, PLATFORM_ID, inject, signal } fro
 import { isPlatformBrowser } from '@angular/common';
 import { NavigationCancel, NavigationError, Router, Scroll } from '@angular/router';
 
+import { Look } from '../../core/theme/look';
 import type { CoverBook } from './book-cover';
 
 type KnownBook = CoverBook & { pages?: number | null };
 
 /** The name the flying cover has for the browser while it moves (see ::view-transition-*). */
 const NAME = 'bb-book';
+/** The big book on its own page. */
+const LANDING = '.bb-lands bb-book';
 /** The old picture never stays longer than this, whatever happens to the new page. */
 const LONGEST_WAIT_MS = 1200;
 
 /**
  * A cover flies from the list it was clicked in to its place on the book page (a view
  * transition of the browser). The list already knows the cover, the title and the authors, so
- * the book page shows them at once and the rest when it arrives (`coming`).
+ * the book page shows them at once and the rest when it arrives (`coming`). Going back to a list
+ * that was kept (see KeptPages), it flies to the place it came from (`back`).
  *
- * Nothing flies without a click on a book, with reduced motion, or in a browser that cannot do
- * it; the page then simply opens.
+ * Nothing flies without a click on a book, with animations turned off, or in a browser that
+ * cannot do it; the page then simply opens.
  */
 @Injectable({ providedIn: 'root' })
 export class BookFlight {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly app = inject(ApplicationRef);
+  private readonly look = inject(Look);
   private readonly books = new WeakMap<Element, () => KnownBook>();
   /** The link that was clicked last; null when the last click was on something else. */
   private clicked: HTMLAnchorElement | null = null;
+
+  /** The books in lists that were opened, by slug: where they land on the way back. */
+  private readonly left = new Map<string, WeakRef<HTMLElement>>();
+  /** The browser has already moved the page itself (a swipe back on a phone). */
+  private swiped = false;
 
   private image: HTMLImageElement | null = null;
 
@@ -38,6 +48,11 @@ export class BookFlight {
     this.document.addEventListener(
       'click',
       (event) => (this.clicked = (event.target as Element).closest?.('a') ?? null),
+      { capture: true },
+    );
+    this.document.defaultView?.addEventListener(
+      'popstate',
+      (event) => (this.swiped = event.hasUAVisualTransition),
       { capture: true },
     );
   }
@@ -58,14 +73,29 @@ export class BookFlight {
     const cover = this.coverOf(slug);
     const book = cover && this.books.get(cover)?.();
     this.known.set(book ? { slug, book } : null);
-    if (!cover || !book || !this.flies(cover)) return;
+    if (!cover || !book) return;
+    const book3d = cover.closest<HTMLElement>('bb-book') ?? cover;
+    this.left.set(slug, new WeakRef(book3d));
+    if (!this.flies(cover)) return;
     // the page's code and the cover's image first: the old page must not freeze while they load
     const navigation = this.router.currentNavigation()?.id;
     const image = cover.querySelector('img');
     await Promise.all([page(), image?.complete ? this.keep(image.src) : null]);
     // meanwhile the reader may have chosen to go somewhere else
     if (this.router.currentNavigation()?.id !== navigation) return;
-    await this.fly(cover.closest<HTMLElement>('bb-book') ?? cover);
+    await this.fly(book3d, () => this.document.querySelector<HTMLElement>(LANDING));
+  }
+
+  /** The same way back. Resolves when the list may take the place of the book page. */
+  async back(slug: string): Promise<void> {
+    const from = this.document.querySelector<HTMLElement>(LANDING);
+    if (this.swiped || !from || !this.flies(from)) return;
+    await this.fly(from, () => {
+      const book = this.left.get(slug)?.deref();
+      // on the shelf the cover is put away again, so the book lands as its spine
+      const places = book?.isConnected ? [book, book.closest<HTMLElement>('a')] : [];
+      return places.find((place) => place && this.flies(place)) ?? null;
+    });
   }
 
   /** The clicked link's cover: in the link, or next to it in the same line or card. */
@@ -84,7 +114,7 @@ export class BookFlight {
   private flies(cover: HTMLElement): boolean {
     const view = this.document.defaultView;
     if (!view || typeof this.document.startViewTransition !== 'function') return false;
-    if (view.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (!this.look.moves()) return false;
     const { top, bottom, left, right } = cover.getBoundingClientRect();
     const seen = bottom > 0 && right > 0 && top < view.innerHeight && left < view.innerWidth;
     return seen && cover.checkVisibility({ opacityProperty: true, visibilityProperty: true });
@@ -97,8 +127,8 @@ export class BookFlight {
     return this.image.decode().catch(() => undefined);
   }
 
-  /** Resolves once the browser has its picture of the old page. */
-  private fly(from: HTMLElement): Promise<void> {
+  /** Resolves once the browser has its picture of the old page; `landing` is asked on the new. */
+  private fly(from: HTMLElement, landing: () => HTMLElement | null): Promise<void> {
     return new Promise((leave) => {
       let to: HTMLElement | null = null;
       from.style.viewTransitionName = NAME;
@@ -108,7 +138,7 @@ export class BookFlight {
         leave();
         await opened;
         this.app.tick();
-        to = this.document.querySelector<HTMLElement>('.bb-lands bb-book');
+        to = landing();
         if (to) to.style.viewTransitionName = NAME;
       });
       const over = () => {

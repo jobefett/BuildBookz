@@ -17,7 +17,9 @@ import { type BookCard, Books, CATALOGUE_SORTS, type CatalogueSort } from '../..
 import { isGenreId } from '../../core/books/genre-ids';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
+import { onReturn } from '../../core/layout/kept-pages';
 import { Stats } from '../../core/stats/stats';
+import { Look } from '../../core/theme/look';
 import { BookList } from '../../shared/ui/book-list';
 import { GenreFilter } from '../../shared/ui/genre-filter';
 import { LoadMore } from '../../shared/ui/load-more';
@@ -51,6 +53,7 @@ const STOP_MS = 420;
 })
 export class Catalogue {
   private readonly books = inject(Books);
+  private readonly look = inject(Look);
   private readonly stats = inject(Stats);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -104,6 +107,10 @@ export class Catalogue {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.left = true));
+    onReturn(() => {
+      this.genres.reload();
+      this.totals.reload();
+    });
   }
 
   protected setSort(sort: CatalogueSort): void {
@@ -147,7 +154,7 @@ export class Catalogue {
 
   private async runLight(book: BookCard): Promise<void> {
     const window = this.document.defaultView;
-    if (!window || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window || !this.look.moves()) return;
     const places = [...this.document.querySelectorAll<HTMLElement>('[data-book]')];
     const target = places.find((place) => place.dataset['book'] === book.id);
     if (!target) return;

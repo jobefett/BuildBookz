@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 
 import { AppSettled } from '../../core/data/settled';
+import { onReturn } from '../../core/layout/kept-pages';
 import { Look } from '../../core/theme/look';
 import { type ColoredBook, bookColors } from './book-colors';
 import { mediumCover } from './book-cover';
 
 export interface WallBook extends ColoredBook {
+  title: string;
+  authors: readonly string[];
   cover_url: string | null;
 }
 
@@ -18,7 +21,7 @@ const ENOUGH = 6;
  * A wall of covers that drifts slowly behind a page's header: two or three tilted rows, each in
  * its own direction. Decoration only. Every row holds its covers twice and moves by half its
  * width, so it goes round without a seam. It stands still when the reader chose that in the
- * settings or prefers reduced motion.
+ * settings or turned animations off.
  */
 @Component({
   selector: 'bb-cover-wall',
@@ -28,7 +31,12 @@ const ENOUGH = 6;
         <div class="row">
           <div class="track">
             @for (cover of row; track $index) {
-              <span [style.--c]="cover.colour">
+              <span
+                [style.--c]="cover.c1"
+                [style.--on]="cover.on"
+                [attr.data-title]="cover.title"
+                [attr.data-author]="cover.author"
+              >
                 @if (cover.url; as url) {
                   <!-- lazy: the covers of the list below come first, also on a slow connection -->
                   <img [src]="url" alt="" loading="lazy" decoding="async" fetchpriority="low" />
@@ -44,7 +52,7 @@ const ENOUGH = 6;
   host: {
     'aria-hidden': 'true',
     '[class.still]': "look.wall() !== 'moving'",
-    '[style.--now]': 'now',
+    '[style.--now]': 'now()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -57,8 +65,10 @@ export class CoverWall {
   protected readonly wall = computed(() => {
     const pictured = this.books().filter((book) => book.cover_url);
     const covers = (pictured.length >= ENOUGH ? pictured : this.books()).map((book) => ({
+      ...bookColors(book),
       url: book.cover_url && mediumCover(book.cover_url),
-      colour: bookColors(book).c1,
+      title: book.title,
+      author: book.authors[0] ?? null,
     }));
     if (!covers.length) return [];
     return Array.from({ length: this.rows() }, (_, row) => {
@@ -73,7 +83,13 @@ export class CoverWall {
    * Opening another page must not start the wall from the beginning again, so the animation
    * begins as far along as the visit is long. Not on the server's page, where it starts at 0.
    */
-  protected readonly now = inject(AppSettled).settled()
-    ? `-${(performance.now() / 1000).toFixed(1)}s`
-    : null;
+  protected readonly now = signal(inject(AppSettled).settled() ? sinceStart() : null);
+
+  constructor() {
+    onReturn(() => this.now.set(sinceStart()));
+  }
+}
+
+function sinceStart(): string {
+  return `-${(performance.now() / 1000).toFixed(1)}s`;
 }

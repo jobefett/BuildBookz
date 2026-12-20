@@ -150,10 +150,8 @@ li:is(:hover, :focus-within, .up) {
     transform: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .peek bb-book-cover {
-    transform: none;
-  }
+:host-context([data-motion='off']) .peek bb-book-cover {
+  transform: none;
 }
 @media (max-width: 560px) {
   ul {

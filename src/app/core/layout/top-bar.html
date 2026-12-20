@@ -1,7 +1,7 @@
 <div class="bar">
   <bb-logo />
 
-  <nav class="menu" i18n-aria-label="@@nav.main" aria-label="Glavna navigacija">
+  <nav class="menu" bbDropdownGroup i18n-aria-label="@@nav.main" aria-label="Glavna navigacija">
     <a
       class="top"
       [routerLink]="menu.home.path"
@@ -89,7 +89,10 @@
         i18n-aria-label="@@look.title"
         aria-label="Podešavanja izgleda"
       >
-        <bb-look-panel />
+        <!-- not part of the first load, but there before anybody can open it -->
+        @defer (on idle; when look.isOpen()) {
+          <bb-look-panel />
+        }
       </div>
     </div>
 

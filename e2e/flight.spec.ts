@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 
-import { openHydrated } from './support';
+import { openHydrated, shelve, signIn } from './support';
 
 /** Counts the view transitions of a page and what moves in them. */
 async function watchFlights(page: Page): Promise<void> {
@@ -45,9 +45,115 @@ test('a cover flies from the list to its place on the book page', async ({ page 
     'aria-selected',
     'true',
   );
+  await page.evaluate(() => scrollTo(0, 0));
   await page.getByRole('link', { name: /Nazad: Knjige/ }).click();
   await expect(page).toHaveURL(/\/sr\/books$/);
-  expect(await flights(page)).toHaveLength(1);
+  // and back to its place in the list
+  await expect.poll(() => flights(page)).toHaveLength(2);
+  expect((await flights(page))[1]).toEqual([
+    '::view-transition-group(bb-book)',
+    '::view-transition-group(root)',
+  ]);
+});
+
+test('going back shows the list as it was left, not a new one', async ({ page }) => {
+  await signIn(page, 'boban@example.test');
+  await openHydrated(page, '/sr/library');
+  // a part of the shelf that is not in the address, a filter, and a place further down
+  await page.getByRole('tab', { name: /Pročitano/ }).click();
+  await expect(page.getByRole('tab', { name: /Pročitano/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const list = page.getByRole('main').getByRole('list').last();
+  const link = list.getByRole('link').last();
+  await page.evaluate(() => {
+    const row = document.querySelector('main [data-book]');
+    Object.assign(window, { row });
+    Object.assign(window, { skeletons: 0 });
+    // measured at the click, because clicking scrolls the link into view first
+    const left = () => Object.assign(window, { place: scrollY });
+    addEventListener('click', left, { capture: true });
+    new MutationObserver(() => {
+      if (document.querySelector('main bb-skeleton')) Object.assign(window, { skeletons: 1 });
+    }).observe(document.querySelector('main')!, { childList: true, subtree: true });
+  });
+
+  for (const back of ['browser', 'link']) {
+    await link.click();
+    const place = await page.evaluate(() => (window as unknown as { place: number }).place);
+    expect(place).toBeGreaterThan(0);
+    await expect(page.getByRole('tablist', { name: 'O knjizi' })).toBeVisible();
+    await page.evaluate(() => Object.assign(window, { skeletons: 0 }));
+    if (back === 'browser') await page.goBack();
+    else await page.getByRole('link', { name: 'Nazad: Moja biblioteka' }).click();
+    await expect(page).toHaveURL(/\/sr\/library$/);
+    await expect(page).toHaveTitle(/Moja biblioteka/);
+    await expect(page.getByRole('tab', { name: /Pročitano/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(place);
+    // the very same elements, and no placeholder in between
+    expect(
+      await page.evaluate(() => {
+        const left = window as unknown as { row: Element; skeletons: number };
+        return [left.row === document.querySelector('main [data-book]'), left.skeletons];
+      }),
+    ).toEqual([true, 0]);
+  }
+  // both ways went back, so the library was opened once
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sr\/?$/);
+});
+
+test('on the shelf the book lands as its spine', async ({ page }) => {
+  await page
+    .context()
+    .addCookies([{ name: 'bb-view', value: 'shelf', url: 'http://localhost:4000' }]);
+  await watchFlights(page);
+  await openHydrated(page, '/sr/books');
+  const spine = page.locator('bb-book-shelf a').first();
+  // on a touch screen the first tap takes the book out and the second opens it
+  await spine.focus();
+  await spine.press('Enter');
+  await expect(page.getByRole('tablist', { name: 'O knjizi' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sr\/books$/);
+  await expect
+    .poll(async () => (await flights(page)).at(-1))
+    .toContain('::view-transition-group(bb-book)');
+});
+
+test('from book to book, every page remembers where it was opened from', async ({ page }) => {
+  await openHydrated(page, '/sr/books');
+  const main = page.getByRole('main');
+  await main.locator('bb-book-gallery a[href$="/books/dune"]').first().click();
+  await expect(page.getByRole('link', { name: 'Nazad: Knjige' })).toBeVisible();
+  const first = page.url();
+  await main.locator('bb-book-gallery a[href*="/books/"]').first().click();
+  await expect(page.getByRole('link', { name: /^Nazad: (?!Knjige)/ })).toBeVisible();
+  await page.getByRole('link', { name: /^Nazad:/ }).click();
+  await expect(page).toHaveURL(first);
+  // the first book was opened from the catalogue, not from the second book
+  await page.getByRole('link', { name: 'Nazad: Knjige' }).click();
+  await expect(page).toHaveURL(/\/sr\/books$/);
+});
+
+test('a kept list knows what the reader did on the book page', async ({ page, isMobile }) => {
+  // both projects run at once and change the shelf, so each has its own reader
+  await signIn(page, isMobile ? 'nikolar@example.test' : 'boban@example.test');
+  await shelve(page, 'solaris', 'none');
+  await openHydrated(page, '/sr/search?q=solaris');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: /U biblioteku.*Solaris/ })).toBeVisible();
+  await main.locator('a[href="/sr/books/solaris"]').first().click();
+  await page.getByRole('button', { name: 'Dodaj u biblioteku' }).first().click();
+  await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Nazad: Pretraga' }).click();
+  await expect(page).toHaveURL(/\/sr\/search\?q=solaris$/);
+  await expect(main.getByRole('button', { name: /U biblioteku.*Solaris/ })).toHaveCount(0);
+  await shelve(page, 'solaris', 'none');
 });
 
 test('the book page shows the clicked book before the database answers', async ({ page }) => {
@@ -95,5 +201,7 @@ test('nothing flies with reduced motion', async ({ page }) => {
   await page.getByRole('list').getByRole('link', { name: /^Dina/ }).first().click();
   await expect(page).toHaveURL(/\/sr\/books\/dune$/);
   await expect(page.getByRole('tablist', { name: 'O knjizi' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sr\/books$/);
   expect(await flights(page)).toEqual([]);
 });

@@ -34,7 +34,10 @@ export interface News {
 }
 
 /** Only what the wall of covers draws. */
-export type WallCover = Pick<ListBook, 'id' | 'cover_url' | 'cover_c1' | 'cover_c2'>;
+export type WallCover = Pick<
+  ListBook,
+  'id' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2'
+>;
 
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 

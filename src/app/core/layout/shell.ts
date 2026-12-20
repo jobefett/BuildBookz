@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   Injector,
   computed,
   effect,
@@ -17,6 +18,7 @@ import { injectLang } from '../i18n/locale';
 import { Badges } from '../social/badges';
 import { ToastHost, Toasts } from '../../shared/ui/toast';
 import { Dock } from './dock';
+import { KeptPages } from './kept-pages';
 import { TopBar } from './top-bar';
 
 /**
@@ -59,6 +61,8 @@ export class Shell {
   });
 
   constructor() {
+    const kept = inject(KeptPages);
+    inject(DestroyRef).onDestroy(() => kept.clear());
     // the counts are asked for again after every navigation (not the first: that is the
     // server-rendered one, reused from TransferState)
     let first = true;

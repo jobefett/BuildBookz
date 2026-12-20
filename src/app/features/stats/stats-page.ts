@@ -13,6 +13,7 @@ import { Books, MIN_RATINGS_TO_RANK, type Ranking } from '../../core/books/books
 import { genreLabel } from '../../core/books/genres';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
+import { onReturn } from '../../core/layout/kept-pages';
 import { Stats } from '../../core/stats/stats';
 import { BookObject } from '../../shared/ui/book';
 import { type ColoredBook, bookColors } from '../../shared/ui/book-colors';
@@ -113,6 +114,13 @@ export class StatsPage {
   protected readonly wall = firstShown<WallBook>(() =>
     this.activeTab() === 'genres' ? this.shelved() : this.ranking.items(),
   );
+
+  constructor() {
+    onReturn(() => {
+      this.totals.reload();
+      this.genreResource.reload();
+    });
+  }
 
   protected lightOf(book: ColoredBook): string {
     return bookColors(book).c2;

@@ -35,6 +35,7 @@ import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
 import { type OpenRequests, type TradeRole, Trades, pairKey } from '../../core/social/trades';
+import { Look } from '../../core/theme/look';
 import { RoomLight } from '../../core/theme/room-light';
 import { AskTrade } from '../../shared/ui/ask-trade';
 import { Avatar } from '../../shared/ui/avatar';
@@ -115,15 +116,11 @@ export class BookPage {
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
   private readonly router = inject(Router);
-  private readonly history = inject(NavHistory);
+  protected readonly history = inject(NavHistory);
   private readonly flight = inject(BookFlight);
+  private readonly look = inject(Look);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** The in-app page the reader came from, with its tab and filters (none after a direct visit). */
-  protected readonly back = computed(() => {
-    const from = this.history.from();
-    return from ? { title: from.title, link: this.router.parseUrl(from.url) } : null;
-  });
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   protected readonly auth = inject(Auth);
 
@@ -328,8 +325,7 @@ export class BookPage {
     this.tab.set('owners');
     const tab = this.document.getElementById('tab-owners');
     tab?.focus({ preventScroll: true });
-    const still = this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    tab?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    tab?.scrollIntoView({ block: 'center', behavior: this.look.moves() ? 'smooth' : 'auto' });
   }
 
   /** Who started the open request with this reader (the reader would give the book). */

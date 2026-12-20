@@ -74,3 +74,8 @@ input:focus-visible + .card {
   border: 0;
   background: var(--bb-accent-fill);
 }
+.hint {
+  margin-top: 6px;
+  color: var(--bb-muted);
+  font-size: 13px;
+}

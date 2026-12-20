@@ -10,7 +10,7 @@
  * SHA-256 of the inline theme script in src/index.html (the text between `<script>` and
  * `</script>`, whitespace included). A unit test fails when the script changes without it.
  */
-export const THEME_SCRIPT_HASH = 'sha256-VJOU3rr1u6D4lrZYKzLZxHh7XwCt5pFg6BlzeBOsvpc=';
+export const THEME_SCRIPT_HASH = 'sha256-7MPTdy7a/Bt29QNTyiG2h10/2OVOWWHBhvDxpEYhiPE=';
 
 /**
  * SHA-256 of Angular's event replay contract, which the build writes into every page

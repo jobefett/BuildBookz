@@ -43,6 +43,31 @@ test('a guest sees the public menu groups and a note about the rest', async ({
   );
 });
 
+test('once a menu is open, the mouse opens the next one by moving to it', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'the menu is a sheet on phones');
+  await signIn(page, 'boban@example.test');
+  const group = (name: string) => nav(page).getByRole('button', { name });
+  const open = async () => {
+    const states = ['Istraži', 'Moje', 'Društvo'].map((name) =>
+      group(name).getAttribute('aria-expanded'),
+    );
+    return (await Promise.all(states)).join();
+  };
+  await group('Moje').hover();
+  expect(await open()).toBe('false,false,false');
+  await group('Istraži').click();
+  await group('Moje').hover();
+  await expect.poll(open).toBe('false,true,false');
+  await group('Društvo').hover();
+  await expect.poll(open).toBe('false,false,true');
+  await nav(page).getByRole('link', { name: 'Razmene' }).click();
+  await expect(page).toHaveURL(/\/sr\/trades$/);
+  await expect.poll(open).toBe('false,false,false');
+});
+
 test('a book opened from the library leads back to it, and the menu stays there', async ({
   page,
   isMobile,
@@ -129,4 +154,33 @@ test('the palette and the theme are kept and used before the first paint', async
   await page.reload({ waitUntil: 'commit' });
   await expect(html).toHaveAttribute('data-tone', 'mahovina');
   await expect(html).toHaveAttribute('data-theme', 'light');
+});
+
+test('animations can be turned off, whatever the device says, and stay off', async ({ page }) => {
+  await openHydrated(page, '/sr/books');
+  const html = page.locator('html');
+  const wall = page.locator('bb-cover-wall .track').first();
+  const drifts = () => wall.evaluate((el) => getComputedStyle(el).animationName !== 'none');
+  await expect(html).toHaveAttribute('data-motion', 'on');
+  expect(await drifts()).toBe(true);
+
+  await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();
+  const settings = page.getByRole('group', { name: 'Animacije' });
+  await settings.getByText('Isključene').click();
+  await expect(html).toHaveAttribute('data-motion', 'off');
+  await expect(page.getByText('Miruju dok su animacije isključene.')).toBeVisible();
+  expect(await drifts()).toBe(false);
+  await page.reload({ waitUntil: 'commit' });
+  await expect(html).toHaveAttribute('data-motion', 'off');
+
+  // a device that asks for less motion is only the starting point
+  await page.context().clearCookies();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openHydrated(page, '/sr/books');
+  await expect(html).toHaveAttribute('data-motion', 'off');
+  await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();
+  await expect(settings.getByRole('radio', { name: 'Isključene' })).toBeChecked();
+  await settings.getByText('Uključene').click();
+  await expect(html).toHaveAttribute('data-motion', 'on');
+  expect(await drifts()).toBe(true);
 });

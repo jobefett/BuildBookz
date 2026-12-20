@@ -2,7 +2,7 @@
 -- Boban ...0001 (friends with Ana ...0002 and Marko ...0003), Jelena ...0004, Nikola ...0005
 -- (asked Boban to be friends), Milica ...0006 (no friends).
 begin;
-select plan(30);
+select plan(31);
 
 create function pg_temp.sign_in(reader text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -95,6 +95,12 @@ select is(
 select is(
   (select id from public.friends_books() limit 1),
   '10000000-0000-4000-8000-0000000000a3'::uuid, 'the newest on a shelf first');
+select is_empty(
+  $$ select * from public.friends_books() f
+     where not exists (
+       select 1 from public.books b
+       where b.id = f.id and b.title = f.title and b.authors = f.authors) $$,
+  'with its title and authors, for the wall''s drawn covers');
 
 -- ---------------------------------------------------------------------------
 -- wished_offers()

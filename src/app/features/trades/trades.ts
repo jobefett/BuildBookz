@@ -15,6 +15,7 @@ import { Auth } from '../../core/auth/auth';
 import { Books, type TradeListing } from '../../core/books/books';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
+import { onReturn } from '../../core/layout/kept-pages';
 import { Badges } from '../../core/social/badges';
 import {
   type OpenRequests,
@@ -122,7 +123,7 @@ export class Trades {
   protected readonly listed = pagedResource({
     params: () => {
       const kind = this.listing();
-      const known = !this.genre() || !this.countsOf.isLoading();
+      const known = !this.genre() || !!this.counts() || this.countsOf.status() === 'error';
       return kind && known ? { kind, genre: this.activeGenre(), me: this.me() ?? null } : undefined;
     },
     pageSize: PAGE,
@@ -186,6 +187,13 @@ export class Trades {
   protected readonly unsaid = computed(() =>
     this.unsaidOf.hasValue() && !this.listing() ? this.unsaidOf.value() : [],
   );
+
+  constructor() {
+    onReturn(() => {
+      const all = [this.countsOf, this.sentOf, this.openOf, this.myContact, this.unsaidOf];
+      for (const each of all) each.reload();
+    });
+  }
 
   /** The reader just asked an owner on the board for a book. */
   protected asked({ book, reader }: BoardAction): void {

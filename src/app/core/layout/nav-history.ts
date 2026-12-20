@@ -1,5 +1,5 @@
 import { DOCUMENT, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { Location, isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 
 import { Auth } from '../auth/auth';
@@ -24,6 +24,14 @@ export interface NavEntry {
   title: string;
   section: string | null;
 }
+
+/** How the reader got to a page: from where, and how many steps back in the browser that is. */
+interface Arrival {
+  from: NavEntry | null;
+  steps: number;
+}
+
+const DIRECT: Arrival = { from: null, steps: 0 };
 
 function pathOf(url: string): string {
   return url.split(/[?#]/)[0] || '/';
@@ -81,22 +89,34 @@ export class NavHistory {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
+  private readonly location = inject(Location);
+
   private readonly url = signal(this.router.url);
-  private readonly previous = signal<NavEntry | null>(null);
+  private readonly arrival = signal<Arrival>(DIRECT);
+  /** The same for every page of the visit, by the number of its navigation. */
+  private readonly arrivals = new Map<number, Arrival>();
 
   /** The page the reader came from (another page, not the same one with other filters). */
-  readonly from = this.previous.asReadonly();
+  readonly from = computed(() => this.arrival().from);
+  /** Its address, for a link. */
+  readonly href = computed(() => {
+    const from = this.from();
+    return from && this.location.prepareExternalUrl(from.url);
+  });
 
   /** The menu item of the current page. */
   readonly section = computed(() =>
-    currentSection(this.url(), this.previous(), this.auth.profile()?.username),
+    currentSection(this.url(), this.from(), this.auth.profile()?.username),
   );
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     let leaving: NavEntry | null = null;
+    /** The page the browser goes back (or forward) to. */
+    let again: number | undefined;
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
+        again = event.restoredState?.navigationId;
         leaving = {
           url: this.router.url,
           title: pageName(this.document.title),
@@ -104,10 +124,29 @@ export class NavHistory {
         };
       } else if (event instanceof NavigationEnd) {
         const url = event.urlAfterRedirects;
-        // a new tab or filter on the same page is not a new page
-        if (leaving && pathOf(leaving.url) !== pathOf(url)) this.previous.set(leaving);
+        const replaced = !!this.router.currentNavigation()?.extras.replaceUrl;
+        const now = this.arrival();
+        let next = now;
+        if (again !== undefined) next = this.arrivals.get(again) ?? DIRECT;
+        else if (leaving && pathOf(leaving.url) !== pathOf(url)) next = { from: leaving, steps: 1 };
+        // a new tab or filter on the same page is not a new page, only one step more
+        else if (now.from && !replaced) next = { ...now, steps: now.steps + 1 };
+        this.arrivals.set(event.id, next);
+        this.arrival.set(next);
         this.url.set(url);
       }
     });
+  }
+
+  /**
+   * Follows a link to the page the reader came from by going back in the browser, so that page
+   * is as it was left. Opening it in a new tab stays an ordinary link.
+   */
+  back(event: MouseEvent): void {
+    const { steps } = this.arrival();
+    if (!steps || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    this.location.historyGo(-steps);
   }
 }

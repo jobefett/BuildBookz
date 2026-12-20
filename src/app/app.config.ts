@@ -5,6 +5,7 @@ import {
   withI18nSupport,
 } from '@angular/platform-browser';
 import {
+  RouteReuseStrategy,
   TitleStrategy,
   provideRouter,
   withComponentInputBinding,
@@ -13,6 +14,7 @@ import {
 
 import { routes } from './app.routes';
 import { registerSerbianLatinPlurals } from './core/i18n/locale-data';
+import { KeptPages } from './core/layout/kept-pages';
 import { SeoTitleStrategy } from './core/seo/seo';
 
 registerSerbianLatinPlurals();
@@ -29,5 +31,6 @@ export const appConfig: ApplicationConfig = {
     // (all of ours): they were rendered again in the browser and early input was lost.
     provideClientHydration(withEventReplay(), withI18nSupport()),
     { provide: TitleStrategy, useClass: SeoTitleStrategy },
+    { provide: RouteReuseStrategy, useExisting: KeptPages },
   ],
 };

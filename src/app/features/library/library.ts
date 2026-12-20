@@ -17,6 +17,7 @@ import { shelfGenreFilter } from '../../core/books/shelf-genres';
 import type { ShelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
+import { onReturn } from '../../core/layout/kept-pages';
 import { Readers } from '../../core/readers/readers';
 import { PageHead, firstShown } from '../../shared/ui/page-head';
 import { InputValue } from '../../shared/forms/input-value';
@@ -158,6 +159,7 @@ export class Library {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    onReturn(() => this.countsResource.reload());
   }
 
   /** After a change to the shelf made on this page. */

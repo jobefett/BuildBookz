@@ -21,6 +21,7 @@ import { shelfGenreFilter } from '../../core/books/shelf-genres';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
+import { onReturn } from '../../core/layout/kept-pages';
 import { Profiles } from '../../core/profiles/profiles';
 import { Readers } from '../../core/readers/readers';
 import { Friends, type Relation } from '../../core/social/friends';
@@ -199,7 +200,16 @@ export class ProfilePage {
 
   constructor() {
     const seo = inject(Seo);
+    // the router gives a page that is shown again the title of its route
+    const returns = signal(0);
+    onReturn(() => {
+      returns.update((value) => value + 1);
+      this.loaded.reload();
+      this.relationOf.reload();
+      this.canWriteOf.reload();
+    });
     effect(() => {
+      returns();
       const profile = this.profile();
       if (profile) {
         const name = profile.display_name || profile.username;

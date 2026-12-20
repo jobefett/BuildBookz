@@ -1,6 +1,38 @@
-import { Directive, ElementRef, contentChild, forwardRef, inject, signal } from '@angular/core';
+import {
+  DestroyRef,
+  Directive,
+  ElementRef,
+  contentChild,
+  forwardRef,
+  inject,
+  signal,
+} from '@angular/core';
 
 let nextId = 0;
+
+/** The mouse may cross another button on its way into the open panel; this long it is ignored. */
+const PAUSE_MS = 90;
+/** A click this soon after the mouse opened a panel means "open", not "close it again". */
+const SAME_MOVE_MS = 600;
+
+/**
+ * Dropdowns side by side, like a menu bar: once one is open, moving the mouse to the next button
+ * opens that one instead, without another click.
+ */
+@Directive({ selector: '[bbDropdownGroup]' })
+export class DropdownGroup {
+  private readonly members = new Set<Dropdown>();
+
+  add(dropdown: Dropdown): void {
+    this.members.add(dropdown);
+    inject(DestroyRef).onDestroy(() => this.members.delete(dropdown));
+  }
+
+  /** The open dropdown, when it is not `next`. */
+  openBeside(next: Dropdown): Dropdown | undefined {
+    return [...this.members].find((dropdown) => dropdown !== next && dropdown.isOpen());
+  }
+}
 
 /**
  * A button that opens a panel under it (menus in the bar, the genre filter): the WAI-ARIA
@@ -33,9 +65,41 @@ export class Dropdown {
   readonly panelId = `bb-dd-${++nextId}`;
   private readonly opened = signal(false);
   readonly isOpen = this.opened.asReadonly();
+  private readonly group = inject(DropdownGroup, { optional: true });
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private openedByMouse = -SAME_MOVE_MS;
+
+  constructor() {
+    this.group?.add(this);
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
 
   toggle(): void {
+    clearTimeout(this.timer);
+    if (performance.now() - this.openedByMouse < SAME_MOVE_MS) return;
     this.opened.update((open) => !open);
+  }
+
+  /** The mouse is over the button: it takes over from the open dropdown of the group. */
+  hover(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse' || !this.group?.openBeside(this)) return;
+    this.timer = setTimeout(() => {
+      const open = this.group?.openBeside(this);
+      if (!open) return;
+      // the focus must not stay in a panel that is closed
+      if (open.hasFocus()) this.trigger()?.focus();
+      open.close();
+      this.openedByMouse = performance.now();
+      this.opened.set(true);
+    }, PAUSE_MS);
+  }
+
+  unhover(): void {
+    clearTimeout(this.timer);
+  }
+
+  private hasFocus(): boolean {
+    return this.host.contains(this.host.ownerDocument.activeElement);
   }
 
   open(focusFirst = false): void {
@@ -74,6 +138,8 @@ export class Dropdown {
     '[attr.aria-expanded]': 'dropdown.isOpen()',
     '[attr.aria-controls]': 'dropdown.panelId',
     '(click)': 'dropdown.toggle()',
+    '(pointerenter)': 'dropdown.hover($event)',
+    '(pointerleave)': 'dropdown.unhover()',
     '(keydown.arrowdown)': '$event.preventDefault(); dropdown.open(true)',
   },
 })
@@ -117,4 +183,4 @@ export class DropdownPanel {
   }
 }
 
-export const DROPDOWN = [Dropdown, DropdownTrigger, DropdownPanel] as const;
+export const DROPDOWN = [Dropdown, DropdownGroup, DropdownTrigger, DropdownPanel] as const;
