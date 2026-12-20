@@ -160,11 +160,11 @@
                 class="bb-btn"
                 [class.on]="entry.available_for_trade"
                 [disabled]="busy()"
-                (click)="toggleTrade(book, entry)"
+                (click)="offerForTrade(book, entry)"
               >
                 <svg lucideArrowLeftRight class="size-4.5" aria-hidden="true"></svg>
                 @if (entry.available_for_trade) {
-                  <ng-container i18n="@@book.tradeOff">Skloni iz razmene</ng-container>
+                  {{ offeredText(entry) }}
                 } @else {
                   <ng-container i18n="@@book.tradeOn">Ponudi za razmenu</ng-container>
                 }
@@ -335,6 +335,11 @@
                 <span class="bb-pill bb-pill-accent" i18n="@@book.offersTrade"
                   >nudi za razmenu</span
                 >
+                <bb-condition
+                  [value]="owner.condition"
+                  [mine]="isMine(owner.reader.id) ? book : null"
+                  (changed)="copyChanged($event)"
+                />
                 @if (!isMine(owner.reader.id)) {
                   <bb-ask-trade
                     [book]="book"
@@ -365,39 +370,12 @@
             <li>
               <bb-person [person]="wisher.reader" />
               @if (canOffer() && !isMine(wisher.reader.id)) {
-                @switch (offeredOf(book, wisher.reader.id)) {
-                  @case ('owner') {
-                    <a
-                      class="bb-btn bb-btn-sm bb-btn-done"
-                      routerLink="/trades"
-                      [queryParams]="{ tab: 'sent' }"
-                      i18n="@@book.offerSent"
-                      >Ponuda poslata</a
-                    >
-                  }
-                  @case ('requester') {
-                    <a
-                      class="bb-btn bb-btn-sm bb-btn-done"
-                      routerLink="/trades"
-                      [queryParams]="{ tab: 'received' }"
-                      i18n="@@book.offerAsked"
-                      >Traži je od tebe</a
-                    >
-                  }
-                  @default {
-                    <button
-                      type="button"
-                      class="bb-btn bb-btn-sm"
-                      (click)="offerTo(book, wisher.reader)"
-                    >
-                      <svg lucideArrowLeftRight class="size-4" aria-hidden="true"></svg>
-                      <span i18n="@@book.offerTrade">Ponudi razmenu</span>
-                      <span class="sr-only" i18n="@@book.offerTradeHint"
-                        >za {{ wisher.reader.display_name || wisher.reader.username }}</span
-                      >
-                    </button>
-                  }
-                }
+                <bb-offer-trade
+                  [book]="book"
+                  [reader]="wisher.reader"
+                  [asked]="offeredOf(book, wisher.reader.id)"
+                  (sent)="markOffered(book, wisher.reader.id)"
+                />
               }
             </li>
           }

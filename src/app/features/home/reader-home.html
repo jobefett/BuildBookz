@@ -219,13 +219,15 @@
                   >
                 }
               </p>
-              <bb-ask-trade
-                class="mt-3"
-                [book]="offer.book"
-                [owner]="offer.owner"
-                [asked]="offer.asked"
-                (sent)="asked(offer)"
-              />
+              <bb-condition class="mt-2" [value]="offer.condition" />
+              <div class="mt-3">
+                <bb-ask-trade
+                  [book]="offer.book"
+                  [owner]="offer.owner"
+                  [asked]="offer.asked"
+                  (sent)="asked(offer)"
+                />
+              </div>
             </div>
           </li>
         }

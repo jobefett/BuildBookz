@@ -1,50 +1,102 @@
-<h1 class="bb-title" i18n="@@trades.title">Razmene</h1>
-<p class="bb-sub" i18n="@@trades.sub">
-  Knjige koje čitaoci nude za razmenu, knjige koje traže i tvoji zahtevi.
-</p>
+<bb-page-head [books]="wall()">
+  <h1 class="bb-title" i18n="@@trades.title">Razmene</h1>
+  <p class="bb-sub">
+    @if (auth.signedIn()) {
+      <ng-container i18n="@@trades.sub"
+        >Knjige koje čitaoci nude i traže, i tvoji zahtevi. Razmena se dogovara uživo, a kontakt
+        vidiš kad druga strana prihvati.</ng-container
+      >
+    } @else {
+      <ng-container i18n="@@trades.sub.guest"
+        >Knjige koje čitaoci nude i traže. Razmena se dogovara uživo, a kontakt vidiš kad druga
+        strana prihvati.</ng-container
+      >
+    }
+  </p>
+</bb-page-head>
+
+<div class="bb-tabs-row">
+  <nav class="bb-tabs" i18n-aria-label="@@trades.tabs" aria-label="Razmene">
+    <a
+      routerLink="/trades"
+      [queryParams]="{ tab: 'offers' }"
+      [attr.aria-current]="current() === 'offers' ? 'page' : null"
+      ><ng-container i18n="@@trades.tab.offers">Nude se</ng-container>&ngsp;
+      @if (counts(); as counts) {
+        <small>{{ counts.offers.total }}</small>
+      }
+    </a>
+    <a
+      routerLink="/trades"
+      [queryParams]="{ tab: 'wanted' }"
+      [attr.aria-current]="current() === 'wanted' ? 'page' : null"
+      ><ng-container i18n="@@trades.tab.wanted">Traže se</ng-container>&ngsp;
+      @if (counts(); as counts) {
+        <small>{{ counts.wanted.total }}</small>
+      }
+    </a>
+    @if (auth.signedIn()) {
+      <a
+        routerLink="/trades"
+        [queryParams]="{ tab: 'received' }"
+        [attr.aria-current]="current() === 'received' ? 'page' : null"
+        ><ng-container i18n="@@trades.tab.received">Primljeni</ng-container>&ngsp;
+        @if (waiting(); as waiting) {
+          <span class="bb-count">{{ waiting }}</span>&ngsp;<span
+            class="sr-only"
+            i18n="@@trades.tab.waiting"
+            >čeka tvoj odgovor</span
+          >
+        }
+      </a>
+      <a
+        routerLink="/trades"
+        [queryParams]="{ tab: 'sent' }"
+        [attr.aria-current]="current() === 'sent' ? 'page' : null"
+        ><ng-container i18n="@@trades.tab.sent">Poslati</ng-container>&ngsp;
+        @if (sentCount() !== null) {
+          <small>{{ sentCount() }}</small>
+        }
+      </a>
+    }
+  </nav>
+  @if (genres().length) {
+    <div class="bb-tabs-end">
+      <bb-genre-filter
+        [genres]="genres()"
+        [total]="counts()?.[listing()!]?.total ?? 0"
+        [value]="activeGenre()"
+      />
+    </div>
+  }
+</div>
 
 @if (contactMissing()) {
-  <p class="bb-notice mt-6 max-w-[640px]">
+  <p class="bb-notice max-w-[760px]">
     <ng-container i18n="@@trades.noContact"
       >Još nemaš kontakt za razmenu. Dodaj ga u „Uredi profil“, da bi te čitaoci sa kojima se
       dogovoriš mogli pronaći.</ng-container
-    >
-    <a class="bb-link ml-1" routerLink="/profile" i18n="@@trades.toProfile">Moj profil</a>
+    >&ngsp;
+    <a class="bb-link" routerLink="/profile" i18n="@@trades.toProfile">Moj profil</a>
   </p>
 }
-
-<nav class="bb-tabs" i18n-aria-label="@@trades.tabs" aria-label="Razmene">
-  <a
-    routerLink="/trades"
-    [queryParams]="{ tab: 'offers' }"
-    [attr.aria-current]="current() === 'offers' ? 'page' : null"
-    i18n="@@trades.tab.offers"
-    >Nude se</a
-  >
-  <a
-    routerLink="/trades"
-    [queryParams]="{ tab: 'wanted' }"
-    [attr.aria-current]="current() === 'wanted' ? 'page' : null"
-    i18n="@@trades.tab.wanted"
-    >Traže se</a
-  >
-  @if (auth.signedIn()) {
-    <a
-      routerLink="/trades"
-      [queryParams]="{ tab: 'received' }"
-      [attr.aria-current]="current() === 'received' ? 'page' : null"
-      i18n="@@trades.tab.received"
-      >Primljeni</a
-    >
-    <a
-      routerLink="/trades"
-      [queryParams]="{ tab: 'sent' }"
-      [attr.aria-current]="current() === 'sent' ? 'page' : null"
-      i18n="@@trades.tab.sent"
-      >Poslati</a
-    >
-  }
-</nav>
+@if (unsaid().length) {
+  <section class="bb-notice max-w-[760px]" aria-labelledby="trades-unsaid">
+    <p id="trades-unsaid" i18n="@@trades.unsaid">
+      Nudiš i knjige za koje ne piše u kakvom su stanju. Navedi ga, da čitaoci znaju šta dobijaju.
+    </p>
+    <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+      @for (book of unsaid(); track book.id) {
+        <li class="flex flex-wrap items-center gap-2.5">
+          <a class="font-voice font-semibold" [routerLink]="['/books', book.slug]">{{
+            book.title
+          }}</a>
+          <bb-condition [value]="null" [mine]="book" (changed)="copyChanged()" />
+        </li>
+      }
+    </ul>
+  </section>
+}
 
 @if (needsSignIn()) {
   <p class="mt-10 max-w-[460px] text-muted">
@@ -58,115 +110,23 @@
       >Prijavi se</a
     >
   </p>
-} @else if (current() === 'offers' || current() === 'wanted') {
+} @else if (listing(); as listing) {
   @if (listed.items().length) {
-    <ul
-      class="bb-busy mt-6 max-w-[720px]"
-      [attr.aria-busy]="listed.loading() && !listed.loadingMore()"
-      [attr.aria-label]="current() === 'offers' ? offersLabel : wantedLabel"
-    >
-      @for (item of listed.items(); track item.book.id) {
-        <li class="flex gap-4 border-b border-line py-5 first:border-t first:border-t-ink">
-          <bb-book-cover class="w-12 shrink-0 self-start" [book]="item.book" decorative />
-          <div class="min-w-0 flex-1">
-            <a
-              class="font-medium text-ink no-underline hover:underline"
-              [routerLink]="['/books', item.book.slug]"
-              >{{ item.book.title }}</a
-            >
-            <small class="block text-xs text-muted">{{ item.book.authors[0] }}</small>
-            <ul class="mt-2.5 flex flex-col gap-2.5">
-              @for (reader of item.readers; track reader.id) {
-                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
-                    <bb-avatar [person]="reader" [size]="20" />
-                    @if (current() === 'offers') {
-                      <span i18n="@@trades.offeredBy"
-                        >Nudi
-                        <a class="bb-link" [routerLink]="['/u', reader.username]">{{
-                          name(reader)
-                        }}</a></span
-                      >
-                    } @else {
-                      <span i18n="@@trades.wantedBy"
-                        >Želi je
-                        <a class="bb-link" [routerLink]="['/u', reader.username]">{{
-                          name(reader)
-                        }}</a></span
-                      >
-                    }
-                    @if (reader.city) {
-                      <span aria-hidden="true">·</span>
-                      <span>{{ reader.city }}</span>
-                    }
-                  </p>
-
-                  @if (current() === 'offers') {
-                    @if (askedOf(item, reader); as initiator) {
-                      @if (initiator === 'requester') {
-                        <a
-                          class="bb-btn bb-btn-sm bb-btn-done"
-                          routerLink="/trades"
-                          [queryParams]="{ tab: 'sent' }"
-                          i18n="@@book.tradeAsked"
-                          >Zahtev poslat</a
-                        >
-                      } @else {
-                        <a
-                          class="bb-btn bb-btn-sm bb-btn-done"
-                          routerLink="/trades"
-                          [queryParams]="{ tab: 'received' }"
-                          i18n="@@book.tradeOffered"
-                          >Nudi ti je</a
-                        >
-                      }
-                    } @else {
-                      <button type="button" class="bb-btn bb-btn-sm" (click)="ask(item, reader)">
-                        <ng-container i18n="@@book.askTrade">Zatraži razmenu</ng-container>
-                        &ngsp;<span class="sr-only" i18n="@@book.askTradeHint"
-                          >od {{ name(reader) }}</span
-                        >
-                      </button>
-                    }
-                  } @else if (owned().has(item.book.id)) {
-                    @if (offeredOf(item, reader); as initiator) {
-                      @if (initiator === 'owner') {
-                        <a
-                          class="bb-btn bb-btn-sm bb-btn-done"
-                          routerLink="/trades"
-                          [queryParams]="{ tab: 'sent' }"
-                          i18n="@@book.offerSent"
-                          >Ponuda poslata</a
-                        >
-                      } @else {
-                        <a
-                          class="bb-btn bb-btn-sm bb-btn-done"
-                          routerLink="/trades"
-                          [queryParams]="{ tab: 'received' }"
-                          i18n="@@book.offerAsked"
-                          >Traži je od tebe</a
-                        >
-                      }
-                    } @else {
-                      <button type="button" class="bb-btn bb-btn-sm" (click)="offer(item, reader)">
-                        <ng-container i18n="@@book.offerTrade">Ponudi razmenu</ng-container>
-                        &ngsp;<span class="sr-only" i18n="@@book.offerTradeHint"
-                          >za {{ name(reader) }}</span
-                        >
-                      </button>
-                    }
-                  }
-                </li>
-              }
-            </ul>
-          </div>
-        </li>
-      }
-    </ul>
+    <app-trade-board
+      class="mt-6"
+      [kind]="listing"
+      [items]="listed.items()"
+      [label]="listing === 'offers' ? offersLabel : wantedLabel"
+      [shelf]="shelf"
+      [open]="open()"
+      [busy]="listed.loading() && !listed.loadingMore()"
+      (asked)="asked($event)"
+      (offered)="offered($event)"
+    />
     <bb-load-more [list]="listed" skeleton="book" />
   } @else if (listed.ready()) {
     <p class="mt-10 max-w-[460px] text-muted">
-      @if (current() === 'offers') {
+      @if (listing === 'offers') {
         <ng-container i18n="@@trades.emptyOffers"
           >Niko još ne nudi knjige za razmenu. Svoju knjigu ponudiš na njenoj
           stranici.</ng-container
@@ -182,174 +142,23 @@
   }
 } @else if (list.items().length) {
   <ul
-    class="bb-busy mt-6 max-w-[720px]"
+    class="bb-busy mt-6 grid gap-4.5"
+    [bbShines]="swapped()"
     [attr.aria-busy]="list.loading() && !list.loadingMore()"
     i18n-aria-label="@@trades.listLabel"
     aria-label="Zahtevi"
   >
     @for (card of list.items(); track card.id) {
-      <li class="border-b border-line py-6 first:border-t first:border-t-ink">
-        <article class="flex gap-4" [attr.aria-labelledby]="'trade-' + card.id">
-          <bb-book-cover class="w-12 shrink-0 self-start" [book]="card.book" decorative />
-          <div class="min-w-0 flex-1">
-            <h2 class="text-lg leading-tight font-medium" [id]="'trade-' + card.id">
-              <a
-                class="text-ink no-underline hover:underline"
-                [routerLink]="['/books', card.book.slug]"
-                >{{ card.book.title }}</a
-              >
-            </h2>
-            <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <bb-avatar [person]="card.other" [size]="20" />
-              @if (card.role === 'owner') {
-                @if (card.initiator === 'requester') {
-                  <span i18n="@@trades.from"
-                    >Traži
-                    <a class="bb-link" [routerLink]="['/u', card.other.username]">{{
-                      name(card.other)
-                    }}</a></span
-                  >
-                } @else {
-                  <span i18n="@@trades.offerTo"
-                    >Tvoja ponuda za
-                    <a class="bb-link" [routerLink]="['/u', card.other.username]">{{
-                      name(card.other)
-                    }}</a></span
-                  >
-                }
-              } @else {
-                @if (card.initiator === 'requester') {
-                  <span i18n="@@trades.to"
-                    >Tražiš od
-                    <a class="bb-link" [routerLink]="['/u', card.other.username]">{{
-                      name(card.other)
-                    }}</a></span
-                  >
-                } @else {
-                  <span i18n="@@trades.offerFrom"
-                    >Nudi ti
-                    <a class="bb-link" [routerLink]="['/u', card.other.username]">{{
-                      name(card.other)
-                    }}</a></span
-                  >
-                }
-              }
-              <span aria-hidden="true">·</span>
-              <time [attr.datetime]="card.created_at">{{
-                card.created_at | date: 'mediumDate'
-              }}</time>
-              <span aria-hidden="true">·</span>
-              <a class="bb-link" [routerLink]="['/messages', card.other.username]">
-                <ng-container i18n="@@trades.message">Pošalji poruku</ng-container>
-                &ngsp;<span class="sr-only" i18n="@@trades.messageHint"
-                  >za {{ name(card.other) }}</span
-                >
-              </a>
-            </p>
-            @if (card.offered; as offered) {
-              <p class="mt-2 text-sm">
-                @if (card.role === 'owner') {
-                  <span class="text-muted" i18n="@@trades.offered">U zamenu nudi:</span>&ngsp;
-                } @else {
-                  <span class="text-muted" i18n="@@trades.offeredByMe">U zamenu nudiš:</span>&ngsp;
-                }
-                <a class="bb-link" [routerLink]="['/books', offered.slug]">{{ offered.title }}</a>
-              </p>
-            }
-            @if (card.note) {
-              <p class="mt-2.5 text-base leading-relaxed whitespace-pre-line">
-                {{ card.note }}
-              </p>
-            }
-
-            @if (card.status === 'pending') {
-              <div class="mt-4 flex flex-wrap gap-2.5">
-                @if (card.direction === 'received') {
-                  <button
-                    type="button"
-                    class="bb-btn bb-btn-sm bb-btn-primary"
-                    [disabled]="busy() === card.id"
-                    (click)="accept(card)"
-                    i18n="@@trades.accept"
-                  >
-                    Prihvati
-                  </button>
-                  <button
-                    type="button"
-                    class="bb-btn bb-btn-sm bb-btn-ghost"
-                    [disabled]="busy() === card.id"
-                    (click)="decline(card)"
-                    i18n="@@trades.decline"
-                  >
-                    Odbij
-                  </button>
-                } @else {
-                  <span class="self-center text-sm text-muted" i18n="@@trades.waiting"
-                    >Čeka odgovor.</span
-                  >
-                  <button
-                    type="button"
-                    class="bb-btn bb-btn-sm bb-btn-ghost"
-                    [disabled]="busy() === card.id"
-                    (click)="cancel(card)"
-                  >
-                    @if (card.initiator === 'owner') {
-                      <ng-container i18n="@@trades.cancelOffer">Povuci ponudu</ng-container>
-                    } @else {
-                      <ng-container i18n="@@trades.cancel">Povuci zahtev</ng-container>
-                    }
-                  </button>
-                }
-              </div>
-            } @else if (card.status === 'accepted' || card.status === 'completed') {
-              <div class="mt-4 rounded-lg bg-surface-2 px-4 py-3 text-sm">
-                @if (card.status === 'completed') {
-                  <b class="font-semibold" i18n="@@trades.completed">Razmena obavljena.</b>&ngsp;
-                } @else {
-                  <b class="font-semibold" i18n="@@trades.accepted">Dogovoreno.</b>&ngsp;
-                }
-                @if (card.contact) {
-                  <ng-container i18n="@@trades.contact"
-                    >Kontakt ({{ name(card.other) }}):</ng-container
-                  >
-                  &ngsp;<span class="font-medium break-words">{{ card.contact }}</span>
-                } @else {
-                  <span class="text-muted" i18n="@@trades.contactMissing"
-                    >{{ name(card.other) }}: kontakt za razmenu još nije dodat.</span
-                  >
-                }
-              </div>
-              @if (card.status === 'accepted') {
-                <div class="mt-3 flex flex-wrap items-center gap-2.5">
-                  @if (card.myDone) {
-                    <span class="text-sm text-muted" i18n="@@trades.doneWaiting"
-                      >Tvoja potvrda je zabeležena. Čeka se potvrda druge strane.</span
-                    >
-                  } @else {
-                    <button
-                      type="button"
-                      class="bb-btn bb-btn-sm"
-                      [disabled]="busy() === card.id"
-                      (click)="complete(card)"
-                      i18n="@@trades.done"
-                    >
-                      Razmena obavljena
-                    </button>
-                    @if (card.otherDone) {
-                      <span class="text-sm text-muted" i18n="@@trades.doneByOther"
-                        >Druga strana je već potvrdila.</span
-                      >
-                    }
-                  }
-                </div>
-              }
-            } @else if (card.status === 'declined') {
-              <p class="mt-4 text-sm text-muted" i18n="@@trades.declined">Odbijeno.</p>
-            } @else {
-              <p class="mt-4 text-sm text-muted" i18n="@@trades.cancelled">Povučeno.</p>
-            }
-          </div>
-        </article>
+      <li>
+        <app-trade-ticket
+          [card]="card"
+          [busy]="busy() === card.id"
+          (accept)="accept(card)"
+          (decline)="decline(card)"
+          (withdraw)="cancel(card)"
+          (complete)="complete(card)"
+          (copyChanged)="copyChanged()"
+        />
       </li>
     }
   </ul>

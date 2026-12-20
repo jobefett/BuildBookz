@@ -1,11 +1,20 @@
-<h1 class="bb-title" i18n="@@similar.title">Sličan ukus</h1>
-@if (activeTab() === 'books' && auth.signedIn()) {
-  <p class="bb-sub" i18n="@@similar.booksSub">
-    Knjige koje su se dopale čitaocima sličnog ukusa, a nema ih na tvojoj polici.
-  </p>
-} @else {
-  <p class="bb-sub" i18n="@@similar.sub">Čitaoci čije police najviše liče na tvoju.</p>
-}
+<bb-page-head [books]="wall()">
+  <h1 class="bb-title" i18n="@@similar.title">Sličan ukus</h1>
+  @if (!auth.signedIn()) {
+    <p class="bb-sub" i18n="@@similar.sub">
+      Čitaoci čije se police i ocene najviše poklapaju sa tvojim, i knjige koje su se njima dopale.
+    </p>
+  } @else if (activeTab() === 'books') {
+    <p class="bb-sub" i18n="@@similar.booksSub">
+      Knjige koje su se dopale čitaocima sličnog ukusa, a nema ih na tvojoj polici.
+    </p>
+  } @else {
+    <p class="bb-sub" i18n="@@similar.readersSub">
+      Čitaoci čije se police i ocene najviše poklapaju sa tvojim. Na njihovoj polici su zajedničke
+      knjige prve i u punoj boji.
+    </p>
+  }
+</bb-page-head>
 
 @if (!auth.signedIn()) {
   <div class="mt-10 max-w-[460px]">
@@ -45,34 +54,41 @@
 
   @if (activeTab() === 'readers') {
     @if (list.items().length) {
-      <ol class="bb-index bb-busy" [attr.aria-busy]="list.loading() && !list.loadingMore()">
-        @for (reader of list.items(); track reader.id; let i = $index) {
-          <li class="bb-index-row">
-            <a [routerLink]="['/u', reader.username]" [style.animation-delay.ms]="(i % 20) * 40"
-              ><bb-reader-entry [reader]="reader" [sub]="handle(reader)">
-                <span bbCol i18n="@@similar.shared"
-                  >{{ reader.shared_count }}
-                  {reader.shared_count, plural,
-                    one {ista knjiga}
-                    few {iste knjige}
-                    other {istih knjiga}
-                  }</span
+      <ol
+        class="sims bb-busy"
+        [bbShines]="shelved()"
+        [attr.aria-busy]="list.loading() && !list.loadingMore()"
+      >
+        @for (reader of list.items(); track reader.id) {
+          <li class="sim">
+            <bb-match-ring [value]="reader.match" />
+            <div class="who">
+              <bb-avatar [person]="reader" [size]="40" />
+              <p>
+                <a [routerLink]="['/u', reader.username]">{{
+                  reader.display_name || reader.username
+                }}</a>
+                <small
+                  >{{ reader.city ? reader.city + ', ' : ''
+                  }}<ng-container i18n="@@similar.shared"
+                    >{{ reader.shared_count }}
+                    {reader.shared_count, plural,
+                      one {zajednička knjiga}
+                      few {zajedničke knjige}
+                      other {zajedničkih knjiga}
+                    }</ng-container
+                  ></small
                 >
-                <span class="mr-2.5 flex flex-col items-end leading-none">
-                  <b class="text-[26px] font-light tracking-[-0.01em] text-ink"
-                    >{{ reader.match }}%</b
-                  >
-                  <small class="mt-1 text-xs text-muted" i18n="@@similar.match">poklapanja</small>
-                </span>
-              </bb-reader-entry></a
-            >
-            <span class="bb-index-actions">
+              </p>
+            </div>
+            <bb-mini-shelf [books]="reader.books" [label]="shelfLabel(reader)" />
+            <div class="act">
               <bb-friend-button
                 [reader]="reader"
                 [relation]="relations.of(reader.id)"
                 (changed)="relations.set(reader.id, $event)"
               />
-            </span>
+            </div>
           </li>
         }
       </ol>

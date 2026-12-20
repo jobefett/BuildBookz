@@ -106,7 +106,7 @@ insert into public.user_books (user_id, book_id, status) values
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-0000000000a1', 'wishlist'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-0000000000a2', 'wishlist'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-0000000000a3', 'owned');
-update public.user_books set available_for_trade = true
+update public.user_books set available_for_trade = true, condition = 'used'
   where status = 'owned' and book_id in (
     '10000000-0000-4000-8000-0000000000a1', '10000000-0000-4000-8000-0000000000a3');
 set local role authenticated;

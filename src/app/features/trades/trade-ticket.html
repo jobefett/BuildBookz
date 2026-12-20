@@ -1,0 +1,189 @@
+@let trade = card();
+<article
+  class="ticket"
+  [class.over]="trade.status === 'completed'"
+  [attr.aria-labelledby]="'trade-' + trade.id"
+>
+  <div class="body">
+    <header>
+      <bb-avatar [person]="trade.other" [size]="32" />
+      <h2 [id]="'trade-' + trade.id">
+        @if (trade.role === 'owner') {
+          @if (trade.initiator === 'requester') {
+            <ng-container i18n="@@trades.head.asksYou"
+              ><a [routerLink]="['/u', trade.other.username]">{{ name() }}</a> traži tvoju
+              knjigu</ng-container
+            >
+          } @else {
+            <ng-container i18n="@@trades.head.youOffer"
+              ><a [routerLink]="['/u', trade.other.username]">{{ name() }}</a> želi knjigu koju
+              nudiš</ng-container
+            >
+          }
+        } @else {
+          @if (trade.initiator === 'requester') {
+            <ng-container i18n="@@trades.head.youAsk"
+              ><a [routerLink]="['/u', trade.other.username]">{{ name() }}</a> ima knjigu koju
+              tražiš</ng-container
+            >
+          } @else {
+            <ng-container i18n="@@trades.head.offersYou"
+              ><a [routerLink]="['/u', trade.other.username]">{{ name() }}</a> ti nudi knjigu koju
+              želiš</ng-container
+            >
+          }
+        }
+      </h2>
+    </header>
+
+    <div class="books">
+      <ng-container
+        *ngTemplateOutlet="side; context: { copy: sides().gets, label: getsLabel, mine: false }"
+      />
+      <span class="swap" aria-hidden="true"><svg lucideArrowLeftRight class="size-5"></svg></span>
+      <ng-container
+        *ngTemplateOutlet="side; context: { copy: sides().gives, label: givesLabel, mine: true }"
+      />
+    </div>
+
+    @if (trade.note) {
+      <blockquote i18n="@@trades.note">„{{ trade.note }}“</blockquote>
+    }
+    @if (trade.status === 'accepted' || trade.status === 'completed') {
+      <p class="contact">
+        <svg lucideMessageCircle class="size-4.5" aria-hidden="true"></svg>
+        @if (trade.contact) {
+          <span>
+            <b i18n="@@trades.contact">Kontakt ({{ name() }}):</b>&ngsp;{{ trade.contact }}
+          </span>
+        } @else {
+          <span i18n="@@trades.contactMissing"
+            >{{ name() }}: kontakt za razmenu još nije dodat.</span
+          >
+        }
+      </p>
+    }
+  </div>
+
+  <div class="stub">
+    <p class="state">
+      <span class="status" [attr.data-status]="trade.status">
+        @switch (trade.status) {
+          @case ('pending') {
+            @if (trade.direction === 'received') {
+              <ng-container i18n="@@trades.waitsForYou">Čeka tvoj odgovor</ng-container>
+            } @else {
+              <ng-container i18n="@@trades.waiting">Čeka odgovor</ng-container>
+            }
+          }
+          @case ('accepted') {
+            <ng-container i18n="@@trades.accepted">Dogovoreno</ng-container>
+          }
+          @case ('completed') {
+            <ng-container i18n="@@trades.completed">Razmena obavljena</ng-container>
+          }
+          @case ('declined') {
+            <ng-container i18n="@@trades.declined">Odbijeno</ng-container>
+          }
+          @default {
+            <ng-container i18n="@@trades.cancelled">Povučeno</ng-container>
+          }
+        }
+      </span>
+      <time [attr.datetime]="trade.created_at">{{ trade.created_at | date: 'mediumDate' }}</time>
+    </p>
+
+    <div class="actions">
+      @if (trade.status === 'pending' && trade.direction === 'received') {
+        <button
+          type="button"
+          class="bb-btn bb-btn-sm bb-btn-primary"
+          [disabled]="busy()"
+          (click)="accept.emit()"
+          i18n="@@trades.accept"
+        >
+          Prihvati
+        </button>
+        <button
+          type="button"
+          class="bb-btn bb-btn-sm"
+          [disabled]="busy()"
+          (click)="decline.emit()"
+          i18n="@@trades.decline"
+        >
+          Odbij
+        </button>
+      } @else if (trade.status === 'pending') {
+        <button
+          type="button"
+          class="bb-btn bb-btn-sm"
+          [disabled]="busy()"
+          (click)="withdraw.emit()"
+        >
+          @if (trade.initiator === 'owner') {
+            <ng-container i18n="@@trades.cancelOffer">Povuci ponudu</ng-container>
+          } @else {
+            <ng-container i18n="@@trades.cancel">Povuci zahtev</ng-container>
+          }
+        </button>
+      } @else if (trade.status === 'accepted') {
+        @if (trade.myDone) {
+          <small i18n="@@trades.doneWaiting"
+            >Tvoja potvrda je zabeležena. Čeka se potvrda druge strane.</small
+          >
+        } @else {
+          @if (trade.otherDone) {
+            <small i18n="@@trades.doneByOther">Druga strana je već potvrdila.</small>
+          }
+          <button
+            type="button"
+            class="bb-btn bb-btn-sm bb-btn-primary"
+            [disabled]="busy()"
+            (click)="complete.emit()"
+          >
+            <svg lucideCheck class="size-4" aria-hidden="true"></svg>
+            <span i18n="@@trades.done">Razmena obavljena</span>
+          </button>
+        }
+      }
+      <a class="bb-link write" [routerLink]="['/messages', trade.other.username]">
+        <ng-container i18n="@@trades.message">Pošalji poruku</ng-container>
+        &ngsp;<span class="sr-only" i18n="@@trades.messageHint">za {{ name() }}</span>
+      </a>
+    </div>
+  </div>
+</article>
+
+<ng-template #side let-copy="copy" let-label="label" let-mine="mine">
+  @if (copy) {
+    <div class="side" [attr.data-book]="copy.id">
+      <a
+        class="cover bb-turns"
+        [routerLink]="['/books', copy.slug]"
+        tabindex="-1"
+        aria-hidden="true"
+        ><bb-book [book]="copy"
+      /></a>
+      <div class="min-w-0">
+        <small>{{ label }}</small>
+        <a class="title" [routerLink]="['/books', copy.slug]">{{ copy.title }}</a>
+        @if (copy.kept) {
+          <bb-condition
+            class="mt-1.5"
+            [value]="copy.condition"
+            [mine]="mine && !copy.condition ? copy : null"
+            (changed)="copyChanged.emit()"
+          />
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="side">
+      <span class="cover none" aria-hidden="true"><svg lucideHeart class="size-5"></svg></span>
+      <div class="min-w-0">
+        <small>{{ label }}</small>
+        <span class="title" i18n="@@trades.nothing">Ništa, poklon</span>
+      </div>
+    </div>
+  }
+</ng-template>

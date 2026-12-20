@@ -25,6 +25,7 @@ import {
 
 import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
+import { conditionLabel } from '../../core/books/condition-labels';
 import { genreLabel } from '../../core/books/genres';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
@@ -44,14 +45,16 @@ import { LoadMore } from '../../shared/ui/load-more';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
 import { mediumCover } from '../../shared/ui/book-cover';
+import { openConditionDialog } from '../../shared/ui/condition-dialog';
+import { ConditionTag } from '../../shared/ui/condition-tag';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
+import { OfferTrade } from '../../shared/ui/offer-trade';
 import { Person } from '../../shared/ui/person';
 import { RatingInput } from '../../shared/ui/rating-input';
 import { ReviewQuote } from '../../shared/ui/review-quote';
 import { Shines } from '../../shared/ui/shines';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
-import { openTradeDialog } from '../../shared/ui/trade-dialog';
 import { ReviewDialog, type ReviewDialogData, type ReviewDialogResult } from './review-dialog';
 
 type Tab = 'reviews' | 'owners' | 'wishers';
@@ -77,12 +80,14 @@ const ARRIVED_MS = 1000;
     Avatar,
     BookGallery,
     BookObject,
+    ConditionTag,
     LoadMore,
     LucideArrowLeftRight,
     LucideBookPlus,
     LucideCheck,
     LucideHeart,
     LucidePencil,
+    OfferTrade,
     Person,
     RatingInput,
     ReviewQuote,
@@ -319,8 +324,17 @@ export class BookPage {
   }
 
   /** Who started the open request with this reader (the reader would give the book). */
-  protected offeredOf(book: Book, readerId: string): string | undefined {
-    return this.open().offered.get(pairKey(readerId, book.id));
+  protected offeredOf(book: Book, readerId: string): TradeRole | null {
+    return this.open().offered.get(pairKey(readerId, book.id)) ?? null;
+  }
+
+  /** The reader just offered their copy to this reader (and may have said what it is like). */
+  protected markOffered(book: Book, readerId: string): void {
+    this.open.update(({ asked, offered }) => ({
+      asked,
+      offered: new Map(offered).set(pairKey(readerId, book.id), 'owner'),
+    }));
+    this.mine.reload();
   }
 
   /**
@@ -357,24 +371,6 @@ export class BookPage {
     } finally {
       this.rating.set(false);
     }
-  }
-
-  /** Offers the reader's own copy to a reader who wishes for the book. */
-  protected offerTo(
-    book: Book,
-    reader: { id: string; display_name: string; username: string | null },
-  ): void {
-    openTradeDialog(this.dialog, {
-      mode: 'offer',
-      book: { id: book.id, title: book.title },
-      reader: { id: reader.id, name: reader.display_name || reader.username || '' },
-    }).subscribe((sent) => {
-      if (!sent) return;
-      this.open.update(({ asked, offered }) => ({
-        asked,
-        offered: new Map(offered).set(pairKey(reader.id, book.id), 'owner'),
-      }));
-    });
   }
 
   /** Opens the review dialog (guests go to sign-in first). */
@@ -499,14 +495,31 @@ export class BookPage {
     );
   }
 
-  protected toggleTrade(book: Book, entry: MyEntry): Promise<void> {
-    return this.change(
+  /**
+   * Offers the reader's copy for trade, which needs its condition; a copy that is offered
+   * already gets another condition or is taken back.
+   */
+  protected offerForTrade(book: Book, entry: MyEntry): void {
+    openConditionDialog(this.dialog, {
       book,
-      { available_for_trade: !entry.available_for_trade },
-      entry.available_for_trade
-        ? $localize`:@@book.toast.tradeOff:Sklonjeno iz razmene`
-        : $localize`:@@book.toast.tradeOn:Ponuđeno za razmenu`,
-    );
+      condition: entry.condition,
+      offered: entry.available_for_trade,
+    }).subscribe((changed) => {
+      if (changed) this.copyChanged(changed);
+    });
+  }
+
+  protected copyChanged(entry: MyEntry): void {
+    this.entry.set(entry);
+    this.loaded.reload();
+    this.owners.reload();
+  }
+
+  /** The button of a copy that is offered: "Nudiš je za razmenu: Čitana". */
+  protected offeredText(entry: MyEntry): string {
+    return entry.condition
+      ? $localize`:@@book.tradeIs:Nudiš je za razmenu: ${conditionLabel(entry.condition)}:condition:`
+      : $localize`:@@book.tradeIsUnsaid:Nudiš je za razmenu, navedi stanje`;
   }
 
   protected own(book: Book): Promise<void> {

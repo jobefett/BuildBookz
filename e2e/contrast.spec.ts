@@ -135,9 +135,11 @@ for (const theme of ['light', 'dark'] as const) {
         await standsStill(page);
         expect.soft(await faintWords(page), path).toEqual([]);
       };
-      for (const path of ['/sr/', '/sr/books', '/sr/u/boban', '/sr/books/dune']) await check(path);
+      for (const path of ['/sr/', '/sr/books', '/sr/u/boban', '/sr/books/dune', '/sr/trades'])
+        await check(path);
       await signIn(page, 'boban@example.test');
-      for (const path of ['/sr/', '/sr/library', '/sr/books/solaris']) await check(path);
+      for (const path of ['/sr/', '/sr/library', '/sr/books/solaris', '/sr/trades', '/sr/similar'])
+        await check(path);
     });
   }
 }

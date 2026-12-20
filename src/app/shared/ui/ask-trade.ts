@@ -5,6 +5,7 @@ import { LucideArrowLeftRight } from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
 import type { TradeRole } from '../../core/social/trades';
+import type { CoverBook } from './book-cover';
 import { openTradeDialog } from './trade-dialog';
 
 /** The owner of a book offered for trade. */
@@ -57,10 +58,12 @@ export class AskTrade {
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
 
-  readonly book = input.required<{ id: string; title: string }>();
+  readonly book = input.required<CoverBook>();
   readonly owner = input.required<TradeOwner>();
   /** Who started the open request with this owner about the book; null when there is none. */
   readonly asked = input<TradeRole | null>(null);
+  /** Where a guest comes back to after signing in, when it is not this very address. */
+  readonly back = input<string | null>(null);
   /** The reader asked just now. */
   readonly sent = output<void>();
 
@@ -73,13 +76,14 @@ export class AskTrade {
 
   protected async ask(): Promise<void> {
     if (!this.auth.signedIn()) {
-      await this.router.navigate(['/login'], { queryParams: { next: this.router.url } });
+      await this.router.navigate(['/login'], {
+        queryParams: { next: this.back() ?? this.router.url },
+      });
       return;
     }
-    const { id, title } = this.book();
     openTradeDialog(this.dialog, {
       mode: 'ask',
-      book: { id, title },
+      book: this.book(),
       reader: { id: this.owner().id, name: this.name() },
     }).subscribe((sent) => {
       if (sent) this.sent.emit();

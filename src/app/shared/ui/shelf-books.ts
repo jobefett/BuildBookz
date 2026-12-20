@@ -1,21 +1,23 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 
 import type { LibraryEntry } from '../../core/books/shelf';
 import type { ShelfLookup } from '../../core/books/shelf-lookup';
 import type { PagedList } from '../../core/data/paged';
 import { BookList, BookNote, BookSide } from './book-list';
+import { ConditionTag } from './condition-tag';
 import { LoadMore } from './load-more';
 import { Stars } from './stars';
 
 /**
  * The books of one part of a reader's shelf ("My library", a profile) in the chosen view, with
- * what their owner says about them: the rating under a cover, and in the list also whether the
- * book is read, offered for trade and when it was added.
+ * what their owner says about them: the rating under a cover (in the part "For trade" what the
+ * copy is like), and in the list also whether the book is read, offered for trade and when it
+ * was added.
  */
 @Component({
   selector: 'bb-shelf-books',
-  imports: [DatePipe, BookList, BookNote, BookSide, LoadMore, Stars],
+  imports: [DatePipe, BookList, BookNote, BookSide, ConditionTag, LoadMore, Stars],
   template: `
     <bb-book-list
       [items]="list().items()"
@@ -24,7 +26,13 @@ import { Stars } from './stars';
       [shelf]="shelf()"
     >
       <ng-template [bbBookNote]="list().items()" let-entry>
-        @if (entry.rating) {
+        @if (offers()) {
+          <bb-condition
+            [value]="entry.condition"
+            [mine]="mine() ? entry.book : null"
+            (changed)="changed.emit()"
+          />
+        } @else if (entry.rating) {
           <bb-stars [value]="entry.rating" />
         }
       </ng-template>
@@ -34,6 +42,11 @@ import { Stars } from './stars';
         }
         @if (entry.available_for_trade) {
           <span class="bb-pill bb-pill-accent" i18n="@@shelf.forTrade">Za razmenu</span>
+          <bb-condition
+            [value]="entry.condition"
+            [mine]="mine() ? entry.book : null"
+            (changed)="changed.emit()"
+          />
         }
         @if (entry.rating) {
           <bb-stars [value]="entry.rating" />
@@ -54,4 +67,10 @@ export class ShelfBooks {
   readonly label = input.required<string>();
   /** The signed-in reader's own statuses, for the shelf buttons; null: no buttons. */
   readonly shelf = input<ShelfLookup | null>(null);
+  /** The shelf belongs to the signed-in reader, who may change what their copies are like. */
+  readonly mine = input(false, { transform: booleanAttribute });
+  /** Every book of this part is offered for trade. */
+  readonly offers = input(false, { transform: booleanAttribute });
+  /** The reader changed the condition of a copy or took an offer back. */
+  readonly changed = output<void>();
 }

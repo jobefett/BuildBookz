@@ -26,6 +26,7 @@ import { BookObject } from '../../shared/ui/book';
 import { bookColors } from '../../shared/ui/book-colors';
 import { BookGallery } from '../../shared/ui/book-gallery';
 import { BookNote } from '../../shared/ui/book-list';
+import { ConditionTag } from '../../shared/ui/condition-tag';
 import { LoadMore } from '../../shared/ui/load-more';
 import { PageHead } from '../../shared/ui/page-head';
 import { Shines } from '../../shared/ui/shines';
@@ -57,6 +58,7 @@ const RECENT = 7;
     BookGallery,
     BookNote,
     BookObject,
+    ConditionTag,
     DaysAgo,
     LoadMore,
     PageHead,

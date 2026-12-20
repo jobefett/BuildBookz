@@ -77,11 +77,17 @@ test('similar taste asks a guest to sign in and shows a reader their matches', a
 
   await signIn(page, 'boban@example.test');
   await page.goto('/sr/similar');
-  const marko = page.getByRole('link', { name: /Marko Ilić/ });
+  const marko = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: 'Marko Ilić', exact: true }) });
   await expect(marko).toBeVisible();
-  await expect(marko).toContainText(/\d+%/);
-  await expect(marko).toContainText('poklapanja');
-  await expect(page.getByRole('link', { name: /Boban/ })).toHaveCount(0);
+  await expect(marko).toContainText(/\d+%\s*poklapanja/);
+  await expect(page.getByRole('main').getByRole('link', { name: /Boban/ })).toHaveCount(0);
+
+  // Ana has some of Boban's books and some he does not: the shared ones come first and say so
+  const shelf = page.getByRole('list', { name: 'Polica, zajedničke knjige prve: Ana Petrović' });
+  await expect(shelf.getByRole('link').first()).toHaveAccessibleName(/zajednička knjiga$/);
+  await expect(shelf.getByRole('link').last()).not.toHaveAccessibleName(/zajednička knjiga$/);
 });
 
 test('a signed-in reader sees readers from their own city', async ({ page }) => {

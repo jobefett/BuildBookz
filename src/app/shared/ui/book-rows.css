@@ -102,7 +102,7 @@ li.lit {
   li.mine {
     grid-template-columns: 30px minmax(0, 1fr) auto;
     gap: 4px 14px;
-    padding-inline: 0;
+    padding: 9px 0;
   }
   li.plain,
   li.mine.plain {

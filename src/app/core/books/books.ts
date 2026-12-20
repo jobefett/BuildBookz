@@ -4,6 +4,7 @@ import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { searchWords } from '../search/words';
 import type { Tables } from '../supabase/database.types';
 import { Supabase } from '../supabase/supabase';
+import { type Condition, toCondition } from './conditions';
 import { toIsbn13 } from './isbn';
 
 export type Book = Tables<'books'>;
@@ -53,6 +54,8 @@ export interface BookReader {
 export interface BookOwner {
   reader: BookReader;
   available_for_trade: boolean;
+  /** What the copy is like, when its owner said so. */
+  condition: Condition | null;
 }
 
 /** A reader who has the book on their wishlist. */
@@ -63,18 +66,21 @@ export interface BookWisher {
 /** Which global trade list: books offered for trade, or books readers wish for. */
 export type TradeListing = 'offers' | 'wanted';
 
+/** A reader on a global trade list, and what their copy is like (offers only). */
+export type ListedReader = BookReader & { condition: Condition | null };
+
 /** One line of a global trade list: a book and every reader who offers or wants it. */
 export interface ListedBook {
   updated_at: string;
-  book: {
-    id: string;
-    slug: string;
-    title: string;
-    authors: string[];
-    cover_url: string | null;
-  };
+  book: ListBook;
   /** Newest change first. */
-  readers: BookReader[];
+  readers: ListedReader[];
+}
+
+/** The number of books in a global trade list, and of every genre in it. */
+export interface ListingCounts {
+  total: number;
+  genres: GenreCount[];
 }
 
 export interface BookReview {
@@ -136,6 +142,8 @@ const READER_COLUMNS = 'id, username, display_name, city, avatar_url';
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const CARD_COLUMNS =
   'id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, owner_count, avg_rating';
+const LISTED_COLUMNS =
+  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, updated_at, readers';
 const EMPTY_STATS: BookStats = {
   owner_count: 0,
   wishlist_count: 0,
@@ -178,7 +186,7 @@ export class Books {
     return this.supabase.cached(`owners.${bookId}.${page.offset}`, async () => {
       const { data, count } = await this.supabase.db
         .from('user_books')
-        .select(`available_for_trade, reader:profiles!inner(${READER_COLUMNS})`, {
+        .select(`available_for_trade, condition, reader:profiles!inner(${READER_COLUMNS})`, {
           count: 'exact',
         })
         .eq('book_id', bookId)
@@ -187,7 +195,8 @@ export class Books {
         .order('created_at', { ascending: true })
         .order('user_id', { ascending: true })
         .range(...rangeOf(page));
-      return toPage(data, page.limit, count);
+      const owners = (data ?? []).map((row) => ({ ...row, condition: toCondition(row.condition) }));
+      return toPage(owners, page.limit, count);
     });
   }
 
@@ -215,20 +224,57 @@ export class Books {
    */
   async listed(
     kind: TradeListing,
+    genre: string | null,
     viewer: string | null,
     page: PageRequest,
   ): Promise<Page<ListedBook>> {
     if (!this.supabase.client) return EMPTY_PAGE;
-    const key = `listed.${kind}.${viewer ?? 'guest'}.${page.offset}`;
+    const key = `listed.${kind}.${genre ?? 'all'}.${viewer ?? 'guest'}.${page.offset}`;
     return this.supabase.cached(key, async () => {
-      const { data } = await this.supabase.db
-        .from('trade_board')
-        .select('book_id, slug, title, authors, cover_url, updated_at, readers')
-        .eq('kind', kind)
+      let query = this.supabase.db.from('trade_board').select(LISTED_COLUMNS).eq('kind', kind);
+      if (genre) query = query.contains('genres', [genre]);
+      const { data } = await query
         .order('updated_at', { ascending: false })
         .order('book_id', { ascending: true })
         .range(...rangeOf(page));
       return toPage((data ?? []).flatMap(toListed), page.limit);
+    });
+  }
+
+  /** The newest books offered for trade, for the wall of covers (`viewer` as above). */
+  async offeredCovers(viewer: string | null, limit: number): Promise<ListBook[]> {
+    if (!this.supabase.client) return [];
+    return this.supabase.cached(`listed.covers.${viewer ?? 'guest'}`, async () => {
+      const { data } = await this.supabase.db
+        .from('trade_board')
+        .select(LISTED_COLUMNS)
+        .eq('kind', 'offers')
+        .order('updated_at', { ascending: false })
+        .order('book_id', { ascending: true })
+        .limit(limit);
+      return (data ?? []).flatMap(toListed).map(({ book }) => book);
+    });
+  }
+
+  /** How many books both global trade lists have, in all and per genre (`viewer` as above). */
+  async listedCounts(viewer: string | null): Promise<Record<TradeListing, ListingCounts>> {
+    const counts: Record<TradeListing, ListingCounts> = {
+      offers: { total: 0, genres: [] },
+      wanted: { total: 0, genres: [] },
+    };
+    if (!this.supabase.client) return counts;
+    return this.supabase.cached(`listed.counts.${viewer ?? 'guest'}`, async () => {
+      const { data } = await this.supabase.db
+        .from('trade_board_counts')
+        .select('kind, genre, book_count')
+        .order('book_count', { ascending: false })
+        .order('genre', { ascending: true });
+      for (const { kind, genre, book_count } of data ?? []) {
+        const list = counts[kind === 'wanted' ? 'wanted' : 'offers'];
+        if (genre) list.genres.push({ genre, book_count: book_count ?? 0 });
+        else list.total = book_count ?? 0;
+      }
+      return counts;
     });
   }
 
@@ -402,6 +448,10 @@ function toListed(row: {
   title: string | null;
   authors: string[] | null;
   cover_url: string | null;
+  cover_c1: string | null;
+  cover_c2: string | null;
+  pages: number | null;
+  genres: string[] | null;
   updated_at: string | null;
   readers: unknown;
 }): ListedBook[] {
@@ -415,8 +465,17 @@ function toListed(row: {
         title: row.title,
         authors: row.authors ?? [],
         cover_url: row.cover_url,
+        cover_c1: row.cover_c1,
+        cover_c2: row.cover_c2,
+        pages: row.pages,
+        genres: row.genres ?? [],
       },
-      readers: Array.isArray(row.readers) ? (row.readers as BookReader[]) : [],
+      readers: Array.isArray(row.readers)
+        ? (row.readers as ListedReader[]).map((reader) => ({
+            ...reader,
+            condition: toCondition(reader.condition),
+          }))
+        : [],
     },
   ];
 }

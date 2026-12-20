@@ -4,6 +4,7 @@ import { Auth } from '../auth/auth';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { Supabase } from '../supabase/supabase';
 import { type GenreCount, type ListBook, searchTerms } from './books';
+import { type Condition, toCondition } from './conditions';
 
 export type ShelfStatus = 'owned' | 'wishlist';
 
@@ -12,6 +13,8 @@ export interface MyEntry {
   status: ShelfStatus;
   read: boolean;
   available_for_trade: boolean;
+  /** Said when the copy is offered, then kept; null when it was never offered. */
+  condition: Condition | null;
 }
 
 /** One line of a shelf ("My library", a profile): the copy, its owner's rating and the book. */
@@ -38,7 +41,7 @@ export interface ShelfQuery {
 
 export type ShelfChange = Partial<MyEntry>;
 
-const ENTRY_COLUMNS = 'status, read, available_for_trade';
+const ENTRY_COLUMNS = 'status, read, available_for_trade, condition';
 
 /**
  * The signed-in reader's shelf. Writes only ever touch their own rows (RLS checks
@@ -64,19 +67,6 @@ export class Shelf {
     });
   }
 
-  /** Which of these books the signed-in reader owns (empty for guests). */
-  async ownedAmong(bookIds: string[]): Promise<Set<string>> {
-    const user = this.auth.user();
-    if (!user || !this.supabase.client || !bookIds.length) return new Set();
-    const { data } = await this.supabase.db
-      .from('user_books')
-      .select('book_id')
-      .eq('user_id', user.id)
-      .eq('status', 'owned')
-      .in('book_id', bookIds);
-    return new Set((data ?? []).map((row) => row.book_id));
-  }
-
   /** The signed-in reader's shelf status of each of these books (missing = not on the shelf). */
   async statusAmong(bookIds: string[]): Promise<Map<string, ShelfStatus>> {
     const user = this.auth.user();
@@ -100,7 +90,10 @@ export class Shelf {
     return error ? null : toEntry(data);
   }
 
-  /** Moving a book to the wishlist also takes it off the trade list (a database rule). */
+  /**
+   * Moving a book to the wishlist also takes it off the trade list, and a copy is offered only
+   * together with its condition (both are database rules).
+   */
   async update(bookId: string, change: ShelfChange): Promise<MyEntry | null> {
     const user = this.auth.user();
     if (!user) return null;
@@ -190,13 +183,14 @@ export class Shelf {
 }
 
 const SHELF_COLUMNS =
-  'book_id, status, read, available_for_trade, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres';
+  'book_id, status, read, available_for_trade, condition, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres';
 
 function toLibraryEntry(row: {
   book_id: string | null;
   status: string | null;
   read: boolean | null;
   available_for_trade: boolean | null;
+  condition: string | null;
   created_at: string | null;
   rating: number | null;
   slug: string | null;
@@ -215,6 +209,7 @@ function toLibraryEntry(row: {
         status: row.status ?? 'owned',
         read: !!row.read,
         available_for_trade: !!row.available_for_trade,
+        condition: row.condition,
       }),
       created_at: row.created_at ?? '',
       rating: row.rating,
@@ -233,10 +228,16 @@ function toLibraryEntry(row: {
   ];
 }
 
-function toEntry(row: { status: string; read: boolean; available_for_trade: boolean }): MyEntry {
+function toEntry(row: {
+  status: string;
+  read: boolean;
+  available_for_trade: boolean;
+  condition: string | null;
+}): MyEntry {
   return {
     status: row.status === 'wishlist' ? 'wishlist' : 'owned',
     read: row.read,
     available_for_trade: row.available_for_trade,
+    condition: toCondition(row.condition),
   };
 }

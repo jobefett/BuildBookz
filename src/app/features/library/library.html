@@ -86,6 +86,9 @@
           [list]="list"
           [label]="tabLabel()"
           [shelf]="tab() === 'wish' ? wishes : null"
+          mine
+          [offers]="tab() === 'trade'"
+          (changed)="refresh()"
         />
       } @else if (!list.loading()) {
         @if (filterText().trim()) {

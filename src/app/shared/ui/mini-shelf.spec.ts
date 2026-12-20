@@ -43,6 +43,22 @@ describe('MiniShelf', () => {
     host.remove();
   });
 
+  it('keeps shared books in full colour and says which they are', async () => {
+    const { fixture, host } = await render();
+    fixture.componentRef.setInput('books', [
+      { ...book('a'), shared: true },
+      { ...book('b'), shared: false },
+    ]);
+    await fixture.whenStable();
+    const places = [...host.querySelectorAll('li')];
+    expect(places.map((place) => place.classList.contains('dim'))).toEqual([false, true]);
+    expect(places.map((place) => place.querySelector('.sr-only')?.textContent)).toEqual([
+      'Title a, Ana Autor, zajednička knjiga',
+      'Title b, Ana Autor',
+    ]);
+    host.remove();
+  });
+
   it('names the shelf and its books', async () => {
     const { host, links } = await render();
     expect(host.querySelector('ul')?.getAttribute('aria-label')).toBe('Polica, Ana');

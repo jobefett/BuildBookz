@@ -22,6 +22,13 @@ li {
 li:is(:hover, :focus-within, .up) {
   z-index: 2;
 }
+/* not shared with the signed-in reader: it steps back, after a little space */
+li:not(.dim) + .dim {
+  margin-left: 9px;
+}
+.dim:not(:hover, :focus-within, .up) a {
+  opacity: 0.34;
+}
 a {
   position: relative;
   display: block;
@@ -40,7 +47,9 @@ a {
     linear-gradient(var(--c2), var(--c2)) 0 calc(100% - 10px) / 100% 1px no-repeat,
     var(--c1);
   box-shadow: 1px 0 0 var(--bb-surface);
-  transition: transform 0.35s var(--bb-ease-spring);
+  transition:
+    opacity 0.2s,
+    transform 0.35s var(--bb-ease-spring);
 }
 a:focus-visible {
   outline-offset: 1px;

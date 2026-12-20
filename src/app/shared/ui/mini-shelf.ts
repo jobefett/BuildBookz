@@ -12,6 +12,11 @@ export interface MiniBook extends ColoredBook {
   authors: string[];
   cover_url: string | null;
   pages?: number | null;
+  /**
+   * On another reader's shelf: whether the signed-in reader has the book too. Shared books
+   * stand first and in full colour, the others step back. Left out where it says nothing.
+   */
+  shared?: boolean;
 }
 
 /**
@@ -25,7 +30,11 @@ export interface MiniBook extends ColoredBook {
   template: `
     <ul [attr.aria-label]="label()">
       @for (spine of spines(); track spine.book.id) {
-        <li [class.up]="moves.up() === spine.book.id" [attr.data-book]="spine.book.id">
+        <li
+          [class.up]="moves.up() === spine.book.id"
+          [class.dim]="spine.book.shared === false"
+          [attr.data-book]="spine.book.id"
+        >
           <a
             [routerLink]="['/books', spine.book.slug]"
             [attr.tabindex]="stop() === spine.book.id ? 0 : -1"
@@ -34,7 +43,10 @@ export interface MiniBook extends ColoredBook {
             [style.width.px]="spine.width"
             [style.height.px]="spine.height"
           >
-            <span class="sr-only">{{ spine.book.title }}, {{ spine.book.authors.join(', ') }}</span>
+            <span class="sr-only"
+              >{{ spine.book.title }}, {{ spine.book.authors.join(', ')
+              }}{{ spine.book.shared ? sharedNote : '' }}</span
+            >
             <span class="peek" aria-hidden="true"
               ><bb-book-cover [book]="spine.book" decorative
             /></span>
@@ -52,6 +64,8 @@ export class MiniShelf {
 
   readonly books = input.required<readonly MiniBook[]>();
   readonly label = input.required<string>();
+
+  protected readonly sharedNote = $localize`:@@shelf.shared:, zajednička knjiga`;
 
   protected readonly spines = computed(() =>
     this.books().map((book) => ({

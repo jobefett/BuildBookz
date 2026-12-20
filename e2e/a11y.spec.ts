@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
-import { signIn } from './support';
+import { openHydrated, signIn } from './support';
 
 /**
  * WCAG 2.1 A/AA checks with axe on every page, in the light and the dark theme, and on a few
@@ -123,6 +123,15 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: /^Zatraži razmenu/ }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await expectAccessible(page, 'trade dialog', false);
+    });
+
+    test('the dialog that asks for the condition of a copy', async ({ page }) => {
+      await signIn(page, 'boban@example.test');
+      await openHydrated(page, '/sr/books/1984');
+      await page.getByRole('button', { name: 'Ponudi za razmenu' }).click();
+      await page.getByRole('button', { name: 'Ponudi', exact: true }).click();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expectAccessible(page, 'condition dialog', false);
     });
 
     test('the open menus and the search dialog', async ({ page, isMobile }) => {

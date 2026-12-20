@@ -26,7 +26,13 @@ export interface ReaderCounts {
   review_count: number;
 }
 
-/** A reader on "Similar taste": how many books both keep and how well they match (0–100). */
+/** A book on a similar reader's shelf; `shared`: the signed-in reader has it too. */
+export type SharedBook = PreviewBook & { shared: boolean };
+
+/**
+ * A reader on "Similar taste": how many books both keep, how well they match (0–100) and their
+ * shelf, the shared books first.
+ */
 export interface SimilarReader {
   id: string;
   username: string;
@@ -35,6 +41,7 @@ export interface SimilarReader {
   avatar_url: string | null;
   shared_count: number;
   match: number;
+  books: SharedBook[];
 }
 
 /** A book on "Books for you": liked by readers of similar taste, not on the reader's shelf. */
@@ -76,6 +83,8 @@ export interface ReaderFilter {
 const CARD_COLUMNS = 'id, username, display_name, city, avatar_url, book_count';
 const COUNT_COLUMNS =
   'book_count, owned_count, wishlist_count, read_count, trade_count, review_count';
+/** Books on a similar reader's shelf in miniature. */
+const SHELF_SIZE = 40;
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 
 /** Readers who chose a username: lists, search, counts and "Similar taste". */
@@ -167,7 +176,19 @@ export class Readers {
         .order('shared_count', { ascending: false })
         .order('username', { ascending: true })
         .range(...rangeOf(page));
-      return toPage(data, page.limit);
+      const { rows, ...rest } = toPage(data, page.limit);
+      if (!rows.length) return { rows: [], ...rest };
+      const shelves = await this.supabase.db.rpc('similar_shelves', {
+        readers: rows.map(({ id }) => id),
+        size: SHELF_SIZE,
+      });
+      return {
+        rows: rows.map((row) => ({
+          ...row,
+          books: (shelves.data ?? []).filter((book) => book.reader_id === row.id),
+        })),
+        ...rest,
+      };
     });
   }
 

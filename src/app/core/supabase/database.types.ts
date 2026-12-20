@@ -813,6 +813,7 @@ export type Database = {
           authors: string[];
           available_for_trade: boolean;
           book_id: string;
+          condition: string | null;
           cover_c1: string | null;
           cover_c2: string | null;
           cover_url: string | null;
@@ -930,8 +931,12 @@ export type Database = {
         Row: {
           authors: string[];
           book_id: string;
+          cover_c1: string | null;
+          cover_c2: string | null;
           cover_url: string | null;
+          genres: string[];
           kind: string | null;
+          pages: number | null;
           reader_count: number | null;
           readers: Json | null;
           slug: string;
@@ -941,11 +946,25 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      trade_board_counts: {
+        Row: {
+          book_count: number | null;
+          genre: string | null;
+          kind: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       trade_cards: {
         Row: {
           book_authors: string[];
+          book_condition: string | null;
+          book_cover_c1: string | null;
+          book_cover_c2: string | null;
           book_cover_url: string | null;
           book_id: string;
+          book_kept: boolean | null;
+          book_pages: number | null;
           book_slug: string;
           book_title: string;
           created_at: string;
@@ -957,7 +976,12 @@ export type Database = {
           note: string | null;
           offered_authors: string[] | null;
           offered_book_id: string | null;
+          offered_condition: string | null;
+          offered_cover_c1: string | null;
+          offered_cover_c2: string | null;
           offered_cover_url: string | null;
+          offered_kept: boolean | null;
+          offered_pages: number | null;
           offered_slug: string | null;
           offered_title: string | null;
           other_avatar_url: string | null;
@@ -1175,11 +1199,27 @@ export type Database = {
           username: string;
         }[];
       };
+      similar_shelves: {
+        Args: { readers: string[]; size?: number };
+        Returns: {
+          authors: string[];
+          cover_c1: string;
+          cover_c2: string;
+          cover_url: string;
+          id: string;
+          pages: number;
+          reader_id: string;
+          shared: boolean;
+          slug: string;
+          title: string;
+        }[];
+      };
       unread_message_count: { Args: Record<PropertyKey, never>; Returns: number };
       wished_offers: {
         Args: Record<PropertyKey, never>;
         Returns: {
           authors: string[];
+          condition: string;
           cover_c1: string;
           cover_c2: string;
           cover_url: string;

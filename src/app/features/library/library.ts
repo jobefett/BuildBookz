@@ -150,11 +150,7 @@ export class Library {
   protected readonly wishes: ShelfLookup = {
     of: (bookId) =>
       this.list.items().some((entry) => entry.book.id === bookId) ? 'wishlist' : undefined,
-    set: () => {
-      this.list.reload();
-      this.countsResource.reload();
-      this.genres.reload();
-    },
+    set: () => this.refresh(),
   };
 
   protected readonly ready = computed(() => this.countsResource.hasValue() && this.list.ready());
@@ -162,6 +158,13 @@ export class Library {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  /** After a change to the shelf made on this page. */
+  protected refresh(): void {
+    this.list.reload();
+    this.countsResource.reload();
+    this.genres.reload();
   }
 
   protected onFilter(value: string): void {

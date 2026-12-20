@@ -1,0 +1,77 @@
+<ul
+  class="board bb-busy"
+  [attr.aria-label]="label()"
+  [attr.aria-busy]="busy()"
+  [bbShines]="booksOf(items())"
+>
+  @for (item of items(); track item.book.id) {
+    @let book = item.book;
+    @let status = shelf().of(book.id);
+    <li class="item" [attr.data-book]="book.id" [style.--c2]="accent(book)">
+      <a
+        class="cover bb-turns"
+        [routerLink]="['/books', book.slug]"
+        tabindex="-1"
+        aria-hidden="true"
+        ><bb-book [book]="book"
+      /></a>
+      <div class="min-w-0">
+        <h2>
+          <a [routerLink]="['/books', book.slug]">{{ book.title }}</a>
+        </h2>
+        <p class="by">
+          {{ book.authors.join(', ') }}
+          @if (kind() === 'offers' && status === 'wishlist') {
+            <span class="bb-pill bb-pill-accent" i18n="@@trades.youWish"
+              >Na tvojoj listi želja</span
+            >
+          } @else if (kind() === 'wanted' && status === 'owned') {
+            <span class="bb-pill bb-pill-accent" i18n="@@trades.youHave">Imaš je</span>
+          }
+        </p>
+        <ul class="readers">
+          @for (reader of item.readers; track reader.id) {
+            <li>
+              <bb-avatar [person]="reader" [size]="28" />
+              @if (kind() === 'offers') {
+                <span class="who">
+                  <ng-container i18n="@@trades.offeredBy"
+                    >Nudi
+                    <a [routerLink]="['/u', reader.username]">{{
+                      reader.display_name || reader.username
+                    }}</a></ng-container
+                  >{{ reader.city ? ', ' + reader.city : '' }}
+                </span>
+                <bb-condition [value]="reader.condition" />
+                <bb-ask-trade
+                  [book]="book"
+                  [owner]="reader"
+                  [asked]="askedOf(book, reader)"
+                  back="/trades?tab=offers"
+                  (sent)="asked.emit({ book, reader })"
+                />
+              } @else {
+                <span class="who">
+                  <ng-container i18n="@@trades.wantedBy"
+                    >Želi je
+                    <a [routerLink]="['/u', reader.username]">{{
+                      reader.display_name || reader.username
+                    }}</a></ng-container
+                  >{{ reader.city ? ', ' + reader.city : '' }}
+                </span>
+                @if (status === 'owned') {
+                  <bb-offer-trade
+                    [book]="book"
+                    [reader]="reader"
+                    [asked]="offeredOf(book, reader)"
+                    (sent)="offered.emit({ book, reader })"
+                  />
+                }
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    </li>
+  }
+</ul>

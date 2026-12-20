@@ -96,9 +96,11 @@ test('a trade request is accepted, and both readers see the other contact', asyn
   await page.goto('/sr/trades');
   const request = page.getByRole('listitem').filter({ hasText: note });
   await expect(request).toContainText(trade.title);
-  await expect(request).toContainText(`U zamenu nudi: ${trade.offered}`);
+  // what the owner would get stands across from their own book, which is in a known condition
+  await expect(request).toContainText(`${trade.requesterName} traži tvoju knjigu`);
+  await expect(request).toContainText(new RegExp(`Dobijaš\\s*${trade.offered}`));
   await request.getByRole('button', { name: 'Prihvati' }).click();
-  await expect(request).toContainText('Dogovoreno.');
+  await expect(request).toContainText('Dogovoreno');
 
   await switchTo(page, trade.requester);
   await page.goto('/sr/trades?tab=sent');
@@ -132,7 +134,6 @@ test('friends are for signed-in readers only', async ({ page }) => {
   await expect(page).toHaveURL(/\/sr\/login\?next=%2Ffriends$/);
 });
 
-/** Puts a book on the signed-in reader's shelf as owned or wished for, or takes it off. */
 test('guests see what is offered and wanted; their own requests need sign-in', async ({ page }) => {
   await page.goto('/sr/trades');
   await expect(page.getByRole('link', { name: 'Nude se' })).toHaveAttribute('aria-current', 'page');
@@ -171,16 +172,18 @@ test('a reader asks for a book from the list of offers, then withdraws', async (
     .getByRole('listitem')
     .filter({ hasText: ask.title })
     .filter({ hasText: ask.ownerName });
-  await row.getByRole('button', { name: `Zatraži razmenu od ${ask.ownerName}` }).click();
+  await row
+    .getByRole('button', { name: `Zatraži razmenu: ${ask.title}, ${ask.ownerName}` })
+    .click();
   await page.getByRole('dialog').getByLabel('Poruka (nije obavezna)').fill(note);
   await page.getByRole('dialog').getByRole('button', { name: 'Pošalji zahtev' }).click();
   await expect(row.getByRole('link', { name: 'Zahtev poslat' })).toBeVisible();
 
   await page.goto('/sr/trades?tab=sent');
   const sent = page.getByRole('listitem').filter({ hasText: note });
-  await expect(sent).toContainText(`Tražiš od ${ask.ownerName}`);
+  await expect(sent).toContainText(`${ask.ownerName} ima knjigu koju tražiš`);
   await sent.getByRole('button', { name: 'Povuci zahtev' }).click();
-  await expect(sent).toContainText('Povučeno.');
+  await expect(sent).toContainText('Povučeno');
 });
 
 test('an owner offers a book to a reader who wants it, and both confirm the trade', async ({
@@ -213,10 +216,16 @@ test('an owner offers a book to a reader who wants it, and both confirm the trad
   await shelve(page, trade.slug, 'owned');
 
   await page.getByRole('tab', { name: /Ko je želi/ }).click();
-  await page.getByRole('button', { name: `Ponudi razmenu za ${trade.wisherName}` }).click();
+  await page
+    .getByRole('button', { name: `Ponudi razmenu: ${trade.title}, ${trade.wisherName}` })
+    .click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(`${trade.wisherName} želi „${trade.title}“`);
   await dialog.getByLabel('Poruka (nije obavezna)').fill(note);
+  // the copy was never offered, so the reader who gets it must learn what it is like
+  await dialog.getByRole('button', { name: 'Pošalji ponudu' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Izaberi stanje');
+  await dialog.getByRole('radio', { name: /^Čitana/ }).check();
   await dialog.getByRole('button', { name: 'Pošalji ponudu' }).click();
   await expect(page.getByRole('link', { name: 'Ponuda poslata' })).toBeVisible();
 
@@ -224,9 +233,10 @@ test('an owner offers a book to a reader who wants it, and both confirm the trad
   await switchTo(page, trade.wisher);
   await openHydrated(page, '/sr/trades');
   const offer = page.getByRole('listitem').filter({ hasText: note });
-  await expect(offer).toContainText(`Nudi ti ${trade.ownerName}`);
+  await expect(offer).toContainText(`${trade.ownerName} ti nudi knjigu koju želiš`);
+  await expect(offer).toContainText('Stanje: Čitana');
   await offer.getByRole('button', { name: 'Prihvati' }).click();
-  await expect(offer).toContainText('Dogovoreno.');
+  await expect(offer).toContainText('Dogovoreno');
   await offer.getByRole('button', { name: 'Razmena obavljena' }).click();
   await expect(page.getByRole('dialog')).toContainText(`Na tvoju policu dolazi „${trade.title}“.`);
   await page.getByRole('dialog').getByRole('button', { name: 'Potvrdi' }).click();
@@ -240,7 +250,8 @@ test('an owner offers a book to a reader who wants it, and both confirm the trad
   await sent.getByRole('button', { name: 'Razmena obavljena' }).click();
   await expect(page.getByRole('dialog')).toContainText(`Sa tvoje police odlazi „${trade.title}“.`);
   await page.getByRole('dialog').getByRole('button', { name: 'Potvrdi' }).click();
-  await expect(sent).toContainText('Razmena obavljena.');
+  await expect(sent.getByRole('button', { name: 'Razmena obavljena' })).toHaveCount(0);
+  await expect(sent).toContainText('Razmena obavljena');
 
   // the book moved from one shelf to the other
   await page.goto(`/sr/books/${trade.slug}`);
@@ -248,4 +259,61 @@ test('an owner offers a book to a reader who wants it, and both confirm the trad
   await switchTo(page, trade.wisher);
   await page.goto(`/sr/books/${trade.slug}`);
   await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
+});
+
+test('a book is offered for trade together with its condition, and the offer is taken back', async ({
+  page,
+  isMobile,
+}) => {
+  const owner = isMobile
+    ? { email: 'nikolar@example.test', name: 'Nikola Radić' }
+    : { email: 'jelena@example.test', name: 'Jelena Marković' };
+  await signIn(page, owner.email);
+  await shelve(page, 'neuromancer', 'owned');
+
+  await page.getByRole('button', { name: 'Ponudi za razmenu' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ponudi za razmenu' });
+  await expect(dialog.getByRole('radio', { name: /^Kao nova/ })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Ponudi', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Izaberi stanje');
+  await dialog.getByRole('radio', { name: /^Oštećena/ }).check();
+  await dialog.getByRole('button', { name: 'Ponudi', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // every visitor sees it next to the owner
+  await page.getByRole('tab', { name: /Ko je ima/ }).click();
+  const row = page.getByRole('listitem').filter({ hasText: owner.name });
+  await expect(row).toContainText('nudi za razmenu');
+  await row.getByRole('button', { name: /^Oštećena, promeni stanje/ }).click();
+  const change = page.getByRole('dialog', { name: 'Stanje tvog primerka' });
+  await change.getByRole('radio', { name: /^Čitana/ }).check();
+  await change.getByRole('button', { name: 'Sačuvaj' }).click();
+
+  // the same button on the page now tells the condition, and takes the offer back
+  await page.getByRole('button', { name: 'Nudiš je za razmenu: Čitana' }).click();
+  await change.getByRole('button', { name: 'Povuci iz razmene' }).click();
+  await expect(row).not.toContainText('nudi za razmenu');
+  // the condition stays with the copy
+  await page.getByRole('button', { name: 'Ponudi za razmenu' }).click();
+  await expect(dialog.getByRole('radio', { name: /^Čitana/ })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Otkaži' }).click();
+});
+
+test('the list of offers shows one genre, and a tab without the genre shows everything', async ({
+  page,
+}) => {
+  await openHydrated(page, '/sr/trades');
+  const offers = page.getByRole('list', { name: 'Knjige ponuđene za razmenu' });
+  await expect(offers).toContainText('Zadužbina');
+  await page.getByRole('button', { name: /^Žanr:/ }).click();
+  await page.getByRole('link', { name: /^Fantastika/ }).click();
+  await expect(page).toHaveURL(/genre=fantasy/);
+  await expect(offers).not.toContainText('Zadužbina');
+  await expect(offers).toContainText('Hobit');
+
+  // the address works on its own too, and another tab starts with every genre
+  await page.reload();
+  await expect(offers).not.toContainText('Zadužbina');
+  await page.getByRole('link', { name: /^Traže se/ }).click();
+  await expect(page).toHaveURL(/tab=wanted$/);
 });

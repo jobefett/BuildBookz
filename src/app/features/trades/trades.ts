@@ -8,13 +8,12 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 
 import { Auth } from '../../core/auth/auth';
-import { type BookReader, type ListedBook, Books, type TradeListing } from '../../core/books/books';
-import { Shelf } from '../../core/books/shelf';
+import { Books, type TradeListing } from '../../core/books/books';
+import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { Badges } from '../../core/social/badges';
 import {
@@ -25,15 +24,19 @@ import {
   Trades as TradesService,
   pairKey,
 } from '../../core/social/trades';
-import { Avatar } from '../../shared/ui/avatar';
-import { BookCover } from '../../shared/ui/book-cover';
+import { ConditionTag } from '../../shared/ui/condition-tag';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
+import { GenreFilter } from '../../shared/ui/genre-filter';
 import { LoadMore } from '../../shared/ui/load-more';
+import { PageHead } from '../../shared/ui/page-head';
+import { Shines } from '../../shared/ui/shines';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Toasts } from '../../shared/ui/toast';
-import { openTradeDialog } from '../../shared/ui/trade-dialog';
+import { type BoardAction, TradeBoard } from './trade-board';
+import { TradeTicket, sidesOf } from './trade-ticket';
 
 const PAGE = 20;
+const WALL = 24;
 
 export type TradesTab = TradeListing | TradeDirection;
 
@@ -44,39 +47,49 @@ export function tradesTab(tab: string | undefined, signedIn: boolean): TradesTab
   return signedIn ? 'received' : 'offers';
 }
 
-/** What confirming a trade changes on the signed-in reader's own shelf. */
-export function shelfChange(card: TradeCard): { gives: string | null; gets: string | null } {
-  const offered = card.offered?.title ?? null;
-  return card.role === 'owner'
-    ? { gives: card.book.title, gets: offered }
-    : { gives: offered, gets: card.book.title };
-}
-
 /**
- * "Trades": every book offered for trade and every wish (public, also for guests), the
- * requests and offers other readers sent the reader (Accept / Decline) and those the reader
- * sent (Cancel). Once a request is accepted both sides see the other's trade contact, and each
- * confirms "the trade is done", which moves the books on their own shelf.
+ * "Trades": every book offered for trade and every wish (public, also for guests; with a genre
+ * filter), the requests and offers other readers sent the reader (Accept / Decline) and those
+ * the reader sent (Cancel), each a swap ticket. Once a request is accepted both sides see the
+ * other's trade contact, and each confirms "the trade is done", which moves the books on their
+ * own shelf.
  */
 @Component({
   selector: 'app-trades',
-  imports: [RouterLink, DatePipe, Avatar, BookCover, LoadMore, Skeleton],
+  imports: [
+    ConditionTag,
+    GenreFilter,
+    LoadMore,
+    PageHead,
+    RouterLink,
+    Shines,
+    Skeleton,
+    TradeBoard,
+    TradeTicket,
+  ],
   templateUrl: './trades.html',
+  host: { class: 'bb-wide block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Trades {
   private readonly trades = inject(TradesService);
   private readonly books = inject(Books);
-  private readonly shelf = inject(Shelf);
   private readonly badges = inject(Badges);
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
-  private readonly router = inject(Router);
   protected readonly auth = inject(Auth);
 
-  /** `?tab=` from the address. */
+  /** `?tab=` and `?genre=` from the address. */
   readonly tab = input<string | undefined>();
+  readonly genre = input<string | undefined>();
+
+  private readonly me = computed(() => this.auth.user()?.id);
   protected readonly current = computed(() => tradesTab(this.tab(), this.auth.signedIn()));
+  /** The global list that is open; null on the reader's own requests. */
+  protected readonly listing = computed<TradeListing | null>(() => {
+    const tab = this.current();
+    return tab === 'offers' || tab === 'wanted' ? tab : null;
+  });
   /** Received and sent requests belong to a signed-in reader. */
   protected readonly needsSignIn = computed(
     () => !this.auth.signedIn() && (this.tab() === 'received' || this.tab() === 'sent'),
@@ -86,105 +99,116 @@ export class Trades {
   protected readonly offersLabel = $localize`:@@trades.offersLabel:Knjige ponuđene za razmenu`;
   protected readonly wantedLabel = $localize`:@@trades.wantedLabel:Knjige koje čitaoci traže`;
 
+  private readonly countsOf = resource({
+    params: () => ({ me: this.me() ?? null }),
+    loader: ({ params }) => this.books.listedCounts(params.me),
+  });
+  /** How many books each global list has, in all and per genre. */
+  protected readonly counts = computed(() =>
+    this.countsOf.hasValue() ? this.countsOf.value() : null,
+  );
+  /** The genres of the open list; one genre alone is nothing to choose from. */
+  protected readonly genres = computed(() => {
+    const listing = this.listing();
+    const genres = listing ? (this.counts()?.[listing].genres ?? []) : [];
+    return genres.length > 1 ? genres : [];
+  });
+  /** A genre the open list does not have counts as none. */
+  protected readonly activeGenre = computed(
+    () => this.genres().find((item) => item.genre === this.genre())?.genre ?? null,
+  );
+
   /** "Nude se" / "Traže se": everyone's trade books or wishes, the reader's own left out. */
   protected readonly listed = pagedResource({
     params: () => {
-      const tab = this.current();
-      return tab === 'offers' || tab === 'wanted'
-        ? { kind: tab, me: this.auth.user()?.id ?? null }
-        : undefined;
+      const kind = this.listing();
+      const known = !this.genre() || !this.countsOf.isLoading();
+      return kind && known ? { kind, genre: this.activeGenre(), me: this.me() ?? null } : undefined;
     },
     pageSize: PAGE,
-    load: ({ kind, me }, page) => this.books.listed(kind, me, page),
+    load: ({ kind, genre, me }, page) => this.books.listed(kind, genre, me, page),
   });
+  /** Which of the listed books the reader owns (and may offer) or wishes for. */
+  protected readonly shelf = shelfLookup(() => this.listed.items().map((item) => item.book.id));
+
+  private readonly wallOf = resource({
+    params: () => ({ me: this.me() ?? null }),
+    loader: ({ params }) => this.books.offeredCovers(params.me, WALL),
+  });
+  protected readonly wall = computed(() => (this.wallOf.hasValue() ? this.wallOf.value() : []));
 
   protected readonly list = pagedResource({
     params: () => {
       const tab = this.current();
-      return this.auth.user() && (tab === 'received' || tab === 'sent') ? tab : undefined;
+      return this.me() && (tab === 'received' || tab === 'sent') ? tab : undefined;
     },
     pageSize: PAGE,
     load: (direction, page) => this.trades.list(direction, page),
   });
+  /** Every book on the tickets, for the light of the room. */
+  protected readonly swapped = computed(() =>
+    this.list.items().flatMap(({ book, offered }) => (offered ? [book, offered] : [book])),
+  );
+
+  /** Requests and offers that wait for the reader's answer, as in the menu. */
+  protected readonly waiting = this.badges.tradeRequests;
+  private readonly sentOf = resource({
+    params: () => this.me(),
+    loader: () => this.trades.sentCount(),
+  });
+  protected readonly sentCount = computed(() =>
+    this.sentOf.hasValue() ? this.sentOf.value() : null,
+  );
 
   /** The reader's open requests and offers, for "Zahtev poslat" / "Ponuda poslata". */
   private readonly openOf = resource({
-    params: () => this.auth.user()?.id,
+    params: () => this.me(),
     loader: () => this.trades.open(),
   });
   protected readonly open = linkedSignal<OpenRequests>(() =>
     this.openOf.hasValue() ? this.openOf.value() : { asked: new Map(), offered: new Map() },
   );
 
-  /** Which of the wished-for books the reader owns (only those can be offered). */
-  private readonly ownedOf = resource({
-    params: () => {
-      if (!this.auth.user() || this.current() !== 'wanted') return undefined;
-      const ids = [...new Set(this.listed.items().map((item) => item.book.id))].sort();
-      return ids.length ? ids.join(',') : undefined;
-    },
-    loader: ({ params }) => this.shelf.ownedAmong(params.split(',')),
-  });
-  protected readonly owned = computed(() =>
-    this.ownedOf.hasValue() ? this.ownedOf.value() : new Set<string>(),
-  );
-
   /** The reader's own contact: without one, accepted partners have no way to reach them. */
   private readonly myContact = resource({
-    params: () => this.auth.user()?.id,
+    params: () => this.me(),
     loader: () => this.trades.contact(),
   });
   protected readonly contactMissing = computed(
-    () =>
-      this.myContact.hasValue() &&
-      !this.myContact.value() &&
-      (this.current() === 'received' || this.current() === 'sent'),
+    () => this.myContact.hasValue() && !this.myContact.value() && !this.listing(),
   );
 
-  protected name(person: { display_name: string; username: string | null }): string {
-    return person.display_name || person.username || '';
+  /** The reader's offers from before conditions existed: others cannot see what they are like. */
+  private readonly unsaidOf = resource({
+    params: () => this.me(),
+    loader: () => this.trades.withoutCondition(),
+  });
+  protected readonly unsaid = computed(() =>
+    this.unsaidOf.hasValue() && !this.listing() ? this.unsaidOf.value() : [],
+  );
+
+  /** The reader just asked an owner on the board for a book. */
+  protected asked({ book, reader }: BoardAction): void {
+    this.open.update(({ asked, offered }) => ({
+      asked: new Map(asked).set(pairKey(reader.id, book.id), 'requester'),
+      offered,
+    }));
+    this.sentOf.reload();
   }
 
-  protected askedOf(item: ListedBook, reader: BookReader): string | undefined {
-    return this.open().asked.get(pairKey(reader.id, item.book.id));
+  /** The reader just offered their copy to a reader on the board. */
+  protected offered({ book, reader }: BoardAction): void {
+    this.open.update(({ asked, offered }) => ({
+      asked,
+      offered: new Map(offered).set(pairKey(reader.id, book.id), 'owner'),
+    }));
+    this.sentOf.reload();
   }
 
-  protected offeredOf(item: ListedBook, reader: BookReader): string | undefined {
-    return this.open().offered.get(pairKey(reader.id, item.book.id));
-  }
-
-  /** Asks the owner of a listed trade book (guests go to sign-in first). */
-  protected async ask(item: ListedBook, reader: BookReader): Promise<void> {
-    if (!this.auth.signedIn()) {
-      await this.router.navigate(['/login'], { queryParams: { next: '/trades?tab=offers' } });
-      return;
-    }
-    openTradeDialog(this.dialog, {
-      mode: 'ask',
-      book: { id: item.book.id, title: item.book.title },
-      reader: { id: reader.id, name: this.name(reader) },
-    }).subscribe((sent) => {
-      if (!sent) return;
-      this.open.update(({ asked, offered }) => ({
-        asked: new Map(asked).set(pairKey(reader.id, item.book.id), 'requester'),
-        offered,
-      }));
-    });
-  }
-
-  /** Offers the reader's own copy to a reader who wishes for the book. */
-  protected offer(item: ListedBook, reader: BookReader): void {
-    openTradeDialog(this.dialog, {
-      mode: 'offer',
-      book: { id: item.book.id, title: item.book.title },
-      reader: { id: reader.id, name: this.name(reader) },
-    }).subscribe((sent) => {
-      if (!sent) return;
-      this.open.update(({ asked, offered }) => ({
-        asked,
-        offered: new Map(offered).set(pairKey(reader.id, item.book.id), 'owner'),
-      }));
-    });
+  /** The reader said what one of their own copies is like, or took it out of the trade. */
+  protected copyChanged(): void {
+    this.unsaidOf.reload();
+    this.list.reload();
   }
 
   protected accept(card: TradeCard): Promise<void> {
@@ -215,14 +239,16 @@ export class Trades {
 
   /** Confirms the trade is done, after saying exactly what changes on the reader's own shelf. */
   protected complete(card: TradeCard): void {
-    const { gives, gets } = shelfChange(card);
+    const sides = sidesOf(card);
+    const gives = sides.gives?.title;
+    const gets = sides.gets?.title;
     const note = $localize`:@@trades.done.onlyYours:Ovo menja samo tvoju policu.`;
     const change =
       gives && gets
         ? $localize`:@@trades.done.both:Sa tvoje police odlazi „${gives}:gives:“, a na nju dolazi „${gets}:gets:“.`
         : gives
           ? $localize`:@@trades.done.gives:Sa tvoje police odlazi „${gives}:gives:“.`
-          : $localize`:@@trades.done.gets:Na tvoju policu dolazi „${gets}:gets:“.`;
+          : $localize`:@@trades.done.gets:Na tvoju policu dolazi „${gets ?? ''}:gets:“.`;
     const data: ConfirmData = {
       title: $localize`:@@trades.done.title:Razmena je obavljena?`,
       message: `${change} ${note}`,

@@ -4,17 +4,24 @@ import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { LucideX } from '@lucide/angular';
 import { type Observable } from 'rxjs';
 
+import type { Condition } from '../../core/books/conditions';
+import { Shelf } from '../../core/books/shelf';
 import { Trades } from '../../core/social/trades';
 import { TRADE_NOTE_MAX, tradeRequestSchema } from '../../core/validation/schemas';
 import { errorOf, zodValidator } from '../forms/zod-validator';
+import type { CoverBook } from './book-cover';
+import { ConditionPicker } from './condition-picker';
+import { DialogBook } from './dialog-book';
 import { Toasts } from './toast';
 
 export interface TradeDialogData {
   /** ask: ask the owner for their trade book; offer: offer your own copy to a reader who wants it. */
   mode: 'ask' | 'offer';
-  book: { id: string; title: string };
+  book: CoverBook;
   /** The owner (ask) or the reader who wants the book (offer). */
   reader: { id: string; name: string };
+  /** offer: what the reader's own copy is like; the dialog asks when they never said it. */
+  condition?: Condition | null;
 }
 
 /** Opens the trade dialog; emits true once the request or offer is stored. */
@@ -27,27 +34,35 @@ export function openTradeDialog(
     backdropClass: 'bb-backdrop',
     panelClass: 'bb-dialog-panel',
     ariaLabelledBy: 'trade-title',
-    autoFocus: data.mode === 'ask' ? '#trade-offered' : '#trade-note',
+    autoFocus:
+      data.mode === 'ask'
+        ? '#trade-offered'
+        : data.condition
+          ? '#trade-note'
+          : '#condition-like_new',
   }).closed;
 }
 
 /**
  * Ask an owner for a book they offer for trade (optionally offering one of the reader's own
- * trade books in return), or offer one's own copy to a reader who wishes for it; both with a
- * short note. Closes with true once the request is stored.
+ * trade books in return), or offer one's own copy to a reader who wishes for it, saying what it
+ * is like; both with a short note. Closes with true once the request is stored.
  */
 @Component({
   selector: 'bb-trade-dialog',
-  imports: [ReactiveFormsModule, LucideX],
+  imports: [ReactiveFormsModule, LucideX, DialogBook, ConditionPicker],
   template: `
     <div class="relative">
-      <h2 id="trade-title" class="pr-8 text-[26px] leading-tight tracking-[-0.018em]">
-        @if (asking) {
-          <ng-container i18n="@@trade.title">Zatraži razmenu</ng-container>
-        } @else {
-          <ng-container i18n="@@trade.offer.title">Ponudi razmenu</ng-container>
-        }
-      </h2>
+      <bb-dialog-book class="pr-8" [book]="data.book">
+        <h2 id="trade-title">
+          @if (asking) {
+            <ng-container i18n="@@trade.title">Zatraži razmenu</ng-container>
+          } @else {
+            <ng-container i18n="@@trade.offer.title">Ponudi razmenu</ng-container>
+          }
+        </h2>
+        <p>{{ about }}</p>
+      </bb-dialog-book>
       <button
         type="button"
         class="bb-icon-btn absolute -top-2 -right-2 bg-surface-2 transition-transform hover:rotate-90"
@@ -57,7 +72,7 @@ export function openTradeDialog(
       >
         <svg lucideX class="size-5" aria-hidden="true"></svg>
       </button>
-      <p class="mt-2 text-muted">
+      <p class="mt-4 text-ink-2">
         @if (asking) {
           <ng-container i18n="@@trade.lead"
             >Tražiš „{{ data.book.title }}“ od {{ data.reader.name }}. Kad prihvati, videćete
@@ -72,6 +87,9 @@ export function openTradeDialog(
       </p>
 
       <form [formGroup]="form" (ngSubmit)="send()" novalidate>
+        @if (!asking && !data.condition) {
+          <bb-condition-picker class="mt-5" [(value)]="condition" [missing]="missing()" />
+        }
         @if (asking) {
           <label class="bb-field">
             <span i18n="@@trade.field.offered">U zamenu nudim</span>
@@ -118,16 +136,21 @@ export function openTradeDialog(
           </p>
         }
 
-        <div class="mt-5 flex flex-wrap justify-end gap-2.5">
-          <button type="button" class="bb-btn" (click)="ref.close(false)">
-            <ng-container i18n="@@dialog.cancel">Otkaži</ng-container>
-          </button>
+        <div class="mt-5 flex flex-wrap gap-2.5">
           <button type="submit" class="bb-btn bb-btn-primary" [disabled]="busy()">
             @if (asking) {
               <ng-container i18n="@@trade.send">Pošalji zahtev</ng-container>
             } @else {
               <ng-container i18n="@@trade.offer.send">Pošalji ponudu</ng-container>
             }
+          </button>
+          <button
+            type="button"
+            class="bb-btn bb-btn-ghost"
+            (click)="ref.close(false)"
+            i18n="@@dialog.cancel"
+          >
+            Otkaži
           </button>
         </div>
       </form>
@@ -140,11 +163,15 @@ export class TradeDialog {
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly data = inject<TradeDialogData>(DIALOG_DATA);
   private readonly trades = inject(Trades);
+  private readonly shelf = inject(Shelf);
   private readonly toasts = inject(Toasts);
 
   protected readonly errorOf = errorOf;
   protected readonly max = TRADE_NOTE_MAX;
   protected readonly asking = this.data.mode === 'ask';
+  protected readonly about = [this.data.book.title, ...this.data.book.authors].join(', ');
+  protected readonly condition = signal<Condition | null>(this.data.condition ?? null);
+  protected readonly missing = signal(false);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
 
@@ -162,8 +189,9 @@ export class TradeDialog {
 
   protected async send(): Promise<void> {
     this.form.markAllAsTouched();
+    this.missing.set(!this.asking && !this.condition());
     const parsed = tradeRequestSchema.safeParse(this.form.getRawValue());
-    if (!parsed.success || this.busy()) return;
+    if (!parsed.success || this.missing() || this.busy()) return;
     this.busy.set(true);
     this.failed.set(false);
     const { book, reader } = this.data;
@@ -174,7 +202,7 @@ export class TradeDialog {
           offeredBookId: parsed.data.offered || null,
           note: parsed.data.note,
         })
-      : this.trades.offer(reader.id, book.id, parsed.data.note);
+      : this.offer(parsed.data.note);
     const ok = await stored.catch(() => false);
     this.busy.set(false);
     if (!ok) {
@@ -187,5 +215,15 @@ export class TradeDialog {
         : $localize`:@@trade.offer.sent:Ponuda je poslata.`,
     );
     this.ref.close(true);
+  }
+
+  /** The condition is stored first (the database refuses an offer without it), then the offer. */
+  private async offer(note: string): Promise<boolean> {
+    const { book, reader, condition } = this.data;
+    const chosen = this.condition();
+    if (chosen !== (condition ?? null)) {
+      if (!(await this.shelf.update(book.id, { condition: chosen }))) return false;
+    }
+    return this.trades.offer(reader.id, book.id, note);
   }
 }

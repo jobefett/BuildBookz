@@ -113,7 +113,14 @@
     @if (tab() === 'reviews') {
       <bb-book-reviews [list]="reviews" />
     } @else if (entries.items().length) {
-      <bb-shelf-books [list]="entries" [label]="tabLabel()" [shelf]="isMe() ? null : myShelf" />
+      <bb-shelf-books
+        [list]="entries"
+        [label]="tabLabel()"
+        [shelf]="isMe() ? null : myShelf"
+        [mine]="isMe()"
+        [offers]="tab() === 'trade'"
+        (changed)="refresh()"
+      />
     } @else if (entries.ready()) {
       <p class="max-w-[460px] text-muted">
         @switch (tab()) {

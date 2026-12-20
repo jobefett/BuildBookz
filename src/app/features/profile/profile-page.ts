@@ -222,6 +222,13 @@ export class ProfilePage {
     this.canWriteOf.reload();
   }
 
+  /** After the reader changed what one of their own copies is like, or took an offer back. */
+  protected refresh(): void {
+    this.entries.reload();
+    this.loaded.reload();
+    this.genres.reload();
+  }
+
   protected handleLine(profile: Profile): string {
     return [`@${profile.username}`, profile.city].filter(Boolean).join(' · ');
   }
