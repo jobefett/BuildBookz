@@ -118,6 +118,9 @@ test('search from anywhere: results while typing, arrows and Enter', async ({ pa
 
   await field.fill('din');
   await expect(page.getByRole('option', { name: /Dina/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('option', { name: /^Potraži „din“ i van našeg sajta/ }),
+  ).toBeVisible();
   await field.press('ArrowDown');
   await expect(page.getByRole('option', { name: 'Svi rezultati za „din“' })).toHaveAttribute(
     'aria-selected',

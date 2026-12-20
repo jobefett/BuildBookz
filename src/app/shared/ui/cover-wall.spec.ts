@@ -34,4 +34,36 @@ describe('CoverWall', () => {
     expect(drawn?.dataset).toMatchObject({ title: 'Book 1', author: 'Author 1' });
     expect(host.getAttribute('aria-hidden')).toBe('true');
   });
+
+  /** The browser of the unit tests loads no images: says that this one has arrived. */
+  function arrive(image: HTMLImageElement, width = 180) {
+    Object.defineProperty(image, 'naturalWidth', { value: width });
+    image.dispatchEvent(new Event('load'));
+  }
+
+  it('keeps an image transparent until it has loaded, then lets it fade in', async () => {
+    const host = await render(Array.from({ length: 6 }, (_, i) => cover(i)));
+    const [first, second, third] = host.querySelectorAll('img');
+    expect(host.querySelectorAll('img:not(.waiting)')).toHaveLength(0);
+    arrive(first);
+    expect(first.classList).not.toContain('waiting');
+    expect(second.classList).toContain('waiting');
+    // 1×1 is Open Library's "no cover": the drawn one stays
+    arrive(third, 1);
+    expect(third.classList).toContain('waiting');
+  });
+
+  it('shows an image at once that was shown before during the visit', async () => {
+    const before = await render(Array.from({ length: 6 }, (_, i) => cover(i)));
+    const url = before.querySelector('img')!.src;
+    arrive(before.querySelector('img')!);
+    const again = TestBed.createComponent(CoverWall);
+    again.componentRef.setInput('books', [
+      { id: 'b', title: 'Book', authors: ['Author'], cover_url: cover(0) },
+    ]);
+    await again.whenStable();
+    const image = (again.nativeElement as HTMLElement).querySelector('img')!;
+    expect(image.src).toBe(url);
+    expect(image.classList).not.toContain('waiting');
+  });
 });

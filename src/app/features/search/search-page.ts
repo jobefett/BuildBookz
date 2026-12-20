@@ -11,7 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 
 import { Books } from '../../core/books/books';
@@ -23,6 +23,7 @@ import { relationLookup } from '../../core/social/relations';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookList } from '../../shared/ui/book-list';
 import { FriendButton } from '../../shared/ui/friend-button';
+import { GlobeIcon } from '../../shared/ui/globe-icon';
 import { LoadMore } from '../../shared/ui/load-more';
 import { ReaderCard } from '../../shared/ui/reader-card';
 import { Shines } from '../../shared/ui/shines';
@@ -38,9 +39,11 @@ const READERS = 10;
 @Component({
   selector: 'app-search-page',
   imports: [
+    RouterLink,
     LucideSearch,
     BookList,
     FriendButton,
+    GlobeIcon,
     InputValue,
     LoadMore,
     ReaderCard,
@@ -49,6 +52,56 @@ const READERS = 10;
     ViewSwitch,
   ],
   templateUrl: './search-page.html',
+  styles: `
+    .further {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      max-width: 760px;
+      margin-top: 44px;
+      padding: 14px 18px;
+      border: 1.5px dashed var(--bb-line-2);
+      border-radius: var(--bb-radius-l);
+      background: color-mix(in srgb, var(--bb-surface-2) 55%, transparent);
+      text-decoration: none;
+    }
+    .further:hover {
+      border-color: var(--bb-accent-text);
+    }
+    .globe {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bb-accent-fill);
+      color: var(--bb-accent-ink);
+    }
+    .further b {
+      font-weight: 600;
+    }
+    .further small {
+      color: var(--bb-muted);
+      font-size: 14px;
+    }
+    .go {
+      padding: 7px 14px;
+      border: 1px solid var(--bb-line-2);
+      border-radius: var(--bb-radius);
+      background: var(--bb-surface);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    @media (max-width: 560px) {
+      .further {
+        grid-template-columns: 40px minmax(0, 1fr);
+      }
+      .go {
+        display: none;
+      }
+    }
+  `,
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

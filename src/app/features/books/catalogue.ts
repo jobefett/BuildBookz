@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideShuffle } from '@lucide/angular';
+import { LucidePlus, LucideShuffle } from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
 import { type BookCard, Books, CATALOGUE_SORTS, type CatalogueSort } from '../../core/books/books';
@@ -38,6 +38,7 @@ const STOP_MS = 420;
   selector: 'app-catalogue',
   imports: [
     RouterLink,
+    LucidePlus,
     LucideShuffle,
     BookList,
     GenreFilter,

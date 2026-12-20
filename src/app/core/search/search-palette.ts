@@ -27,6 +27,7 @@ import { NavMenu } from '../layout/nav-menu';
 import { type ReaderCard, Readers } from '../readers/readers';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
+import { GlobeIcon } from '../../shared/ui/globe-icon';
 import { plainText, searchWords } from './words';
 
 const DEBOUNCE_MS = 200;
@@ -47,6 +48,8 @@ interface Option {
   reader?: ReaderCard;
   label?: string;
   icon?: LucideIcon;
+  /** "Potraži i van našeg sajta": the Add a book page looks further. */
+  outside?: string;
 }
 
 interface Group {
@@ -58,11 +61,20 @@ interface Group {
 /**
  * Search from anywhere (Ctrl K, "/" or the search button): books, readers and pages while the
  * reader types. WAI-ARIA combobox: focus stays in the field, arrows move the chosen line,
- * Enter opens it. The full lists are on the search page, one line below the results.
+ * Enter opens it. The full lists are on the search page, one line below the results; the last
+ * line looks for the text outside the site, on the Add a book page.
  */
 @Component({
   selector: 'bb-search-palette',
-  imports: [LucideCornerDownLeft, LucideDynamicIcon, LucideSearch, LucideX, Avatar, BookCover],
+  imports: [
+    LucideCornerDownLeft,
+    LucideDynamicIcon,
+    LucideSearch,
+    LucideX,
+    Avatar,
+    BookCover,
+    GlobeIcon,
+  ],
   templateUrl: './search-palette.html',
   styleUrl: './search-palette.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -146,6 +158,9 @@ export class SearchPalette {
           label: $localize`:@@palette.all:Svi rezultati za „${term}:term:“`,
           icon: LucideSearch,
         },
+      ]);
+      add('outside', $localize`:@@palette.outside.group:Van sajta`, [
+        { link: ['/books/add'], query: { q: term }, outside: term },
       ]);
     }
     return groups;

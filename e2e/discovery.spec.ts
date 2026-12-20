@@ -15,6 +15,10 @@ test('a guest searches books and readers, without accents', async ({ page }) => 
   await field.fill('andric');
   await expect(page.getByRole('heading', { name: 'Knjige (1)' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Na Drini ćuprija/ })).toBeVisible();
+  // the search goes on beyond our site on "Add a book"
+  await expect(
+    page.getByRole('link', { name: /^Potraži „andric“ i van našeg sajta/ }),
+  ).toHaveAttribute('href', '/sr/books/add?q=andric');
 
   await field.fill('novi sad');
   // other e2e tests may add readers from Novi Sad meanwhile

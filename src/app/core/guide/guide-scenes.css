@@ -1,0 +1,228 @@
+/* The scenes of the guide's dialog (1 to 3); the frame and the invitation are in guide.css. */
+/* 1: the reader's shelf and the catalogue of all shelves */
+.two {
+  position: relative;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 64px;
+  align-items: end;
+  margin-top: 50px;
+}
+.two .ledge {
+  height: 236px;
+}
+.me {
+  width: 128px;
+  border-radius: 2px 5px 5px 2px;
+  box-shadow: 0 18px 26px -14px rgb(8 12 24 / 0.6);
+}
+.cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.cap b {
+  font-weight: 600;
+}
+.cap span {
+  color: var(--bb-muted);
+}
+.gap {
+  flex: none;
+  width: 34px;
+  height: calc(var(--h) * 1px);
+  margin-left: 10px;
+  border: 1.5px dashed var(--bb-line-2);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+.spines {
+  overflow: hidden;
+  padding-top: 40px;
+}
+/* the spines fill the shelf, each as wide as its book is thick */
+.sp {
+  flex: var(--w) 1 0;
+  min-width: 10px;
+  max-width: calc(var(--w) * 0.9px);
+  height: calc(var(--h) * 0.8px);
+  border-radius: 2px 2px 0 0;
+  box-shadow: 1px 0 0 var(--bb-surface);
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.3),
+      transparent 22%,
+      rgb(255 255 255 / 0.16) 45%,
+      transparent 70%,
+      rgb(0 0 0 / 0.24)
+    ),
+    linear-gradient(var(--c2), var(--c2)) 0 12px / 100% 3px no-repeat,
+    linear-gradient(var(--c2), var(--c2)) 0 calc(100% - 18px) / 100% 2px no-repeat,
+    var(--c1);
+}
+.sp.mine {
+  position: relative;
+  flex: none;
+  width: calc(var(--w) * 0.8px);
+  translate: 0 -20px;
+  box-shadow:
+    0 0 0 3px var(--bb-surface),
+    0 0 0 5px var(--bb-accent),
+    0 0 60px 14px color-mix(in oklab, var(--bb-accent) 55%, transparent);
+  animation: lift 0.6s 0.35s var(--bb-ease) both;
+}
+:host-context([data-motion='off']) .sp.mine {
+  animation: none;
+}
+@keyframes lift {
+  from {
+    translate: 0;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.arc path {
+  fill: none;
+  stroke: var(--bb-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 8;
+  stroke-linecap: round;
+}
+.arc marker path {
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.more {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 640px;
+  margin-top: 30px;
+  color: var(--bb-ink-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.more b {
+  color: var(--bb-ink);
+  font-weight: 600;
+}
+.globe {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bb-accent-fill);
+  color: var(--bb-accent-ink);
+}
+
+/* 2: Ana and her shelf */
+.ana {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 56px;
+  align-items: end;
+  margin-top: 54px;
+}
+.who {
+  display: grid;
+  gap: 14px;
+  align-content: end;
+  padding-bottom: 34px;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.av {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--bb-av-3);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 600;
+}
+.who b {
+  display: block;
+  font: 480 24px/1.15 var(--font-voice);
+}
+.who small {
+  color: var(--bb-muted);
+  font-size: 14.5px;
+}
+.wish {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  background: var(--bb-bg);
+}
+.wish b {
+  font-size: 18px;
+}
+.wish small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bb-accent-text);
+  font-weight: 600;
+}
+.ana .ledge {
+  --w: 152px;
+  gap: 22px;
+  padding-inline: 20px;
+}
+
+@media (max-width: 860px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+    margin-top: 26px;
+  }
+  .two .ledge {
+    height: 168px;
+  }
+  .me {
+    width: 104px;
+  }
+  .gap {
+    max-height: 140px;
+  }
+  .sp {
+    max-height: 150px;
+  }
+  .more {
+    margin-top: 24px;
+  }
+  .ana {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    margin-top: 20px;
+  }
+  .who {
+    padding: 0;
+  }
+  .ana .ledge {
+    --w: 70px;
+    gap: 10px;
+    padding-inline: 10px;
+  }
+}

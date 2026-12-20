@@ -7,7 +7,18 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:4000', trace: 'on-first-retry' },
+  use: {
+    baseURL: 'http://localhost:4000',
+    trace: 'on-first-retry',
+    // The guide invites every new guest on the home page; tests start as visitors who closed it
+    // (e2e/guide.spec.ts starts without it).
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: 'http://localhost:4000', localStorage: [{ name: 'bb-guide', value: 'closed' }] },
+      ],
+    },
+  },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },

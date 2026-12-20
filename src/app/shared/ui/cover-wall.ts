@@ -1,10 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 
 import { AppSettled } from '../../core/data/settled';
 import { onReturn } from '../../core/layout/kept-pages';
 import { Look } from '../../core/theme/look';
 import { type ColoredBook, bookColors } from './book-colors';
 import { mediumCover } from './book-cover';
+import { CoverReveal } from './cover-reveal';
 
 export interface WallBook extends ColoredBook {
   title: string;
@@ -21,7 +32,7 @@ const ENOUGH = 6;
  * A wall of covers that drifts slowly behind a page's header: two or three tilted rows, each in
  * its own direction. Decoration only. Every row holds its covers twice and moves by half its
  * width, so it goes round without a seam. It stands still when the reader chose that in the
- * settings or turned animations off.
+ * settings or turned animations off. Each image fades in over the drawn cover once it is there.
  */
 @Component({
   selector: 'bb-cover-wall',
@@ -58,6 +69,8 @@ const ENOUGH = 6;
 })
 export class CoverWall {
   protected readonly look = inject(Look);
+  private readonly covers = inject(CoverReveal);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly books = input.required<readonly WallBook[]>();
   readonly rows = input(2);
@@ -87,6 +100,24 @@ export class CoverWall {
 
   constructor() {
     onReturn(() => this.now.set(sinceStart()));
+    // `load` does not bubble, so the wall listens on the way down, once for all its images
+    afterNextRender(() => this.host.addEventListener('load', (event) => this.onLoad(event), true));
+    // An image still on its way stays transparent until it has loaded. One that was there when
+    // the browser took the page over, or was shown before during the visit, never hides.
+    afterRenderEffect(() => {
+      this.wall();
+      for (const image of this.host.querySelectorAll('img')) {
+        image.classList.toggle('waiting', !image.complete && !this.covers.wasShown(image.src));
+      }
+    });
+  }
+
+  private onLoad(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    // Open Library answers with a 1×1 image when it has no cover: the drawn one stays
+    if (image.naturalWidth <= 1) return;
+    this.covers.shown(image.src);
+    image.classList.remove('waiting');
   }
 }
 

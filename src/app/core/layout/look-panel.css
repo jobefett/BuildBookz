@@ -79,3 +79,35 @@ input:focus-visible + .card {
   color: var(--bb-muted);
   font-size: 13px;
 }
+
+/* the mini guide, under the settings */
+.guide {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+  padding: 12px 10px;
+  border-top: 1px solid var(--bb-line);
+  border-radius: 0 0 var(--bb-radius) var(--bb-radius);
+  font-size: 14.5px;
+}
+.guide:hover {
+  background: var(--bb-hover);
+}
+.guide .ico {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--bb-radius-s);
+  background: var(--bb-surface-2);
+  color: var(--bb-accent-text);
+}
+.guide b {
+  font-weight: 600;
+}
+.guide small {
+  color: var(--bb-muted);
+  font-size: 13px;
+}

@@ -8,20 +8,24 @@ import {
   effect,
   inject,
   input,
+  resource,
   signal,
   untracked,
 } from '@angular/core';
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { LucideSearch } from '@lucide/angular';
+import { LucideBookPlus, LucideLibrary, LucideSearch } from '@lucide/angular';
 
 import { Books, LOOKUP_PAGE_SIZE, type LookupHit } from '../../core/books/books';
 import type { ShelfStatus } from '../../core/books/shelf';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
+import { onReturn } from '../../core/layout/kept-pages';
 import { injectLang } from '../../core/i18n/locale';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookCover } from '../../shared/ui/book-cover';
+import { BookGallery } from '../../shared/ui/book-gallery';
+import { GlobeIcon } from '../../shared/ui/globe-icon';
 import { LoadMore } from '../../shared/ui/load-more';
 import { type MiniBook, MiniShelf } from '../../shared/ui/mini-shelf';
 import { ShelfActions, type ShelfActionChange } from '../../shared/ui/shelf-actions';
@@ -32,6 +36,13 @@ import { Toasts } from '../../shared/ui/toast';
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 450;
 const CATALOGUE_PAGE = 8;
+/** The newest books of the catalogue, shown before the reader searches. */
+const NEWEST = 10;
+
+const SOURCES: Record<LookupHit['source'], string> = {
+  openlibrary: 'Open Library',
+  googlebooks: 'Google Books',
+};
 
 /** A found book, from our catalogue or from outside. */
 interface FoundRow {
@@ -61,18 +72,25 @@ export class Row {
 }
 
 /**
- * "Add a book": search our catalogue and Open Library / Google Books by title, author or
- * ISBN. Every result has "U biblioteku" / "Želim", so several books go on the shelf without
- * leaving the page (an outside hit is stored in the catalogue first, through lookup-book);
- * those books line up on the shelf "Dodato sada" next to the results. Choosing a result's title opens its book page.
+ * "Add a book", the one place where books come into the catalogue: search our catalogue and
+ * Open Library / Google Books by title, author or ISBN. Books from outside have a part of their
+ * own, because adding one also puts it into the catalogue of all shelves. Every result has
+ * "U biblioteku" / "Želim", so several books go on the shelf without leaving the page (an
+ * outside hit is stored in the catalogue first, through lookup-book); those books line up on
+ * the shelf "Dodato sada" next to the results. Choosing a result's title opens its book page.
+ * Before a search the page says how adding works and shows the newest books of the catalogue.
  */
 @Component({
   selector: 'app-add-book',
   imports: [
     NgTemplateOutlet,
     RouterLink,
+    LucideBookPlus,
+    LucideLibrary,
     LucideSearch,
     BookCover,
+    BookGallery,
+    GlobeIcon,
     InputValue,
     LoadMore,
     MiniShelf,
@@ -123,6 +141,15 @@ export class AddBook {
     refreshes: false,
   });
 
+  /** The newest books of the catalogue: this is how it grows. */
+  private readonly newestOf = resource({
+    loader: () => this.books.catalogue(null, { offset: 0, limit: NEWEST }, 'new'),
+  });
+  protected readonly newest = computed(() =>
+    (this.newestOf.value()?.rows ?? []).map((book) => ({ book })),
+  );
+  protected readonly newestShelf = shelfLookup(() => this.newest().map(({ book }) => book.id));
+
   /** Outside hits that are not already listed from our catalogue (each one once). */
   protected readonly hits = computed<LookupHit[]>(() => {
     const local = new Set(this.catalogue.items().map((b) => b.slug));
@@ -171,6 +198,11 @@ export class AddBook {
     });
   });
 
+  /** Where the outside books come from ("Open Library", or both sources). */
+  protected readonly sources = computed(() =>
+    [...new Set(this.hits().map((hit) => SOURCES[hit.source]))].join(', '),
+  );
+
   protected readonly shelf = shelfLookup(() => [
     ...this.catalogue.items().map((b) => b.id),
     ...this.outer().flatMap((r) => (r.book.id ? [r.book.id] : [])),
@@ -187,6 +219,7 @@ export class AddBook {
   protected readonly nothingFound = computed(
     () =>
       !!this.searchable() &&
+      !this.waiting() &&
       !this.searching() &&
       this.outside.ready() &&
       !this.catalogue.items().length &&
@@ -205,12 +238,24 @@ export class AddBook {
       });
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    onReturn(() => this.newestOf.reload());
   }
 
   protected searchable(): string | undefined {
     const term = this.term();
     return term.length >= MIN_QUERY ? term : undefined;
   }
+
+  /**
+   * What the reader has typed, before the pause that starts the search: the page leaves its
+   * introduction at once, so nothing from it can be clicked by mistake while the search waits.
+   */
+  protected readonly typed = computed(() => {
+    const text = this.text().trim();
+    return text.length >= MIN_QUERY ? text : undefined;
+  });
+  /** The reader typed something the search has not taken yet. */
+  protected readonly waiting = computed(() => !!this.typed() && this.typed() !== this.searchable());
 
   protected onInput(value: string): void {
     this.text.set(value);
