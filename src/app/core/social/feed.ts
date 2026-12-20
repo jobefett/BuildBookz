@@ -68,9 +68,9 @@ export class Feed {
     const me = this.auth.user()?.id;
     if (!me || !this.supabase.client) return [];
     return this.supabase.cached(`feed.books.${me}`, async () => {
+      // no list of columns: a function's answer cannot be sorted by a column that is left out
       const { data } = await this.supabase.db
         .rpc('friends_books')
-        .select('id, cover_url, cover_c1, cover_c2')
         .order('added_at', { ascending: false })
         .order('id', { ascending: true })
         .limit(limit);

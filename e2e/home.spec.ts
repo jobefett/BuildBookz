@@ -75,6 +75,51 @@ test('a reader sees the latest from their shelf and from friends', async ({ page
   await expect(page).toHaveURL(/\/sr\/u\//);
 });
 
+test('the database refuses nothing a page asks for', async ({ page }) => {
+  test.slow();
+  // the services show an empty list when a query fails, so a mistake in one is not seen
+  const refused: string[] = [];
+  const answered: string[] = [];
+  page.on('response', (response) => {
+    const { pathname, search } = new URL(response.url());
+    if (!pathname.startsWith('/rest/v1/')) return;
+    answered.push(pathname);
+    if (response.status() >= 400) refused.push(`${response.status()} ${pathname}${search}`);
+  });
+
+  // moving inside the app, so that the browser asks and not the server
+  await signIn(page, 'boban@example.test');
+  await expect(page.getByRole('region', { name: 'Kod prijatelja' })).toBeVisible();
+  for (const path of [
+    '/library',
+    '/books',
+    '/books/dune',
+    '/people',
+    '/similar',
+    '/similar?tab=books',
+    '/stats',
+    '/stats?tab=rated',
+    '/stats?tab=genres',
+    '/friends',
+    '/trades',
+    '/trades?tab=offers',
+    '/messages',
+    '/u/ana.cita',
+    '/search?q=dina',
+  ]) {
+    const before = answered.length;
+    await page.evaluate((url) => {
+      history.pushState(null, '', url);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, `/sr${path}`);
+    await expect.poll(() => answered.length, { message: path }).toBeGreaterThan(before);
+    await page.waitForLoadState('networkidle');
+  }
+
+  expect(answered).toContain('/rest/v1/rpc/friends_books');
+  expect(refused).toEqual([]);
+});
+
 test('the covers in the background can stand still or go away', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   const wall = page.locator('bb-cover-wall');
