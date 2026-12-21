@@ -122,9 +122,12 @@ test('"Books for you" recommends what readers of similar taste liked', async ({ 
   await page.goto('/sr/similar');
   await page.getByRole('link', { name: 'Knjige za tebe' }).click();
   await expect(page).toHaveURL(/\/sr\/similar\?tab=books$/);
+  // The address changes a moment before the readers tab leaves, and its
+  // mini shelves link the same book, so look only inside the list.
+  const list = page.getByRole('list', { name: 'Knjige za tebe' });
   const book = page.getByRole('link', { name: /Sto godina samoće/ });
-  await expect(book).toBeVisible();
-  await expect(page.getByRole('listitem').filter({ has: book })).toContainText(
+  await expect(list.getByRole('link', { name: /Sto godina samoće/ })).toBeVisible();
+  await expect(list.getByRole('listitem').filter({ has: book })).toContainText(
     /sviđa se \d+ čitao/,
   );
   // books on the reader's own shelf are never recommended
