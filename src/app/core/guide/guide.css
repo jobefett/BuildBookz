@@ -65,7 +65,7 @@ h2:focus {
 .invite {
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(440px, 1fr) auto;
+  grid-template-columns: minmax(400px, 1fr) minmax(0, auto);
   gap: 32px;
   align-items: end;
   padding: 0 40px;
@@ -84,11 +84,6 @@ h2:focus {
 }
 .invite .acts {
   margin-top: 14px;
-}
-.strip {
-  --w: 84px;
-  gap: 12px;
-  margin-right: 30px;
 }
 .strip .cov {
   animation: nudge 0.9s var(--bb-ease) both;

@@ -363,7 +363,7 @@ The user's answers to Claude's questions: the guide explains the site step by st
 
 **What the user does outside the code:** review the prototype. No accounts, dashboards or migrations are needed.
 
-**Implemented 2026-12-21** on branch `group-3-guide`, PR #36 (details in CLAUDE.md): the guide in six steps, the strip for guests and for readers with an empty shelf, "Brzi vodič" in the settings and in the footer, the footer with the basics. No migration.
+Group 3: **done**, PR #36 (merged 2026-12-21; details in CLAUDE.md): the guide in six steps, the strip for guests and for readers with an empty shelf, "Brzi vodič" in the settings and in the footer, the footer with the basics. No migration.
 
 ### How to work with Claude Code
 - One phase = one or more tasks; for each phase first plan mode, then implementation.
