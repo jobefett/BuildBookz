@@ -344,7 +344,7 @@ The user's answers to Claude's questions. Next step: **a prototype** in `design/
 
 **Prototype chosen 2026-12-21** (`design/menu-trades/`): the description of "Sve razmene" is variant A; an owner's offer answered with the other reader's own book stays in "Poslati" (its tab then counts what waits for the reader's confirmation). The prototype's other details were accepted as shown (see CLAUDE.md, 2026-12-21).
 
-**Implemented 2026-12-21** on branch `group-2-menu-trades`, PR #35 (migration `trades_3`, details in CLAUDE.md); the migration is applied to the local database only until the user approves the push, which must happen before the merge.
+**Implemented 2026-12-21** on branch `group-2-menu-trades`, PR #35 (migration `trades_3`, details in CLAUDE.md); the migration was pushed to the cloud database the same day, before the merge.
 
 **What the user does outside the code:** review the prototype; approve the migration push to the cloud database; do not try trades on Vercel preview links (they write to the production database). No accounts or dashboards are needed.
 
