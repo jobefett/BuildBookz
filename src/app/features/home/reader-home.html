@@ -15,8 +15,8 @@
     @if (waiting(); as n) {
       <a
         class="bb-link asks"
-        routerLink="/trades"
-        [queryParams]="{ tab: 'received' }"
+        routerLink="/trades/mine"
+        [queryParams]="{ tab: waitingTab() }"
         i18n="@@home.lede.waiting"
         >{{ n }}
         {n, plural,

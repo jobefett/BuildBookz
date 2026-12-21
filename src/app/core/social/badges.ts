@@ -5,11 +5,11 @@ import { Supabase } from '../supabase/supabase';
 import { Friends } from './friends';
 import { Live } from './live';
 import { Messages } from './messages';
-import { Trades } from './trades';
+import { tradesWaiting } from './trades-waiting';
 
 /**
- * The counts on the menu: friend requests and trade requests waiting for the signed-in
- * reader, and unread messages. Loaded when the reader changes, refreshed after navigation,
+ * The counts on the menu: friend requests and trades waiting for the signed-in reader, and
+ * unread messages. Loaded when the reader changes, refreshed after navigation,
  * after every action and on every live update (Realtime). A resource, so the server waits
  * for it.
  */
@@ -18,7 +18,6 @@ export class Badges {
   private readonly auth = inject(Auth);
   private readonly supabase = inject(Supabase);
   private readonly friends = inject(Friends);
-  private readonly trades = inject(Trades);
   private readonly messages = inject(Messages);
 
   private readonly generation = signal(0);
@@ -32,9 +31,11 @@ export class Badges {
       const load = () =>
         Promise.all([
           this.friends.incomingCount(),
-          this.trades.incomingCount(),
+          tradesWaiting(this.supabase, params.user),
           this.messages.unreadCount(),
-        ]).catch(() => [0, 0, 0]);
+        ])
+          .then(([friends, trades, messages]) => [friends, trades.received, messages, trades.sent])
+          .catch(() => [0, 0, 0, 0]);
       // the first load is rendered on the server; the browser reuses it during hydration
       return params.generation === 0 ? this.supabase.cached(`badges.${params.user}`, load) : load();
     },
@@ -50,11 +51,16 @@ export class Badges {
       signedIn: this.auth.signedIn(),
     }),
     computation: ({ value, signedIn }, previous) =>
-      signedIn ? (value ?? previous?.value ?? [0, 0, 0]) : [0, 0, 0],
+      signedIn ? (value ?? previous?.value ?? [0, 0, 0, 0]) : [0, 0, 0, 0],
   });
 
   readonly friendRequests = computed(() => this.last()[0] ?? 0);
-  readonly tradeRequests = computed(() => this.last()[1] ?? 0);
+  /** Trade requests and offers waiting for the reader's answer ("Primljeni"). */
+  readonly tradesReceived = computed(() => this.last()[1] ?? 0);
+  /** Books other readers chose in answer to the reader's offers, to confirm ("Poslati"). */
+  readonly tradesSent = computed(() => this.last()[3] ?? 0);
+  /** Everything about trades that waits for the reader (the menu). */
+  readonly tradeRequests = computed(() => this.tradesReceived() + this.tradesSent());
   readonly unreadMessages = computed(() => this.last()[2] ?? 0);
 
   constructor() {

@@ -7,7 +7,8 @@ import { Books } from '../../core/books/books';
 import { Shelf } from '../../core/books/shelf';
 import { Badges } from '../../core/social/badges';
 import { type TradeCard, type TradeCopy, Trades as TradesService } from '../../core/social/trades';
-import { sidesOf } from './trade-ticket';
+import { myTradesTab } from './my-trades';
+import { emptySideOf, sidesOf } from './trade-ticket';
 import { Trades, tradesTab } from './trades';
 
 const book = (title: string): TradeCopy => ({
@@ -23,10 +24,17 @@ const book = (title: string): TradeCopy => ({
   condition: 'used',
 });
 
-function card(role: TradeCard['role'], offered: string | null): TradeCard {
+function card(
+  role: TradeCard['role'],
+  offered: string | null,
+  more: Partial<TradeCard> = {},
+): TradeCard {
   return {
     id: 't1',
     status: 'accepted',
+    gift: false,
+    answered: false,
+    failure: null,
     direction: 'sent',
     role,
     initiator: 'requester',
@@ -38,16 +46,28 @@ function card(role: TradeCard['role'], offered: string | null): TradeCard {
     offered: offered ? book(offered) : null,
     other: { id: 'o', username: 'ana', display_name: 'Ana', city: null, avatar_url: null },
     contact: null,
+    ...more,
   };
 }
 
-describe('tradesTab', () => {
-  it('starts guests on the offers and signed-in readers on their received requests', () => {
-    expect(tradesTab(undefined, false)).toBe('offers');
-    expect(tradesTab(undefined, true)).toBe('received');
-    expect(tradesTab('wanted', false)).toBe('wanted');
-    expect(tradesTab('sent', true)).toBe('sent');
-    expect(tradesTab('nonsense', true)).toBe('received');
+describe('tradesTab and myTradesTab', () => {
+  it('start "Sve razmene" on the offers and "Moje razmene" on the received requests', () => {
+    expect(tradesTab(undefined)).toBe('offers');
+    expect(tradesTab('wanted')).toBe('wanted');
+    expect(tradesTab('received')).toBe('offers');
+    expect(myTradesTab(undefined)).toBe('received');
+    expect(myTradesTab('sent')).toBe('sent');
+    expect(myTradesTab('nonsense')).toBe('received');
+  });
+});
+
+describe('emptySideOf', () => {
+  it('tells a given gift, an asked-for gift and a book still to be chosen apart', () => {
+    expect(emptySideOf(card('owner', null, { initiator: 'owner', gift: true }))).toBe('gift');
+    expect(emptySideOf(card('owner', null, { initiator: 'requester', gift: true }))).toBe(
+      'askedGift',
+    );
+    expect(emptySideOf(card('requester', null, { initiator: 'owner' }))).toBe('choose');
   });
 });
 
@@ -84,7 +104,7 @@ describe('Trades', () => {
         },
         { provide: TradesService, useValue: {} },
         { provide: Shelf, useValue: {} },
-        { provide: Badges, useValue: { tradeRequests: signal(0) } },
+        { provide: Badges, useValue: { tradeRequests: signal(0), refresh: () => undefined } },
         { provide: Dialog, useValue: {} },
       ],
     });

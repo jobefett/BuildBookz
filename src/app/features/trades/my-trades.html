@@ -1,0 +1,113 @@
+<bb-page-head [books]="wall()">
+  <h1 class="bb-title" i18n="@@nav.myTrades">Moje razmene</h1>
+  <p class="bb-sub" i18n="@@trades.mine.sub">
+    Zahtevi i ponude za tebe i od tebe. Kontakt druge strane vidiš kad se dogovorite, a razmena se
+    obavlja uživo.
+  </p>
+</bb-page-head>
+
+<div class="bb-tabs-row">
+  <nav class="bb-tabs" i18n-aria-label="@@trades.mine.tabs" aria-label="Moje razmene">
+    <a routerLink="/trades/mine" [attr.aria-current]="current() === 'received' ? 'page' : null"
+      ><ng-container i18n="@@trades.tab.received">Primljeni</ng-container>&ngsp;
+      @if (waitingReceived(); as waiting) {
+        <span class="bb-count">{{ waiting }}</span>&ngsp;<span
+          class="sr-only"
+          i18n="@@trades.tab.waiting"
+          >čeka tvoj odgovor</span
+        >
+      }
+    </a>
+    <a
+      routerLink="/trades/mine"
+      [queryParams]="{ tab: 'sent' }"
+      [attr.aria-current]="current() === 'sent' ? 'page' : null"
+      ><ng-container i18n="@@trades.tab.sent">Poslati</ng-container>&ngsp;
+      @if (waitingSent(); as waiting) {
+        <span class="bb-count">{{ waiting }}</span>&ngsp;<span
+          class="sr-only"
+          i18n="@@trades.tab.toConfirm"
+          >čeka tvoju potvrdu</span
+        >
+      } @else if (sentCount() !== null) {
+        <small>{{ sentCount() }}</small>
+      }
+    </a>
+  </nav>
+  <div class="bb-tabs-end">
+    <a class="bb-page-link" routerLink="/trades">
+      <span i18n="@@nav.allTrades">Sve razmene</span>
+      <svg [lucideIcon]="arrow" class="size-4" aria-hidden="true"></svg>
+    </a>
+  </div>
+</div>
+
+@if (contactMissing()) {
+  <p class="bb-notice max-w-[760px]">
+    <ng-container i18n="@@trades.noContact"
+      >Još nemaš kontakt za razmenu. Dodaj ga u „Uredi profil“, da bi te čitaoci sa kojima se
+      dogovoriš mogli pronaći.</ng-container
+    >&ngsp;
+    <a class="bb-link" routerLink="/profile" i18n="@@trades.toProfile">Moj profil</a>
+  </p>
+}
+@if (unsaid().length) {
+  <section class="bb-notice max-w-[760px]" aria-labelledby="trades-unsaid">
+    <p id="trades-unsaid" i18n="@@trades.unsaid">
+      Nudiš i knjige za koje ne piše u kakvom su stanju. Navedi ga, da čitaoci znaju šta dobijaju.
+    </p>
+    <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
+      @for (book of unsaid(); track book.id) {
+        <li class="flex flex-wrap items-center gap-2.5">
+          <a class="font-voice font-semibold" [routerLink]="['/books', book.slug]">{{
+            book.title
+          }}</a>
+          <bb-condition [value]="null" [mine]="book" (changed)="copyChanged()" />
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (list.items().length) {
+  <ul
+    class="bb-busy mt-6 grid gap-4.5"
+    [bbShines]="swapped()"
+    [attr.aria-busy]="list.loading() && !list.loadingMore()"
+    i18n-aria-label="@@trades.listLabel"
+    aria-label="Zahtevi"
+  >
+    @for (card of list.items(); track card.id) {
+      <li>
+        <app-trade-ticket
+          [card]="card"
+          [busy]="busy() === card.id"
+          (accept)="accept(card)"
+          (decline)="decline(card)"
+          (withdraw)="cancel(card)"
+          (answer)="answer(card)"
+          (complete)="complete(card)"
+          (fail)="fail(card)"
+          (copyChanged)="copyChanged()"
+        />
+      </li>
+    }
+  </ul>
+  <bb-load-more [list]="list" skeleton="text" />
+} @else if (list.ready()) {
+  <p class="mt-10 max-w-[460px] text-muted">
+    @if (current() === 'received') {
+      <ng-container i18n="@@trades.emptyReceived"
+        >Još nema zahteva ni ponuda za tebe. Knjigu ponudiš za razmenu na njenoj
+        stranici.</ng-container
+      >
+    } @else {
+      <ng-container i18n="@@trades.emptySent"
+        >Još nema poslatih zahteva. U „Sve razmene“ ili na stranici knjige možeš zatražiti
+        razmenu.</ng-container
+      >
+    }
+  </p>
+} @else if (list.pending()) {
+  <bb-skeleton class="mt-6" kind="text" [rows]="3" />
+}

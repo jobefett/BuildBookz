@@ -100,6 +100,41 @@ blockquote {
   overflow-wrap: break-word;
   white-space: pre-line;
 }
+/* the book in return that is still to be chosen */
+.none.choose {
+  border-color: var(--bb-accent-text);
+  color: var(--bb-accent-text);
+}
+/* an answer to confirm, a trade that did not happen */
+.info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 64ch;
+  margin-top: 16px;
+  padding: 11px 14px;
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface-2);
+  color: var(--bb-ink-2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.info > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--icon, var(--bb-muted));
+}
+.info b {
+  color: var(--bb-ink);
+}
+.info[data-tone='you'] {
+  --icon: var(--bb-wait);
+  background: color-mix(in oklab, var(--bb-wait) 12%, transparent);
+}
+.info[data-tone='bad'] {
+  --icon: var(--bb-danger);
+  background: color-mix(in oklab, var(--bb-danger) 9%, transparent);
+}
 .contact {
   display: flex;
   align-items: flex-start;
@@ -147,6 +182,10 @@ blockquote {
   background: color-mix(in oklab, var(--bb-ok) 15%, transparent);
   color: var(--bb-ok);
 }
+[data-status='failed'] {
+  background: color-mix(in oklab, var(--bb-danger) 13%, transparent);
+  color: var(--bb-danger);
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -157,6 +196,7 @@ blockquote {
   width: 100%;
   font-size: 14.5px;
 }
+
 .over .cover {
   opacity: 0.75;
 }

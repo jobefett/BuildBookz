@@ -4,8 +4,21 @@ import { Auth } from '../auth/auth';
 import { type Condition, toCondition } from '../books/conditions';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { Supabase } from '../supabase/supabase';
+import { NONE_WAITING, type TradesWaiting, tradesWaiting } from './trades-waiting';
 
-export type TradeStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'completed';
+export type { TradesWaiting } from './trades-waiting';
+
+export type TradeStatus =
+  'pending' | 'accepted' | 'declined' | 'cancelled' | 'completed' | 'failed';
+/** Why a reader says an accepted trade did not happen. */
+export type FailReason = 'condition' | 'wrong_book' | 'no_show' | 'quit' | 'other';
+export const FAIL_REASONS: readonly FailReason[] = [
+  'condition',
+  'wrong_book',
+  'no_show',
+  'quit',
+  'other',
+];
 /** received: the other reader started the request; sent: the signed-in reader did. */
 export type TradeDirection = 'received' | 'sent';
 /** owner: gives the book; requester: receives it (and may give a book in return). */
@@ -33,6 +46,12 @@ export type TradeCopy = TradeBook & {
 export interface TradeCard {
   id: string;
   status: TradeStatus;
+  /** Nothing goes back for the book: asked for as a gift, or given away by its owner. */
+  gift: boolean;
+  /** The requester chose the book they give in answer to the owner's offer. */
+  answered: boolean;
+  /** Why the trade did not happen, and whether the signed-in reader said so. */
+  failure: { byMe: boolean; reason: FailReason; note: string | null } | null;
   direction: TradeDirection;
   /** The signed-in reader's side: owner gives `book`, requester receives it. */
   role: TradeRole;
@@ -55,12 +74,30 @@ export interface TradeCard {
   contact: string | null;
 }
 
+/** A request offers one of the reader's books, or asks for the book as a gift. */
 export interface TradeRequestInput {
   ownerId: string;
   bookId: string;
   offeredBookId?: string | null;
+  gift?: boolean;
   note?: string | null;
 }
+
+/**
+ * An owner's offer: a gift, one of the other reader's trade books in return, or neither (the
+ * other reader then chooses one of their own books when they answer).
+ */
+export interface TradeOfferInput {
+  offeredBookId?: string | null;
+  gift?: boolean;
+  note?: string | null;
+}
+
+/** One of a reader's own books that they may give in a trade. */
+export type OwnBook = TradeBook & {
+  forTrade: boolean;
+  condition: Condition | null;
+};
 
 /**
  * The signed-in reader's open (pending) requests, keyed by pairKey(other reader, book): asked
@@ -98,6 +135,8 @@ export interface WishedOffer {
 
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const NO_OPEN: OpenRequests = { asked: new Map(), offered: new Map() };
+const SHELF_COLUMNS =
+  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, available_for_trade, condition';
 
 /**
  * Trade requests (table trade_requests, view trade_cards) and the reader's own trade contact
@@ -109,37 +148,78 @@ export class Trades {
   private readonly supabase = inject(Supabase);
   private readonly auth = inject(Auth);
 
-  /** Asks an owner for a book they offer for trade; true when it was stored. */
+  /**
+   * Asks an owner for a book they offer for trade, with a book in return or as a gift; true when
+   * it was stored.
+   */
   async request(input: TradeRequestInput): Promise<boolean> {
     const me = this.auth.user()?.id;
-    if (!me || me === input.ownerId) return false;
+    const offered = input.gift ? null : input.offeredBookId || null;
+    if (!me || me === input.ownerId || (!offered && !input.gift)) return false;
     const { error } = await this.supabase.db.from('trade_requests').insert({
       requester_id: me,
       owner_id: input.ownerId,
       book_id: input.bookId,
-      offered_book_id: input.offeredBookId || null,
+      offered_book_id: offered,
+      gift: !offered,
       note: input.note?.trim() || null,
     });
     return !error;
   }
 
   /** The owner offers a book they own to a reader who wishes for it; true when it was stored. */
-  async offer(requesterId: string, bookId: string, note?: string | null): Promise<boolean> {
+  async offer(requesterId: string, bookId: string, input: TradeOfferInput = {}): Promise<boolean> {
     const me = this.auth.user()?.id;
     if (!me || me === requesterId) return false;
+    const gift = !!input.gift;
     const { error } = await this.supabase.db.from('trade_requests').insert({
       requester_id: requesterId,
       owner_id: me,
       book_id: bookId,
       initiator: 'owner',
-      note: note?.trim() || null,
+      offered_book_id: gift ? null : input.offeredBookId || null,
+      gift,
+      note: input.note?.trim() || null,
     });
     return !error;
   }
 
-  /** The reader a request was made to accepts or declines it (RLS checks the side). */
+  /**
+   * The reader a request was made to accepts or declines it; the owner accepts or declines the
+   * book chosen in answer to their offer (RLS checks the side).
+   */
   respond(id: string, answer: 'accepted' | 'declined'): Promise<boolean> {
     return this.setStatus(id, answer);
+  }
+
+  /** The reader answers an owner's offer with the book they give in return. */
+  async answer(id: string, bookId: string): Promise<boolean> {
+    if (!this.auth.user()) return false;
+    const { error, count } = await this.supabase.db
+      .from('trade_requests')
+      .update({ offered_book_id: bookId }, { count: 'exact' })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .is('offered_book_id', null);
+    return !error && count === 1;
+  }
+
+  /** Either side of an accepted trade says it did not happen; it ends for both. */
+  async fail(id: string, reason: FailReason, note?: string | null): Promise<boolean> {
+    if (!this.auth.user()) return false;
+    const { error, count } = await this.supabase.db
+      .from('trade_requests')
+      .update(
+        {
+          status: 'failed',
+          failed_reason: reason,
+          failed_note: reason === 'other' ? note?.trim() || null : null,
+        },
+        { count: 'exact' },
+      )
+      .eq('id', id)
+      .eq('status', 'accepted');
+    return !error && count === 1;
   }
 
   /** The reader who started a request takes it back (RLS checks the side). */
@@ -247,48 +327,79 @@ export class Trades {
     });
   }
 
-  /** The signed-in reader's own books offered for trade (to offer in return), by title. */
-  myTradeBooks(): Promise<TradeBook[]> {
-    return this.offeredByMe(false);
+  /**
+   * Every book the signed-in reader owns, to give in return: those offered for trade first, then
+   * by title.
+   */
+  async myBooks(): Promise<OwnBook[]> {
+    const me = this.auth.user()?.id;
+    return me ? this.ownBooks(me, false) : [];
+  }
+
+  /** The books another reader offers for trade, for an owner to ask for one of them, by title. */
+  async tradeBooksOf(readerId: string): Promise<OwnBook[]> {
+    return this.auth.user() ? this.ownBooks(readerId, true) : [];
+  }
+
+  private async ownBooks(readerId: string, onlyForTrade: boolean): Promise<OwnBook[]> {
+    if (!this.supabase.client) return [];
+    let query = this.supabase.db
+      .from('shelf_entries')
+      .select(SHELF_COLUMNS)
+      .eq('user_id', readerId)
+      .eq('status', 'owned');
+    if (onlyForTrade) query = query.eq('available_for_trade', true);
+    const { data } = await query
+      .order('available_for_trade', { ascending: false })
+      .order('title', { ascending: true })
+      .limit(500);
+    return (data ?? []).flatMap(
+      ({ book_id, slug, title, authors, available_for_trade, condition, ...look }) =>
+        book_id && slug && title
+          ? [
+              {
+                id: book_id,
+                slug,
+                title,
+                authors: authors ?? [],
+                ...look,
+                forTrade: !!available_for_trade,
+                condition: toCondition(condition),
+              },
+            ]
+          : [],
+    );
   }
 
   /** The signed-in reader's offers from before conditions existed: nothing says what they are like. */
   async withoutCondition(): Promise<TradeBook[]> {
     const me = this.auth.user()?.id;
     if (!me || !this.supabase.client) return [];
-    return this.supabase.cached(`trades.unsaid.${me}`, () => this.offeredByMe(true));
-  }
-
-  private async offeredByMe(onlyWithoutCondition: boolean): Promise<TradeBook[]> {
-    const me = this.auth.user()?.id;
-    if (!me || !this.supabase.client) return [];
-    let query = this.supabase.db
-      .from('shelf_entries')
-      .select('book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages')
-      .eq('user_id', me)
-      .eq('status', 'owned')
-      .eq('available_for_trade', true);
-    if (onlyWithoutCondition) query = query.is('condition', null);
-    const { data } = await query.order('title', { ascending: true }).limit(200);
-    return (data ?? []).flatMap(({ book_id, slug, title, authors, ...look }) =>
-      book_id && slug && title
-        ? [{ id: book_id, slug, title, authors: authors ?? [], ...look }]
-        : [],
-    );
-  }
-
-  /** Requests and offers waiting for the signed-in reader's answer (the menu badge). */
-  async incomingCount(): Promise<number> {
-    const me = this.auth.user()?.id;
-    if (!me || !this.supabase.client) return 0;
-    const { count } = await this.supabase.db
-      .from('trade_requests')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending')
-      .or(
-        `and(initiator.eq.requester,owner_id.eq.${me}),and(initiator.eq.owner,requester_id.eq.${me})`,
+    return this.supabase.cached(`trades.unsaid.${me}`, async () => {
+      const { data } = await this.supabase.db
+        .from('shelf_entries')
+        .select('book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages')
+        .eq('user_id', me)
+        .eq('status', 'owned')
+        .eq('available_for_trade', true)
+        .is('condition', null)
+        .order('title', { ascending: true })
+        .limit(200);
+      return (data ?? []).flatMap(({ book_id, slug, title, authors, ...look }) =>
+        book_id && slug && title
+          ? [{ id: book_id, slug, title, authors: authors ?? [], ...look }]
+          : [],
       );
-    return count ?? 0;
+    });
+  }
+
+  /**
+   * What waits for the signed-in reader (the menu badge): requests and offers to answer
+   * (received), and books other readers chose in answer to the reader's offers (sent).
+   */
+  async waiting(): Promise<TradesWaiting> {
+    const me = this.auth.user()?.id;
+    return me ? tradesWaiting(this.supabase, me) : NONE_WAITING;
   }
 
   /** The signed-in reader's own trade contact ('' when there is none). */
@@ -331,6 +442,11 @@ export class Trades {
 interface CardRow {
   id: string;
   status: TradeStatus;
+  gift: boolean | null;
+  answered: boolean | null;
+  failed_by_me: boolean | null;
+  failed_reason: string | null;
+  failed_note: string | null;
   direction: TradeDirection;
   my_role: TradeRole;
   initiator: TradeRole;
@@ -366,10 +482,18 @@ interface CardRow {
   other_contact: string | null;
 }
 
+function toFailReason(value: string | null): FailReason | null {
+  return FAIL_REASONS.find((reason) => reason === value) ?? null;
+}
+
 function toCard(row: CardRow): TradeCard {
+  const reason = row.status === 'failed' ? toFailReason(row.failed_reason) : null;
   return {
     id: row.id,
     status: row.status,
+    gift: !!row.gift,
+    answered: !!row.answered,
+    failure: reason ? { byMe: !!row.failed_by_me, reason, note: row.failed_note } : null,
     direction: row.direction,
     role: row.my_role,
     initiator: row.initiator,

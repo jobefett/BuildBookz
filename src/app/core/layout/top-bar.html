@@ -44,7 +44,7 @@
           @if (group.id === 'social' && !auth.signedIn()) {
             <p class="guest-note">
               <ng-container i18n="@@nav.guestNote"
-                >Posle prijave ovde su i tvoja biblioteka, prijatelji, poruke i sličan
+                >Posle prijave ovde su i tvoja biblioteka, razmene, prijatelji, poruke i sličan
                 ukus.</ng-container
               >
               &ngsp;<a class="bb-link" routerLink="/login" i18n="@@nav.guestNote.signIn"
@@ -123,6 +123,10 @@
           <a class="item" routerLink="/library">
             <svg lucideLibrary class="size-[18px]" aria-hidden="true"></svg>
             <span i18n="@@nav.library">Moja biblioteka</span>
+          </a>
+          <a class="item" routerLink="/trades/mine">
+            <svg [lucideIcon]="ticket" class="size-[18px]" aria-hidden="true"></svg>
+            <span i18n="@@nav.myTrades">Moje razmene</span>
           </a>
           <button type="button" class="item" (click)="signedOut.emit()">
             <svg lucideLogOut class="size-[18px]" aria-hidden="true"></svg>

@@ -6,6 +6,7 @@ import {
   reviewSchema,
   signUpSchema,
   tradeContactSchema,
+  tradeFailNoteSchema,
   tradeRequestSchema,
   usernameSchema,
 } from './schemas';
@@ -58,10 +59,11 @@ describe('validation schemas', () => {
     expect(reviewSchema.safeParse({ rating: 5, body: ` ${'a'.repeat(4000)} ` }).success).toBe(true);
   });
   it('limits trade notes and contacts like the database does', () => {
-    expect(tradeRequestSchema.parse({ offered: '', note: '  Hi  ' }).note).toBe('Hi');
-    expect(tradeRequestSchema.safeParse({ offered: '', note: 'x'.repeat(501) }).success).toBe(
-      false,
-    );
+    expect(tradeRequestSchema.parse({ note: '  Hi  ' }).note).toBe('Hi');
+    expect(tradeRequestSchema.safeParse({ note: 'x'.repeat(501) }).success).toBe(false);
+    expect(tradeFailNoteSchema.parse('  Nije došao.  ')).toBe('Nije došao.');
+    expect(tradeFailNoteSchema.safeParse('   ').success).toBe(false);
+    expect(tradeFailNoteSchema.safeParse('x'.repeat(201)).success).toBe(false);
     expect(tradeContactSchema.parse('  @me ')).toBe('@me');
     expect(tradeContactSchema.safeParse('x'.repeat(201)).success).toBe(false);
   });

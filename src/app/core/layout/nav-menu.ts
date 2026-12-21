@@ -5,7 +5,7 @@ import {
   LucideBookOpen,
   LucideChartColumn,
   LucideHouse,
-  type LucideIcon,
+  type LucideIconInput,
   LucideLibrary,
   LucideMessageCircle,
   LucideUser,
@@ -15,12 +15,15 @@ import {
 
 import { Auth } from '../auth/auth';
 import { Badges } from '../social/badges';
+import { TICKET_ICON } from './icons';
 import { NavHistory } from './nav-history';
 
 export interface NavItem {
   path: string;
   label: string;
-  icon: LucideIcon;
+  /** Where the label would be too long (the bottom bar on phones). */
+  short?: string;
+  icon: LucideIconInput;
   /** One line that says what is there. */
   text: string;
   /** Which count of things waiting for the reader the item shows. */
@@ -94,10 +97,11 @@ export class NavMenu {
           text: $localize`:@@nav.profile.text:Kako te vide drugi čitaoci`,
         },
         {
-          path: '/similar',
-          label: $localize`:@@nav.similar:Sličan ukus`,
-          icon: LucideBlend,
-          text: $localize`:@@nav.similar.text:Ljudi i knjige po tvom ukusu`,
+          path: '/trades/mine',
+          label: $localize`:@@nav.myTrades:Moje razmene`,
+          icon: TICKET_ICON,
+          text: $localize`:@@nav.myTrades.text:Primljeni i poslati zahtevi`,
+          badge: 'trades',
         },
       ],
     },
@@ -113,11 +117,17 @@ export class NavMenu {
           badge: 'friends',
         },
         {
+          path: '/similar',
+          label: $localize`:@@nav.similar:Sličan ukus`,
+          icon: LucideBlend,
+          text: $localize`:@@nav.similar.text:Ljudi i knjige po tvom ukusu`,
+        },
+        {
           path: '/trades',
-          label: $localize`:@@nav.trades:Razmene`,
+          label: $localize`:@@nav.allTrades:Sve razmene`,
+          short: $localize`:@@nav.trades:Razmene`,
           icon: LucideArrowLeftRight,
-          text: $localize`:@@nav.trades.text:Šta se nudi i šta se traži`,
-          badge: 'trades',
+          text: $localize`:@@nav.allTrades.text:Šta svi čitaoci nude i traže`,
           public: true,
         },
         {

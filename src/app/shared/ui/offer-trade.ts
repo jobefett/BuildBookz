@@ -28,7 +28,7 @@ import { openTradeDialog } from './open-trade-dialog';
       @case ('owner') {
         <a
           class="bb-btn bb-btn-sm bb-btn-done"
-          routerLink="/trades"
+          routerLink="/trades/mine"
           [queryParams]="{ tab: 'sent' }"
           i18n="@@book.offerSent"
           >Ponuda poslata</a
@@ -37,7 +37,7 @@ import { openTradeDialog } from './open-trade-dialog';
       @case ('requester') {
         <a
           class="bb-btn bb-btn-sm bb-btn-done"
-          routerLink="/trades"
+          routerLink="/trades/mine"
           [queryParams]="{ tab: 'received' }"
           i18n="@@book.offerAsked"
           >Traži je od tebe</a

@@ -21,12 +21,8 @@ export async function openTradeDialog(
     backdropClass: 'bb-backdrop',
     panelClass: 'bb-dialog-panel',
     ariaLabelledBy: 'trade-title',
-    autoFocus:
-      data.mode === 'ask'
-        ? '#trade-offered'
-        : data.condition
-          ? '#trade-note'
-          : '#condition-like_new',
+    // the form comes once the books are known, and the dialog then focuses its first choice
+    autoFocus: 'dialog',
   });
   return (await firstValueFrom(ref.closed, { defaultValue: false })) ?? false;
 }

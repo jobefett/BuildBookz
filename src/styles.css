@@ -884,6 +884,24 @@
     gap: 10px;
     margin-bottom: 7px;
   }
+  /* next to the tabs: the way to a related page ("Moje razmene", "Sve razmene →") */
+  .bb-page-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: var(--bb-radius);
+    color: var(--bb-ink);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .bb-page-link:hover {
+    background: var(--bb-hover);
+  }
+  .bb-page-link svg {
+    color: var(--bb-accent-text);
+  }
   @media (max-width: 860px) {
     .bb-tabs-row {
       flex-direction: column;

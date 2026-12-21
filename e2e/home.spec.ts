@@ -103,6 +103,8 @@ test('the database refuses nothing a page asks for', async ({ page }) => {
     '/friends',
     '/trades',
     '/trades?tab=offers',
+    '/trades/mine',
+    '/trades/mine?tab=sent',
     '/messages',
     '/u/ana.cita',
     '/search?q=dina',

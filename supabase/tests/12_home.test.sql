@@ -122,9 +122,9 @@ select is(
   array['feed-1 +1'], 'only wished books that somebody offers, each once');
 select is(
   (select open_initiator from public.wished_offers()), null, 'no open request yet');
-insert into public.trade_requests (requester_id, owner_id, book_id) values
+insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
   ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000004',
-   '10000000-0000-4000-8000-0000000000a1');
+   '10000000-0000-4000-8000-0000000000a1', true);
 select is(
   (select row(owner_username, open_initiator)::text from public.wished_offers()),
   (select format('(%s,requester)', username) from public.profiles

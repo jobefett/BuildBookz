@@ -156,6 +156,7 @@ for (const theme of ['light', 'dark'] as const) {
         '/sr/library',
         '/sr/books/solaris',
         '/sr/trades',
+        '/sr/trades/mine',
         '/sr/similar',
         '/sr/friends',
       ])
