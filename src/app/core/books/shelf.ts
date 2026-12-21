@@ -11,7 +11,6 @@ export type ShelfStatus = 'owned' | 'wishlist';
 /** The signed-in reader's copy of one book (a row of user_books). */
 export interface MyEntry {
   status: ShelfStatus;
-  read: boolean;
   available_for_trade: boolean;
   /** Said when the copy is offered, then kept; null when it was never offered. */
   condition: Condition | null;
@@ -24,8 +23,8 @@ export interface LibraryEntry extends MyEntry {
   book: ListBook;
 }
 
-/** Which part of a shelf to list: owned, read, wished-for or offered books. */
-export type ShelfGroup = 'owned' | 'read' | 'wish' | 'trade';
+/** Which part of a shelf to list: owned, wished-for or offered books. */
+export type ShelfGroup = 'owned' | 'wish' | 'trade';
 export type ShelfSort = 'added' | 'title' | 'author' | 'rating';
 
 /** The genres of each part of a shelf, the most frequent first. */
@@ -41,7 +40,7 @@ export interface ShelfQuery {
 
 export type ShelfChange = Partial<MyEntry>;
 
-const ENTRY_COLUMNS = 'status, read, available_for_trade, condition';
+const ENTRY_COLUMNS = 'status, available_for_trade, condition';
 
 /**
  * The signed-in reader's shelf. Writes only ever touch their own rows (RLS checks
@@ -135,7 +134,6 @@ export class Shelf {
       let request = this.supabase.db.from('shelf_entries').select(SHELF_COLUMNS);
       request = request.eq('user_id', userId);
       if (group === 'owned') request = request.eq('status', 'owned');
-      if (group === 'read') request = request.eq('read', true);
       if (group === 'wish') request = request.eq('status', 'wishlist');
       if (group === 'trade') request = request.eq('available_for_trade', true);
       if (genre) request = request.contains('genres', [genre]);
@@ -159,11 +157,11 @@ export class Shelf {
 
   /** How many books of each genre a reader has in every part of the shelf. */
   async genres(userId: string): Promise<ShelfGenres> {
-    if (!this.supabase.client) return { owned: [], read: [], wish: [], trade: [] };
+    if (!this.supabase.client) return { owned: [], wish: [], trade: [] };
     return this.supabase.cached(`shelf.genres.${userId}`, async () => {
       const { data } = await this.supabase.db
         .from('shelf_genre_counts')
-        .select('genre, owned_count, read_count, wish_count, trade_count')
+        .select('genre, owned_count, wish_count, trade_count')
         .eq('user_id', userId);
       const part = (count: (row: NonNullable<typeof data>[number]) => number | null) =>
         (data ?? [])
@@ -174,7 +172,6 @@ export class Shelf {
           .sort((a, b) => b.book_count - a.book_count || a.genre.localeCompare(b.genre));
       return {
         owned: part((row) => row.owned_count),
-        read: part((row) => row.read_count),
         wish: part((row) => row.wish_count),
         trade: part((row) => row.trade_count),
       };
@@ -183,12 +180,11 @@ export class Shelf {
 }
 
 const SHELF_COLUMNS =
-  'book_id, status, read, available_for_trade, condition, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres';
+  'book_id, status, available_for_trade, condition, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres';
 
 function toLibraryEntry(row: {
   book_id: string | null;
   status: string | null;
-  read: boolean | null;
   available_for_trade: boolean | null;
   condition: string | null;
   created_at: string | null;
@@ -207,7 +203,6 @@ function toLibraryEntry(row: {
     {
       ...toEntry({
         status: row.status ?? 'owned',
-        read: !!row.read,
         available_for_trade: !!row.available_for_trade,
         condition: row.condition,
       }),
@@ -230,13 +225,11 @@ function toLibraryEntry(row: {
 
 function toEntry(row: {
   status: string;
-  read: boolean;
   available_for_trade: boolean;
   condition: string | null;
 }): MyEntry {
   return {
     status: row.status === 'wishlist' ? 'wishlist' : 'owned',
-    read: row.read,
     available_for_trade: row.available_for_trade,
     condition: toCondition(row.condition),
   };

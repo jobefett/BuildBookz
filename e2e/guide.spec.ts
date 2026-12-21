@@ -1,14 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { openHydrated, shelve, signIn } from './support';
+import { openHydrated, signIn } from './support';
 
 // These visitors have not closed the guide yet (the other tests start with it closed).
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const PRINCE = '10000000-0000-4000-8000-000000000014';
-
-test('a guest walks through the guide; the chosen book waits for the new account', async ({
+test('a guest walks through the guide, which keeps nothing but that it was closed', async ({
   page,
 }) => {
   await openHydrated(page, '/sr/');
@@ -19,7 +17,7 @@ test('a guest walks through the guide; the chosen book waits for the new account
 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
-    `${title} je na tvojoj polici.`,
+    `Ovako ${title} stoji na tvojoj polici.`,
   );
   await expect(dialog.getByText('Katalog svih polica')).toBeVisible();
   const axe = await new AxeBuilder({ page })
@@ -39,14 +37,10 @@ test('a guest walks through the guide; the chosen book waits for the new account
     .click();
   await expect(dialog.getByRole('heading', { name: 'Nađete se i zamenite.' })).toBeVisible();
 
-  await dialog.getByRole('link', { name: `Napravi nalog, ${title} te čeka` }).click();
+  await dialog.getByRole('link', { name: 'Napravi nalog' }).click();
   await expect(page).toHaveURL(/\/sr\/register$/);
   await expect(dialog).toHaveCount(0);
-  const kept = await page.evaluate(() => [
-    localStorage.getItem('bb-guide'),
-    JSON.parse(localStorage.getItem('bb-guide-book') ?? 'null')?.title,
-  ]);
-  expect(kept).toEqual(['closed', title]);
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ 'bb-guide': 'closed' });
 });
 
 test('× closes the guide for good and shows where it waits', async ({ page }) => {
@@ -63,14 +57,12 @@ test('× closes the guide for good and shows where it waits', async ({ page }) =
   await expect(invite).toHaveCount(0);
 });
 
-test('a reader starts the guide from the settings; a guest’s choice lands on the shelf', async ({
+test('a reader starts the guide from the settings; the book they choose stays off the shelf', async ({
   page,
   isMobile,
 }) => {
-  // one sign-in for both parts (the local auth server limits sign-ins per minute)
   await signIn(page, isMobile ? 'jelena@example.test' : 'milica@example.test');
 
-  // from the settings, without keeping anything
   await openHydrated(page, '/sr/books');
   if (isMobile) {
     await page.getByRole('button', { name: 'Meni' }).click();
@@ -80,9 +72,14 @@ test('a reader starts the guide from the settings; a guest’s choice lands on t
   }
   await page.getByRole('button', { name: /Kako radi BuildBookz/ }).click();
   const invite = page.getByRole('region', { name: 'Koju od ovih imaš kod kuće?' });
-  await invite.getByRole('button', { name: 'Nijednu, ali pokaži mi' }).click();
+  // only books the reader does not keep are offered
+  const first = invite.getByRole('button', { name: /^Imam „/ }).first();
+  const title = (await first.getAttribute('aria-label'))!.slice('Imam „'.length, -1);
+  await first.click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { level: 2 })).toContainText(/^Recimo da imaš /);
+  await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
+    `Ovako ${title} stoji na tvojoj polici.`,
+  );
   await dialog.getByRole('button', { name: 'Ko je traži?' }).click();
   await dialog
     .getByRole('button', { name: /^Biram „/ })
@@ -92,25 +89,7 @@ test('a reader starts the guide from the settings; a guest’s choice lands on t
   await expect(page).toHaveURL(/\/sr\/books\/add$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dodaj knjigu');
 
-  // the book chosen as a guest goes on the shelf on the home page;
-  // a book no other test counts, and each project has its own reader
-  await shelve(page, 'prince', 'none');
-  await page.evaluate(
-    (id) =>
-      localStorage.setItem(
-        'bb-guide-book',
-        JSON.stringify({ id, title: 'Mali princ', at: Date.now() }),
-      ),
-    PRINCE,
-  );
-  await openHydrated(page, '/sr/');
-  await expect(page.getByText('Mali princ je na tvojoj polici.')).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Nedavno na tvojoj polici' }).getByRole('link', {
-      name: /Mali princ/,
-    }),
-  ).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('bb-guide-book'))).toBeNull();
-
-  await shelve(page, 'prince', 'none');
+  await openHydrated(page, '/sr/library');
+  await expect(page.getByRole('main').getByRole('list').last()).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: title })).toHaveCount(0);
 });

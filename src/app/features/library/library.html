@@ -4,7 +4,7 @@
     @if (ready() && !empty()) {
       <ng-container i18n="@@library.summary"
         >{{ counts().owned }} {counts().owned, plural, one {knjiga} few {knjige} other {knjiga}} na
-        polici, {{ counts().read }} pročitano, {{ counts().trade }} za razmenu.</ng-container
+        polici, {{ counts().trade }} za razmenu.</ng-container
       >
     } @else {
       <ng-container i18n="@@library.sub">Tvoje knjige, tvoje priče.</ng-container>

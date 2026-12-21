@@ -70,7 +70,7 @@ const ARRIVED_MS = 1000;
 /**
  * One book, in the light of its cover: what it is, how readers rate it, what they wrote, who
  * owns it and who wants it (an owner may offer them their copy), similar books, the signed-in
- * reader's own copy (add as owned or wished, mark as read, offer for trade, remove) and their
+ * reader's own copy (add as owned or wished, offer for trade, remove) and their
  * own rating and review (stars save at once; the text is written in a dialog).
  */
 @Component({
@@ -491,16 +491,6 @@ export class BookPage {
       this.toasts.show(message);
       return true;
     });
-  }
-
-  protected toggleRead(book: Book, entry: MyEntry): Promise<void> {
-    return this.change(
-      book,
-      { read: !entry.read },
-      entry.read
-        ? $localize`:@@book.toast.unread:Označeno kao nepročitano`
-        : $localize`:@@book.toast.read:Označeno kao pročitano`,
-    );
   }
 
   /**

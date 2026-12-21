@@ -7,7 +7,7 @@ import { Shelf, type ShelfStatus } from '../../core/books/shelf';
 import { ShelfActions, type ShelfActionChange } from './shelf-actions';
 import { Toasts } from './toast';
 
-const entry = (status: ShelfStatus) => ({ status, read: false, available_for_trade: false });
+const entry = (status: ShelfStatus) => ({ status, available_for_trade: false });
 
 function setup(opts: {
   status: ShelfStatus | null | undefined;

@@ -154,21 +154,6 @@
                   Imam je
                 </button>
               }
-              <button
-                type="button"
-                class="bb-btn"
-                [class.on]="entry.read"
-                [disabled]="busy()"
-                (click)="toggleRead(book, entry)"
-              >
-                @if (entry.read) {
-                  <svg lucideCheck class="size-4.5" aria-hidden="true"></svg>
-                  <ng-container i18n="@@book.isRead">Pročitana</ng-container>
-                  <span class="sr-only" i18n="@@book.isRead.undo">, označi kao nepročitanu</span>
-                } @else {
-                  <ng-container i18n="@@book.markRead">Označi kao pročitanu</ng-container>
-                }
-              </button>
               @if (entry.status === 'owned') {
                 <button
                   type="button"

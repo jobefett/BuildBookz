@@ -88,7 +88,6 @@ export class ProfilePage {
   protected readonly tab = signal<Tab>('owned');
   protected readonly tabs: { id: Tab; label: string }[] = [
     { id: 'owned', label: $localize`:@@profile.tab.owned:Polica` },
-    { id: 'read', label: $localize`:@@profile.tab.read:Pročitano` },
     { id: 'trade', label: $localize`:@@profile.tab.trade:Za razmenu` },
     { id: 'wish', label: $localize`:@@profile.tab.wish:Želi` },
     { id: 'reviews', label: $localize`:@@profile.tab.reviews:Recenzije` },
@@ -191,7 +190,6 @@ export class ProfilePage {
     const counts = this.loaded.value()?.counts;
     return {
       owned: counts?.owned_count ?? 0,
-      read: counts?.read_count ?? 0,
       trade: counts?.trade_count ?? 0,
       wish: counts?.wishlist_count ?? 0,
       reviews: counts?.review_count ?? 0,

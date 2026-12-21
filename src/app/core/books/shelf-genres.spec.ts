@@ -11,9 +11,8 @@ describe('shelfGenreFilter', () => {
         { genre: 'science_fiction', book_count: 12 },
         { genre: 'classics', book_count: 5 },
       ],
-      read: [{ genre: 'classics', book_count: 16 }],
       wish: [],
-      trade: [],
+      trade: [{ genre: 'classics', book_count: 16 }],
     };
     TestBed.configureTestingModule({
       providers: [{ provide: Shelf, useValue: { genres: async () => genres } }],
@@ -43,7 +42,7 @@ describe('shelfGenreFilter', () => {
       TestBed.tick();
       expect(filter.genres()).toHaveLength(2);
     });
-    group.set('read');
+    group.set('trade');
     expect(filter.genres()).toEqual([]);
   });
 

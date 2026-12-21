@@ -21,7 +21,6 @@ export interface ReaderCounts {
   book_count: number;
   owned_count: number;
   wishlist_count: number;
-  read_count: number;
   trade_count: number;
   review_count: number;
 }
@@ -84,8 +83,7 @@ export interface ReaderFilter {
 }
 
 const CARD_COLUMNS = 'id, username, display_name, city, avatar_url, book_count';
-const COUNT_COLUMNS =
-  'book_count, owned_count, wishlist_count, read_count, trade_count, review_count';
+const COUNT_COLUMNS = 'book_count, owned_count, wishlist_count, trade_count, review_count';
 /** Books on a shelf in miniature: on a similar reader's or a friend's card, and on others. */
 const SHARED_SHELF = 40;
 const SHELF = 30;
@@ -191,7 +189,6 @@ export class Readers {
             book_count: data.book_count ?? 0,
             owned_count: data.owned_count ?? 0,
             wishlist_count: data.wishlist_count ?? 0,
-            read_count: data.read_count ?? 0,
             trade_count: data.trade_count ?? 0,
             review_count: data.review_count ?? 0,
           }

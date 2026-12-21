@@ -8,13 +8,16 @@
   background: var(--c1);
   container-type: inline-size;
 }
-/* a cloth board with the title, a short line in the accent colour and the author */
+/*
+ * a cloth board with the title, a short line in the accent colour and the author; a list that
+ * puts buttons on the cover's top corner moves the title under them (--bb-drawn-top)
+ */
 .drawn {
   position: absolute;
   inset: 0;
   display: grid;
   align-content: space-between;
-  padding: 13cqi 11cqi 11cqi 13cqi;
+  padding: var(--bb-drawn-top, 13cqi) 11cqi 11cqi 13cqi;
   background: linear-gradient(
     160deg,
     color-mix(in oklab, var(--c1) 92%, #fff),

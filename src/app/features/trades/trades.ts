@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   resource,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
@@ -192,6 +194,14 @@ export class Trades {
     onReturn(() => {
       const all = [this.countsOf, this.sentOf, this.openOf, this.myContact, this.unsaidOf];
       for (const each of all) each.reload();
+    });
+    // another tab loads its list again, so the counts on the tabs must come again with it:
+    // a book offered or wished for meanwhile is in the list and must be in its count too
+    let shown: TradesTab | undefined;
+    effect(() => {
+      const tab = this.current();
+      if (shown !== undefined && shown !== tab) untracked(() => this.countsOf.reload());
+      shown = tab;
     });
   }
 

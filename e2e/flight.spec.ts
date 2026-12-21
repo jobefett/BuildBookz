@@ -59,13 +59,11 @@ test('a cover flies from the list to its place on the book page', async ({ page 
 test('going back shows the list as it was left, not a new one', async ({ page }) => {
   await signIn(page, 'boban@example.test');
   await openHydrated(page, '/sr/library');
-  // a part of the shelf that is not in the address, a filter, and a place further down
-  await page.getByRole('tab', { name: /Pročitano/ }).click();
-  await expect(page.getByRole('tab', { name: /Pročitano/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  // an order that is not in the address, and a place further down
+  const order = page.getByRole('combobox', { name: 'Redosled' });
+  await order.selectOption({ label: 'Po naslovu' });
   const list = page.getByRole('main').getByRole('list').last();
+  await expect(list.getByRole('link').first()).toHaveAccessibleName(/^1984/);
   const link = list.getByRole('link').last();
   await page.evaluate(() => {
     const row = document.querySelector('main [data-book]');
@@ -84,15 +82,14 @@ test('going back shows the list as it was left, not a new one', async ({ page })
     const place = await page.evaluate(() => (window as unknown as { place: number }).place);
     expect(place).toBeGreaterThan(0);
     await expect(page.getByRole('tablist', { name: 'O knjizi' })).toBeVisible();
+    // the book page's own placeholders go first: only the way back is measured
+    await expect(page.locator('main bb-skeleton')).toHaveCount(0);
     await page.evaluate(() => Object.assign(window, { skeletons: 0 }));
     if (back === 'browser') await page.goBack();
     else await page.getByRole('link', { name: 'Nazad: Moja biblioteka' }).click();
     await expect(page).toHaveURL(/\/sr\/library$/);
     await expect(page).toHaveTitle(/Moja biblioteka/);
-    await expect(page.getByRole('tab', { name: /Pročitano/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    await expect(order).toHaveValue('title');
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(place);
     // the very same elements, and no placeholder in between
     expect(
