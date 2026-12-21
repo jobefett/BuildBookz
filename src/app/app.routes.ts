@@ -1,5 +1,11 @@
 import { Injector, inject } from '@angular/core';
-import type { CanDeactivateFn, ResolveFn, Routes } from '@angular/router';
+import {
+  type CanActivateFn,
+  type CanDeactivateFn,
+  type ResolveFn,
+  Router,
+  type Routes,
+} from '@angular/router';
 
 import {
   redirectToOwnProfile,
@@ -30,6 +36,15 @@ const bookFlightBack: CanDeactivateFn<unknown> = async (_page, route, _state, ne
   const { BookFlight } = await import('./shared/ui/book-flight');
   await injector.get(BookFlight).back(route.params['slug']);
   return true;
+};
+
+/** The reader's own requests had tabs of "Razmene" (`?tab=received|sent`); they have a page now. */
+const oldTradeTabs: CanActivateFn = (route) => {
+  const tab = route.queryParamMap.get('tab');
+  if (tab !== 'received' && tab !== 'sent') return true;
+  return inject(Router).createUrlTree(['/trades/mine'], {
+    queryParams: tab === 'sent' ? { tab } : {},
+  });
 };
 
 // `keep`: Back shows the page as the reader left it (see KeptPages)
@@ -135,9 +150,19 @@ export const routes: Routes = [
         data: { noindex: true, keep: true },
       },
       {
+        path: 'trades/mine',
+        canActivate: [requireAuth],
+        loadComponent: () => import('./features/trades/my-trades').then((m) => m.MyTrades),
+        title: $localize`:@@title.myTrades:Moje razmene · BuildBookz`,
+        data: { noindex: true, keep: true },
+      },
+      {
         path: 'trades',
+        canActivate: [oldTradeTabs],
+        // also when only `?tab=` changes, as from an old link inside the app
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         loadComponent: () => import('./features/trades/trades').then((m) => m.Trades),
-        title: $localize`:@@title.trades:Razmene · BuildBookz`,
+        title: $localize`:@@title.trades:Sve razmene · BuildBookz`,
         data: { noindex: true, keep: true },
       },
       {

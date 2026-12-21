@@ -35,7 +35,7 @@ export interface TradeOwner {
       @case ('requester') {
         <a
           class="bb-btn bb-btn-sm bb-btn-done"
-          routerLink="/trades"
+          routerLink="/trades/mine"
           [queryParams]="{ tab: 'sent' }"
           i18n="@@book.tradeAsked"
           >Zahtev poslat</a
@@ -44,7 +44,7 @@ export interface TradeOwner {
       @case ('owner') {
         <a
           class="bb-btn bb-btn-sm bb-btn-done"
-          routerLink="/trades"
+          routerLink="/trades/mine"
           [queryParams]="{ tab: 'received' }"
           i18n="@@book.tradeOffered"
           >Nudi ti je</a

@@ -91,7 +91,12 @@ export class ReaderHome {
   });
 
   /** Trade requests that wait for the reader's answer. */
-  protected readonly waiting = inject(Badges).tradeRequests;
+  private readonly badges = inject(Badges);
+  protected readonly waiting = this.badges.tradeRequests;
+  /** Where the waiting trades are: answers to give first, then choices to confirm. */
+  protected readonly waitingTab = computed(() =>
+    this.badges.tradesReceived() || !this.badges.tradesSent() ? null : 'sent',
+  );
 
   // the newest books on the reader's own shelf
   private readonly recentOf = resource({

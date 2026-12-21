@@ -17,7 +17,7 @@ import { Router } from '@angular/router';
 import {
   LucideCornerDownLeft,
   LucideDynamicIcon,
-  type LucideIcon,
+  type LucideIconInput,
   LucideSearch,
   LucideX,
 } from '@lucide/angular';
@@ -47,7 +47,7 @@ interface Option {
   book?: BookCard;
   reader?: ReaderCard;
   label?: string;
-  icon?: LucideIcon;
+  icon?: LucideIconInput;
   /** "Potraži i van našeg sajta": the Add a book page looks further. */
   outside?: string;
 }

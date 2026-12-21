@@ -36,9 +36,9 @@ const READER_PAGES = [
   '/sr/people',
   '/sr/friends',
   '/sr/trades',
-  '/sr/trades?tab=sent',
-  '/sr/trades?tab=offers',
   '/sr/trades?tab=wanted',
+  '/sr/trades/mine',
+  '/sr/trades/mine?tab=sent',
   '/sr/messages',
   '/sr/messages?tab=blocked',
   '/sr/messages/jelena',
@@ -171,7 +171,14 @@ for (const theme of ['light', 'dark'] as const) {
  * The other two palettes change only colours, so each page is opened once and its contrast is
  * measured in both themes without loading it again.
  */
-const FEW_PAGES = ['/sr/', '/sr/books', '/sr/books/dune', '/sr/friends', '/sr/trades'];
+const FEW_PAGES = [
+  '/sr/',
+  '/sr/books',
+  '/sr/books/dune',
+  '/sr/friends',
+  '/sr/trades',
+  '/sr/trades/mine',
+];
 
 for (const tone of ['papir', 'mahovina']) {
   for (const reader of [false, true]) {

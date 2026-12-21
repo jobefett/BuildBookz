@@ -63,7 +63,9 @@ test('once a menu is open, the mouse opens the next one by moving to it', async 
   await expect.poll(open).toBe('false,true,false');
   await group('Društvo').hover();
   await expect.poll(open).toBe('false,false,true');
-  await nav(page).getByRole('link', { name: 'Razmene' }).click();
+  await nav(page)
+    .getByRole('link', { name: /^Sve razmene/ })
+    .click();
   await expect(page).toHaveURL(/\/sr\/trades$/);
   await expect.poll(open).toBe('false,false,false');
 });

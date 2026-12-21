@@ -14,6 +14,8 @@ export const SECTION_PATHS = [
   '/profile',
   '/similar',
   '/friends',
+  // before /trades, which would claim it as a page under it
+  '/trades/mine',
   '/trades',
   '/messages',
 ] as const;

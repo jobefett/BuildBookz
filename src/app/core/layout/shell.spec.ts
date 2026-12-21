@@ -77,23 +77,31 @@ describe('Shell menu', () => {
   it('shows a guest only the public pages and a note about the rest', async () => {
     const el = await render(false, null);
     expect(groups(el)).toEqual(['Istraži', 'Društvo']);
-    expect(links(el)).toEqual(['Početna', 'Knjige', 'Čitaoci', 'Statistika', 'Razmene', 'Prijavi']);
+    // "Sve razmene" is the one page of "Društvo" a guest can open
+    expect(links(el)).toEqual(['Početna', 'Knjige', 'Čitaoci', 'Statistika', 'Sve', 'Prijavi']);
     expect(el.querySelector('.guest-note')?.textContent).toContain('Posle prijave');
   });
 
   it('shows a signed-in reader three groups and no note', async () => {
     const el = await render(true, ANA);
     expect(groups(el)).toEqual(['Istraži', 'Moje', 'Društvo']);
-    expect(menu(el).querySelectorAll('[bbDropdownPanel] a')).toHaveLength(9);
+    const panels = [...menu(el).querySelectorAll('[bbDropdownPanel]')];
+    expect(panels.map((panel) => [...panel.querySelectorAll('a')].map(first))).toEqual([
+      ['Knjige', 'Čitaoci', 'Statistika'],
+      ['Moja', 'Moj', 'Moje'],
+      ['Prijatelji', 'Sličan', 'Sve', 'Poruke'],
+    ]);
     expect(el.querySelector('.guest-note')).toBeNull();
   });
 
   it('adds the counts up on a closed group and on "Meni"', async () => {
     const el = await render(true, ANA, [1, 2, 0]);
-    const social = [...menu(el).querySelectorAll('button')].at(-1)!;
-    expect(social.getAttribute('aria-expanded')).toBe('false');
-    expect(social.querySelector('.dot')).not.toBeNull();
-    expect(social.querySelector('.sr-only')?.textContent).toMatch(/\(3 /);
+    const [, mine, social] = [...menu(el).querySelectorAll('button')];
+    expect(social!.getAttribute('aria-expanded')).toBe('false');
+    expect(social!.querySelector('.dot')).not.toBeNull();
+    // friend requests are in "Društvo", the trades on "Moje razmene" in "Moje"
+    expect(social!.querySelector('.sr-only')?.textContent).toMatch(/\(1 /);
+    expect(mine!.querySelector('.sr-only')?.textContent).toMatch(/\(2 /);
     const more = [...el.querySelectorAll('bb-dock button')].at(-1)!;
     expect(more.querySelector('.sr-only')?.textContent).toMatch(/\(3 /);
   });

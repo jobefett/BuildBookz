@@ -314,14 +314,14 @@ The user tried the site with several people and wrote down twelve items. Items m
 | 4. Social sign-in | 9 | Independent; each provider needs an app the user creates in its console, which can be prepared during the earlier groups. |
 | 5. Catalogue: editions, languages, series | 10, 11, 12 | The decision on 10 decides 11 and 12 (a Serbian edition is an edition of the same story; a series belongs to the story). Largest change (data model, `lookup-book`, production books); research first, so its discussion may start earlier. |
 
-Group 1: PR #34 (branch `group-1-quick-fixes`), opened 2026-12-21, waiting for the user's review and merge. With it, at the user's request: the title on a **drawn cover** starts under the shelf buttons (a list with buttons sets `--bb-drawn-top: 48px`), because the always visible buttons covered it.
+Group 1: **done**, PR #34 (merged 2026-12-21; no new migration). With it, at the user's request: the title on a **drawn cover** starts under the shelf buttons (a list with buttons sets `--bb-drawn-top: 48px`), because the always visible buttons covered it.
 
 #### Group 2 — menu and trades (items 7, 8, 1): decided 2026-12-21
 
 The user's answers to Claude's questions. Next step: **a prototype** in `design/` (local) that shows the menu, both trade pages and the new ticket states; the user chooses, then one branch and PR, a migration, tests.
 
 **Menu (7, 8):**
-- The group "Moje" becomes **"Personal"** in English (Serbian name still open, see below): **Moja biblioteka · Moj profil · Moje razmene** (My library · My profile · My trades).
+- The group "Moje" becomes **"Personal"** in English (Serbian keeps "Moje"): **Moja biblioteka · Moj profil · Moje razmene** (My library · My profile · My trades).
 - **Društvo** (Social): **Prijatelji · Sličan ukus · Sve razmene · Poruke** (Friends · Similar taste · All trades · Messages). "Sličan ukus" leaves the personal group.
 - The badge with requests waiting for an answer moves with the personal page.
 
@@ -338,9 +338,13 @@ The user's answers to Claude's questions. Next step: **a prototype** in `design/
 - **"Razmena nije obavljena"**, next to "Razmena obavljena" on an accepted trade, for either side: it ends the trade for both, with a **reason**: "Knjiga nije u opisanom stanju", "Nije ta knjiga (drugo izdanje ili druga knjiga)", "Drugi čitalac nije došao", "Odustajem", "Drugo" with a short text. The other side sees the reason; it is shown nowhere else. If the other side had already confirmed "obavljena" (and so moved their own shelf), it is still allowed: they are told, with the reason, and **nothing is moved back automatically**; readers correct their own shelves. Ratings of readers after trades may come later (improvement 21).
 - Needs a migration on `trade_requests` (the gift choice, the book chosen in an answer and the owner's confirmation, the new state and its reason), RLS on both USING and WITH CHECK, pgTAP tests, and a push to the cloud database **after the user's OK**, before the merge.
 
-**Still open (asked 2026-12-21, answer before the prototype):**
-- The Serbian name of the personal group: "Lično", or "Moje" stays?
-- A reader with **no book marked for trade** who asks for a book, or answers an owner's offer: may they offer any book they own (and say what condition it is in, as every offered copy does), or only books already marked for trade?
+**Answered 2026-12-21 (nothing is open any more):**
+- The Serbian name of the personal group **stays "Moje"** (the user may change it later); only English changes to "Personal".
+- A reader who offers a book in return (asking for a book, or answering an owner's offer when they have no book marked for trade) may choose **any book they own**, and says what condition the copy is in, as for every offered copy. Books already marked for trade come first in the choice.
+
+**Prototype chosen 2026-12-21** (`design/menu-trades/`): the description of "Sve razmene" is variant A; an owner's offer answered with the other reader's own book stays in "Poslati" (its tab then counts what waits for the reader's confirmation). The prototype's other details were accepted as shown (see CLAUDE.md, 2026-12-21).
+
+**Implemented 2026-12-21** on branch `group-2-menu-trades`, PR #35 (migration `trades_3`, details in CLAUDE.md); the migration was pushed to the cloud database the same day, before the merge.
 
 **What the user does outside the code:** review the prototype; approve the migration push to the cloud database; do not try trades on Vercel preview links (they write to the production database). No accounts or dashboards are needed.
 

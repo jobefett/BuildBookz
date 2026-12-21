@@ -109,13 +109,13 @@ select throws_ok(
   '42501', null, 'no offers across a block');
 select throws_ok(
   $$ insert into public.trade_requests (requester_id, owner_id, book_id, offered_book_id, initiator) values
-     ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', '10000000-0000-4000-8000-000000000002', 'owner') $$,
-  '42501', null, 'an owner''s offer asks for no book in return');
+     ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', '10000000-0000-4000-8000-000000000003', 'owner') $$,
+  '42501', null, 'an owner asks in return only for one of the other reader''s trade books');
 select lives_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id, note, initiator) values
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, note, initiator, gift) values
      ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002',
-      '10000000-0000-4000-8000-000000000016', 'Tvoja je ako hoćeš.', 'owner') $$,
-  'Ana offers Leva ruka tame to Boban, who wants it');
+      '10000000-0000-4000-8000-000000000016', 'Tvoja je ako hoćeš.', 'owner', true) $$,
+  'Ana gives Leva ruka tame to Boban, who wants it');
 select lives_ok(
   $$ insert into public.trade_requests (requester_id, owner_id, book_id, initiator) values
      ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000002',
@@ -139,8 +139,8 @@ select is(
    where id = public.t_offer('00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000016')),
   'received:requester:owner', 'the wanting reader sees the offer as received');
 select throws_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id) values
-     ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016') $$,
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
+     ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', true) $$,
   '23505', null, 'an open offer and an open request for the same book are one and the same');
 select throws_ok(
   $$ update public.trade_requests set status = 'cancelled' where id = public.t_offer('00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000016') $$,
@@ -182,9 +182,9 @@ select throws_ok(
 -- Milica asks Ana for the same book while the trade is not finished
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000006","role":"authenticated"}', true);
 select lives_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id) values
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
      ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002',
-      '10000000-0000-4000-8000-000000000016') $$,
+      '10000000-0000-4000-8000-000000000016', true) $$,
   'Milica asks Ana for the same book');
 
 -- Ana confirms: the trade is completed and her copy leaves the shelf

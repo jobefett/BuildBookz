@@ -31,7 +31,7 @@ import { NavMenu } from './nav-menu';
           @if (item.path === '/library') {
             <span i18n="@@nav.library.short">Biblioteka</span>
           } @else {
-            <span>{{ item.label }}</span>
+            <span>{{ item.short ?? item.label }}</span>
           }
         </a>
       }

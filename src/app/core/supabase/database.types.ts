@@ -511,8 +511,13 @@ export type Database = {
       };
       trade_requests: {
         Row: {
+          answered_at: string | null;
           book_id: string;
           created_at: string;
+          failed_by: string | null;
+          failed_note: string | null;
+          failed_reason: string | null;
+          gift: boolean;
           id: string;
           initiator: string;
           note: string | null;
@@ -526,8 +531,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          answered_at?: string | null;
           book_id: string;
           created_at?: string;
+          failed_by?: string | null;
+          failed_note?: string | null;
+          failed_reason?: string | null;
+          gift?: boolean;
           id?: string;
           initiator?: string;
           note?: string | null;
@@ -540,8 +550,13 @@ export type Database = {
           status?: string;
         };
         Update: {
+          answered_at?: string | null;
           book_id?: string;
           created_at?: string;
+          failed_by?: string | null;
+          failed_note?: string | null;
+          failed_reason?: string | null;
+          gift?: boolean;
           id?: string;
           initiator?: string;
           note?: string | null;
@@ -957,6 +972,7 @@ export type Database = {
       };
       trade_cards: {
         Row: {
+          answered: boolean | null;
           book_authors: string[];
           book_condition: string | null;
           book_cover_c1: string | null;
@@ -969,6 +985,10 @@ export type Database = {
           book_title: string;
           created_at: string;
           direction: string | null;
+          failed_by_me: boolean | null;
+          failed_note: string | null;
+          failed_reason: string | null;
+          gift: boolean;
           id: string;
           initiator: string;
           my_done: boolean | null;

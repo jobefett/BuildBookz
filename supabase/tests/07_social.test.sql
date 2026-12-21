@@ -109,20 +109,20 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000006","role":"authenticated"}', true);
 
 select throws_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id) values
-     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000011') $$,
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
+     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000011', true) $$,
   '42501', null, 'a book that is not offered for trade cannot be asked for');
 select throws_ok(
   $$ insert into public.trade_requests (requester_id, owner_id, book_id, offered_book_id) values
      ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', '10000000-0000-4000-8000-000000000014') $$,
-  '42501', null, 'only one of the requester''s own trade books can be offered');
+  '42501', null, 'an offered book needs its condition first');
 select throws_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id) values
-     ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016') $$,
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
+     ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', true) $$,
   '42501', null, 'nobody asks in someone else''s name');
 select throws_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id, note) values
-     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', '   ') $$,
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift, note) values
+     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', true, '   ') $$,
   '23514', null, 'a note is never blank');
 select lives_ok(
   $$ insert into public.trade_requests (requester_id, owner_id, book_id, offered_book_id, note) values
@@ -130,8 +130,8 @@ select lives_ok(
       '10000000-0000-4000-8000-000000000016', '10000000-0000-4000-8000-000000000011', 'Menjam za Hobita?') $$,
   'Milica asks Ana for an offered book, offering one of her own');
 select throws_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id) values
-     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016') $$,
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
+     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000016', true) $$,
   '23505', null, 'one open request per reader, owner and book');
 
 -- the requester cannot accept; she may cancel only

@@ -84,7 +84,6 @@ export const TRADE_NOTE_MAX = 500;
 export const TRADE_CONTACT_MAX = 200;
 
 export const tradeRequestSchema = z.object({
-  offered: z.string(),
   note: z
     .string()
     .trim()
@@ -92,6 +91,14 @@ export const tradeRequestSchema = z.object({
       error: $localize`:@@validation.max500:Najviše 500 znakova.`,
     }),
 });
+
+/** Mirrors trade_requests.failed_note: the reader's own words when the reason is "other". */
+export const TRADE_FAIL_NOTE_MAX = 200;
+export const tradeFailNoteSchema = z
+  .string()
+  .trim()
+  .min(1, { error: $localize`:@@validation.failNote:Napiši ukratko šta se desilo.` })
+  .max(TRADE_FAIL_NOTE_MAX, { error: $localize`:@@validation.max200:Najviše 200 znakova.` });
 
 export const tradeContactSchema = z
   .string()

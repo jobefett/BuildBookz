@@ -157,8 +157,8 @@ select is((select count(*)::int from public.conversation_reads), 0, 'a stranger 
 -- ---------------------------------------------------------------------------
 -- Milica asks Boban for Zadužbina, then blocks him: her pending request is cancelled
 select lives_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id) values
-     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002') $$,
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
+     ('00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', true) $$,
   'Milica asks Boban for a trade');
 select lives_ok(
   $$ insert into public.blocks (blocker_id, blocked_id) values
@@ -209,8 +209,8 @@ select throws_ok(
      ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001') $$,
   '42501', null, 'a blocked reader cannot send a friend request');
 select throws_ok(
-  $$ insert into public.trade_requests (requester_id, owner_id, book_id) values
-     ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002') $$,
+  $$ insert into public.trade_requests (requester_id, owner_id, book_id, gift) values
+     ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', true) $$,
   '42501', null, 'a blocked reader cannot ask for a trade');
 delete from public.blocks where blocker_id = '00000000-0000-4000-8000-000000000001';
 
