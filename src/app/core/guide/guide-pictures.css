@@ -1,4 +1,21 @@
-/* The pictures of the quick guide's steps 2 to 5. */
+/* The pictures: the covers on the invitation strip, and those of the guide's steps 2 to 5. */
+/*
+ * one row of covers, as many as the strip has room for: a cover that does not fit wraps into a
+ * second row, which the row gap puts below the strip's edge, out of sight
+ */
+.invite .strip {
+  --w: 84px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 40px 12px;
+  /* 14px above the covers for their nudge, 12px of floor under them */
+  height: calc(var(--w) * 1.5 + 26px);
+  padding-top: 14px;
+  margin-right: 24px;
+  overflow: hidden;
+}
+
+/* steps 2 to 5: a picture over the words */
 .vis {
   display: flex;
   align-items: center;
