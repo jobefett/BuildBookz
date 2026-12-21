@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   PLATFORM_ID,
-  afterNextRender,
   computed,
   inject,
   resource,
@@ -17,7 +16,6 @@ import { Shelf } from '../../core/books/shelf';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { AppSettled } from '../../core/data/settled';
-import { takePick } from '../../core/guide/guide-state';
 import { onReturn } from '../../core/layout/kept-pages';
 import { Readers } from '../../core/readers/readers';
 import { Badges } from '../../core/social/badges';
@@ -35,7 +33,6 @@ import { PageHead } from '../../shared/ui/page-head';
 import { Shines } from '../../shared/ui/shines';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Stars } from '../../shared/ui/stars';
-import { Toasts } from '../../shared/ui/toast';
 import { DaysAgo } from '../../shared/pipes/days-ago';
 
 const WALL = 24;
@@ -174,14 +171,6 @@ export class ReaderHome {
       this.recentOf.reload();
       this.offersOf.reload();
       this.suggestionsOf.reload();
-    });
-    // the book a guest chose in the guide waits for them until they have an account
-    const toasts = inject(Toasts);
-    afterNextRender(async () => {
-      const pick = takePick();
-      if (!pick || !(await this.shelfOf.add(pick.id, 'owned'))) return;
-      this.recentOf.reload();
-      toasts.show($localize`:@@guide.arrived:${pick.title}:title: je na tvojoj polici.`);
     });
   }
 

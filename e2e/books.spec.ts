@@ -70,10 +70,7 @@ test('an unknown book gets a 404 page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Knjiga nije pronađena');
 });
 
-test('a reader adds a book, marks it as read, finds it in the library and removes it', async ({
-  page,
-  isMobile,
-}) => {
+test('a reader adds a book, finds it in the library and removes it', async ({ page, isMobile }) => {
   // each project uses its own reader and book, so parallel runs do not share counts
   const { email, slug, title } = isMobile
     ? { email: 'nikolar@example.test', slug: 'martian', title: 'Marsovac' }
@@ -85,12 +82,11 @@ test('a reader adds a book, marks it as read, finds it in the library and remove
   await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Ko je ima 3' })).toBeVisible();
 
-  const read = page.getByRole('button', { name: 'Označi kao pročitanu' });
-  await read.click();
-  await expect(page.getByRole('button', { name: /^Pročitana/ })).toBeVisible();
+  // there is no "read" mark any more, neither on the book nor in the library
+  await expect(page.getByRole('button', { name: /pročitan/i })).toHaveCount(0);
 
   await page.goto('/sr/library');
-  await page.getByRole('tab', { name: /Pročitano/ }).click();
+  await expect(page.getByRole('tab', { name: /Pročitano/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
   await page.getByRole('tab', { name: /Lista želja/ }).click();
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0);

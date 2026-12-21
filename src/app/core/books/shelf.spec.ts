@@ -43,7 +43,7 @@ function setup(result: unknown, userId: string | null = 'u1') {
   return { shelf: TestBed.inject(Shelf), calls };
 }
 
-const row = { status: 'owned', read: false, available_for_trade: false, condition: null };
+const row = { status: 'owned', available_for_trade: false, condition: null };
 
 describe('Shelf', () => {
   it('adds a book to the signed-in reader’s own shelf', async () => {

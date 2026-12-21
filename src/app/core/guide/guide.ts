@@ -28,7 +28,7 @@ import { BookCover } from '../../shared/ui/book-cover';
 import { spineLook } from '../../shared/ui/book-colors';
 import { GlobeIcon } from '../../shared/ui/globe-icon';
 import { Toasts } from '../../shared/ui/toast';
-import { closeGuide, forgetPick, rememberPick } from './guide-state';
+import { closeGuide } from './guide-state';
 
 /** The catalogue's books the guide shows: covers to choose from, Ana's shelf, the spines. */
 const BOOKS = 24;
@@ -56,9 +56,10 @@ interface Spine {
 
 /**
  * The mini guide, about 20 seconds: which of these books the reader has at home (a strip at the
- * bottom of the page that does not stop anything), then three scenes in a dialog: the book is on
- * their shelf and in the catalogue of all shelves (and how a book that is not here yet is
- * added), a reader nearby wants it, and the swap. Loaded on first use, never part of a page.
+ * bottom of the page that does not stop anything), then three scenes in a dialog: how the book
+ * would stand on their shelf and in the catalogue of all shelves (and how a book that is not
+ * here yet is added), a reader nearby wants it, and the swap. It only shows how the site works:
+ * nothing is put on a shelf. Loaded on first use, never part of a page.
  */
 @Component({
   selector: 'bb-guide',
@@ -183,20 +184,17 @@ export class Guide {
     return $localize`:@@guide.step:Korak ${this.scene() + 1}:step: od 4`;
   }
 
-  /** The reader has this book at home: on their shelf now, or once a guest has an account. */
+  /** The reader has this book at home: the guide shows it on their shelf, but puts it nowhere. */
   protected pick(book: BookCard): void {
     this.picked.set(book);
     this.pretend.set(false);
-    if (this.auth.signedIn()) void this.shelf.add(book.id, 'owned');
-    else rememberPick({ id: book.id, title: book.title });
     this.scene.set(1);
   }
 
-  /** None of them: the most kept book serves as the example, and nothing is put anywhere. */
+  /** None of them: the most kept book serves as the example. */
   protected none(): void {
     const example = this.choices()[0];
     if (!example) return;
-    forgetPick();
     this.picked.set(example);
     this.pretend.set(true);
     this.scene.set(1);

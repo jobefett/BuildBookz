@@ -53,7 +53,9 @@
               @if (pretend()) {
                 <span i18n="@@guide.one.pretend">Recimo da imaš {{ book.title }}.</span>
               } @else {
-                <span i18n="@@guide.one.title">{{ book.title }} je na tvojoj polici.</span>
+                <span i18n="@@guide.one.preview"
+                  >Ovako {{ book.title }} stoji na tvojoj polici.</span
+                >
               }
               <br />
               <span i18n="@@guide.one.title2">I u katalogu svih polica.</span>
@@ -198,15 +200,13 @@
                   Zatvori
                 </button>
               } @else {
-                <a class="bb-btn bb-btn-primary go" routerLink="/register" (click)="close()">
-                  @if (pretend()) {
-                    <ng-container i18n="@@nav.signUp">Napravi nalog</ng-container>
-                  } @else {
-                    <ng-container i18n="@@guide.three.signUp"
-                      >Napravi nalog, {{ book.title }} te čeka</ng-container
-                    >
-                  }
-                </a>
+                <a
+                  class="bb-btn bb-btn-primary go"
+                  routerLink="/register"
+                  (click)="close()"
+                  i18n="@@nav.signUp"
+                  >Napravi nalog</a
+                >
                 <button type="button" class="bb-btn" (click)="close()" i18n="@@guide.three.later">
                   Razgledaj prvo
                 </button>

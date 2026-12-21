@@ -70,20 +70,18 @@ li {
 .meta bb-avg-rating:empty {
   display: none;
 }
-/* the shelf buttons sit on the cover's top right corner and follow it as it turns */
+/*
+ * The shelf buttons sit on the cover's top right corner, always in sight, and follow the cover
+ * as it turns. While the pointer is on the cover they step back a little, so the cover shows;
+ * under the pointer or the keyboard's focus they are whole again.
+ */
 .actions {
   position: absolute;
   top: 8px;
   right: 8px;
-  opacity: 0;
   transition:
     opacity 0.2s,
     transform 0.5s var(--bb-ease-spring);
-}
-li:hover .actions,
-li:focus-within .actions,
-.actions:has(.state) {
-  opacity: 1;
 }
 @media (hover: hover) {
   .link:hover .title {
@@ -94,10 +92,8 @@ li:focus-within .actions,
   li:hover .actions {
     transform: translate(-9px, -5px);
   }
-}
-@media (hover: none) {
-  .actions {
-    opacity: 1;
+  li:hover .actions:not(:hover, :focus-within) {
+    opacity: 0.6;
   }
 }
 @media (max-width: 560px) {

@@ -7,7 +7,7 @@ import { type BookCard, Books } from '../books/books';
 import { Shelf, type ShelfStatus } from '../books/shelf';
 import { Toasts } from '../../shared/ui/toast';
 import { openGuide } from './guide';
-import { guideClosed, takePick } from './guide-state';
+import { guideClosed } from './guide-state';
 
 const TITLES = ['Dina', 'Hobit', 'Solaris', 'Fondacija', 'Hiperion', 'Rama', 'Nemezis', 'Dervis'];
 const BOOKS = TITLES.map(
@@ -43,7 +43,7 @@ async function start(opts: { signedIn?: boolean; owned?: string[] } = {}) {
           statusAmong: async () => new Map((opts.owned ?? []).map((id) => [id, 'owned'])),
           add: async (id: string, status: ShelfStatus) => {
             added.push([id, status]);
-            return { status, read: false, available_for_trade: false };
+            return { status, available_for_trade: false };
           },
         },
       },
@@ -76,7 +76,7 @@ describe('Guide', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
 
-  it('walks a guest from a book at home to the swap, and the book waits for them', async () => {
+  it('walks a guest from a book at home to the swap, and keeps nothing', async () => {
     const g = await start();
     const covers = g.$$('.choices .cov');
     expect(covers.map((c) => c.getAttribute('aria-label'))).toEqual(
@@ -85,7 +85,7 @@ describe('Guide', () => {
 
     await g.click(covers[1]);
     expect(g.$('[role=dialog]')).not.toBeNull();
-    expect(g.$('h2')?.textContent).toContain('Hobit je na tvojoj polici.');
+    expect(g.$('h2')?.textContent).toContain('Ovako Hobit stoji na tvojoj polici.');
     expect(g.$('h2')?.textContent).toContain('I u katalogu svih polica.');
     expect(g.$('.more')?.textContent).toContain('Dodaj knjigu');
     expect(g.$$('.sp.mine')).toHaveLength(1);
@@ -105,22 +105,22 @@ describe('Guide', () => {
       expect.stringMatching(/^Daješ.*Hobit$/),
       expect.stringMatching(/^Dobijaš.*Rama$/),
     ]);
-    expect(g.button('Napravi nalog, Hobit te čeka')).not.toBeNull();
+    expect(g.button('Napravi nalog')).not.toBeNull();
 
     await g.click(g.button('Razgledaj prvo'));
     expect(document.querySelector('bb-guide')).toBeNull();
     expect(guideClosed()).toBe(true);
-    expect(takePick()).toEqual({ id: 'b1', title: 'Hobit' });
+    expect(Object.keys(localStorage)).toEqual(['bb-guide']);
   });
 
   it('shows an example when the guest has none of them, and keeps nothing', async () => {
     const g = await start();
     await g.click(g.button('Nijednu, ali pokaži mi'));
     expect(g.$('h2')?.textContent).toContain('Recimo da imaš Dina.');
-    expect(takePick()).toBeNull();
+    expect(localStorage.length).toBe(0);
   });
 
-  it('puts the book on a signed-in reader’s shelf and does not offer books they keep', async () => {
+  it('puts nothing on a signed-in reader’s shelf and does not offer books they keep', async () => {
     const g = await start({ signedIn: true, owned: ['b0', 'b2'] });
     const covers = g.$$('.choices .cov');
     expect(covers.map((c) => c.getAttribute('aria-label'))).toEqual([
@@ -131,7 +131,7 @@ describe('Guide', () => {
       'Imam „Nemezis“',
     ]);
     await g.click(covers[0]);
-    expect(g.added).toEqual([['b1', 'owned']]);
+    expect(g.added).toEqual([]);
     await g.click(g.button('Ko je traži?'));
     await g.click(g.$$('.ana .cov')[0]);
     expect(g.button('Dodaj knjigu')).not.toBeNull();

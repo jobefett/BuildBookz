@@ -77,7 +77,6 @@ export class Library {
 
   protected readonly tabs: { id: Tab; label: string }[] = [
     { id: 'owned', label: $localize`:@@library.tab.owned:Polica` },
-    { id: 'read', label: $localize`:@@library.tab.read:Pročitano` },
     { id: 'trade', label: $localize`:@@library.tab.trade:Za razmenu` },
     { id: 'wish', label: $localize`:@@library.tab.wish:Lista želja` },
     { id: 'reviews', label: $localize`:@@library.tab.reviews:Recenzije` },
@@ -107,7 +106,6 @@ export class Library {
     const counts = this.countsResource.hasValue() ? this.countsResource.value() : null;
     return {
       owned: counts?.owned_count ?? 0,
-      read: counts?.read_count ?? 0,
       trade: counts?.trade_count ?? 0,
       wish: counts?.wishlist_count ?? 0,
       reviews: counts?.review_count ?? 0,

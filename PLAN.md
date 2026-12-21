@@ -244,7 +244,7 @@ Added 2026-12-20, the user's ideas from the review of phase 11, step 6 (for late
 17. **A mini guide for new visitors.** Very short and effective: from the first moment a visitor understands what the site is about and wants to take part. It must be catchy.
    - Idea: a question mark in the bar that starts a point-and-click guide: three or four stops (your shelf, who has the same books, swap them) on the real page, each one sentence long. On the first visit it offers itself once, and it can be skipped at any step. The last stop asks for something the visitor can do at once, such as choosing three books they own, which then wait on their shelf after they sign up.
    - Notes: medium. A prototype first, because the words and the first seconds decide whether it works. Open: for guests only or also after sign-up; a form that asks questions ("What are you reading?") or a guide that points at things. It must work with the keyboard and on phones, stand still with animations off, and stay out of the first load.
-   - **Done 2026-12-20** (PR #32, merged 2026-12-21): a strip on the guest home asks which of five books the visitor has at home; one click opens three short scenes (the book on their shelf and in the catalogue of all shelves, a reader nearby who wants it, the swap). A guest's choice waits on their shelf until they sign up, a reader's is added at once; the gear's "Kako radi BuildBookz" starts it again. With it, "Dodaj knjigu" explains how books come in and shows books from outside the site apart, and search offers to look beyond the site. Details in CLAUDE.md (decisions of 2026-12-20).
+   - **Done 2026-12-20** (PR #32, merged 2026-12-21): a strip on the guest home asks which of five books the visitor has at home; one click opens three short scenes (the book on their shelf and in the catalogue of all shelves, a reader nearby who wants it, the swap). A guest's choice waits on their shelf until they sign up, a reader's is added at once (changed 2026-12-21: the guide puts nothing on a shelf any more); the gear's "Kako radi BuildBookz" starts it again. With it, "Dodaj knjigu" explains how books come in and shows books from outside the site apart, and search offers to look beyond the site. Details in CLAUDE.md (decisions of 2026-12-20).
 18. **A book's title in another language.** The same book, the same copy or a different one, under another name ("Zadužbina" / "Foundation"). Today one story is one row with one title, so a reader who owns the translation sees the other title, and a translation that Open Library keeps as a separate work becomes a second book.
    - Idea: a table of titles per book (language, title, perhaps the ISBN of that edition); search finds the book by any of them, the book page shows the others under the main title, and a reader can choose which one their copy has.
    - Notes: medium to large; builds on improvement 2 (`books.work_id`, `match_key`). Open: which title the catalogue shows on `/sr` and `/en`, and who may add one (from Open Library's editions on import, or readers by hand, which needs moderation). Existing pairs need a merge migration (`user_books`, `reviews`, trades).
@@ -280,6 +280,35 @@ Claude's other observations (no action planned):
 - **A page left open during a deploy** asks for files of the old build, which are gone, so a link to a page it has not opened yet does nothing until the reader reloads (seen locally 2026-12-20). The fix is small: reload the page at the new address when loading a part of it fails.
 - **`lookup-book`** has no per-reader rate limit; any signed-in reader can import many books. Acceptable for a few friends.
 - **Account deletion** does not exist yet (asked 2026-12-14, not chosen for this list); accounts are removed in the Supabase dashboard (Authentication → Users), and the profile, shelf and reviews follow by cascade.
+
+### Feedback round (2026-12-21)
+
+The user tried the site with several people and wrote down twelve items. Items marked *fix* are done as described; items marked *prototype* first get Claude's opinion and questions, then a prototype in `design/` for the ones the user confirms.
+
+1. *Fix.* **Trades: an owner's offer is not a gift by default.** Today "Ponudi razmenu" to a reader who wants the book reaches them as a gift; nothing can be added in return. The offer must be able to ask for one of the other reader's books, unless the owner explicitly offers it as a gift. And an accepted trade that went wrong (wrong book, condition not as described, …) needs "Razmena nije obavljena" with a reason, next to "Razmena obavljena".
+2. *Fix.* **The counts on the tabs of `/trades` lag behind.** A book offered while the page is open appears in the list when the tab changes, but the tab's count stays one short.
+3. *Fix.* **No "Pročitano".** The tab goes from "Moja biblioteka" and profiles, and so does the number of read books above them.
+4. *Prototype.* **A guide that explains the site.** Testers did not understand the mini guide. It needs a short description of what the site is, step by step rather than abstract, a visible "Brzi vodič" label, and at the end a note that it is only a quick overview; a link "Detaljno uputstvo (uskoro)" in the footer.
+5. *Fix.* **The guide puts nothing on a shelf.** Choosing a book in "Koju od ovih imaš kod kuće?" only shows how the site works.
+6. *Fix.* **The shelf buttons on covers are always visible**, a little dimmer while the pointer is on the cover, whole under the pointer.
+7. *Fix.* **"Sličan ukus" moves to the Društvo menu.**
+8. *Prototype.* **Trades split in two:** Društvo → Razmene holds the global lists (Nude se / Traže se, perhaps renamed, and a new description); Moje → Razmene holds the reader's own received and sent requests.
+9. *Prototype.* **Sign-in with social accounts** (several providers).
+10. *Prototype.* **Every edition its own entry again.** Some readers care about the edition and printing of their copy; reverses "one catalogue book per story" (2026-12-18) in some form.
+11. *Prototype.* **Books in other languages.** "Točak vremena" finds nothing today; Serbian editions cannot be added. Complexity, risks, data sources, covers and alternatives (e.g. the reader's own photo, or a Serbian edition with the rest from the global data). Related: improvements 18 and 19.
+12. *Prototype.* **Series** ("Dina", "Zadužbina", "Točak vremena") recognisable on the shelf: similar colours, the same height, or another mark.
+
+**Order agreed 2026-12-21**, one group at a time, one branch and PR each. Before each group Claude asks every open question and lists what the user must do outside the code (accounts, dashboards).
+
+| Group | Items | Why here |
+|---|---|---|
+| 1. Quick fixes | 2, 3, 5, 6 | Small, independent and visible at once; 5 stops the guide from writing to real shelves. |
+| 2. Menu and trades | 7, 8, 1 | Same menu, same trade pages and tickets; the new states of 1 live on the new "Moje razmene" page of 8. One prototype; 1 needs a migration. |
+| 3. Guide | 4 | After group 2, because the guide describes the menu and pages that group 2 changes. |
+| 4. Social sign-in | 9 | Independent; each provider needs an app the user creates in its console, which can be prepared during the earlier groups. |
+| 5. Catalogue: editions, languages, series | 10, 11, 12 | The decision on 10 decides 11 and 12 (a Serbian edition is an edition of the same story; a series belongs to the story). Largest change (data model, `lookup-book`, production books); research first, so its discussion may start earlier. |
+
+Done: group 1 (branch `group-1-quick-fixes`).
 
 ### How to work with Claude Code
 - One phase = one or more tasks; for each phase first plan mode, then implementation.

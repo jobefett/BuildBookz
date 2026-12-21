@@ -61,10 +61,6 @@
         <dd>{{ counts().owned }}</dd>
       </div>
       <div>
-        <dt i18n="@@profile.count.read">pročitano</dt>
-        <dd>{{ counts().read }}</dd>
-      </div>
-      <div>
         <dt i18n="@@profile.count.trade">za razmenu</dt>
         <dd>{{ counts().trade }}</dd>
       </div>
@@ -134,9 +130,6 @@
           }
           @case ('wish') {
             <ng-container i18n="@@profile.noWish">Lista želja je prazna.</ng-container>
-          }
-          @case ('read') {
-            <ng-container i18n="@@profile.noRead">Još nema pročitanih knjiga.</ng-container>
           }
           @default {
             <ng-container i18n="@@profile.noBooks">Polica je još prazna.</ng-container>

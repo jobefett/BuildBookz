@@ -37,9 +37,6 @@ import { Stars } from './stars';
         }
       </ng-template>
       <ng-template [bbBookSide]="list().items()" let-entry>
-        @if (entry.read) {
-          <span class="bb-pill" i18n="@@shelf.read">Pročitano</span>
-        }
         @if (entry.available_for_trade) {
           <span class="bb-pill bb-pill-accent" i18n="@@shelf.forTrade">Za razmenu</span>
           <bb-condition
