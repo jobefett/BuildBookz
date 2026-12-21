@@ -231,4 +231,5 @@ design/             HTML prototypes from phase 1 (not part of the build)
 - [x] Improvements group 2 — small fixes, items 13, 4, 5 (PR #28, merged 2026-12-18; no migrations; production checked as a guest the same day). All planned improvements are done.
 - [x] Phase 11 — Redesign "Čitaonica": six steps, each reviewed by the user, then the corrections from the last review (PR #30, merged 2026-12-20; migrations `cover_colors_and_shelf_genres`, `home_and_book_page`, `copy_condition_and_trade_tickets`, `genre_shelves` and `friends_books_titles` pushed to the cloud database and `lookup-book` deployed as version 4 the same day; production checked as a guest by Claude)
 - [x] Small changes and the mini guide (improvement 17): covers on the wall fade in, footer without a country, the guide, adding books from outside the site, "Katalog svih polica" (PR #32, merged 2026-12-21; no migrations)
-- [ ] Feedback group 1 — quick fixes, items 2, 3, 5, 6 (branch `group-1-quick-fixes`)
+- [ ] Feedback group 1 — quick fixes, items 2, 3, 5, 6, and the drawn cover title (PR #34, branch `group-1-quick-fixes`; no new migration)
+- [ ] Feedback group 2 — menu and trades, items 7, 8, 1: decided 2026-12-21 (PLAN.md), two questions open, then a prototype

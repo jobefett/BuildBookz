@@ -314,7 +314,7 @@ The user tried the site with several people and wrote down twelve items. Items m
 | 4. Social sign-in | 9 | Independent; each provider needs an app the user creates in its console, which can be prepared during the earlier groups. |
 | 5. Catalogue: editions, languages, series | 10, 11, 12 | The decision on 10 decides 11 and 12 (a Serbian edition is an edition of the same story; a series belongs to the story). Largest change (data model, `lookup-book`, production books); research first, so its discussion may start earlier. |
 
-Done: group 1 (branch `group-1-quick-fixes`). With it, at the user's request: the title on a **drawn cover** starts under the shelf buttons (a list with buttons sets `--bb-drawn-top: 48px`), because the always visible buttons covered it.
+Group 1: PR #34 (branch `group-1-quick-fixes`), opened 2026-12-21, waiting for the user's review and merge. With it, at the user's request: the title on a **drawn cover** starts under the shelf buttons (a list with buttons sets `--bb-drawn-top: 48px`), because the always visible buttons covered it.
 
 #### Group 2 — menu and trades (items 7, 8, 1): decided 2026-12-21
 
