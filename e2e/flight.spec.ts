@@ -82,6 +82,8 @@ test('going back shows the list as it was left, not a new one', async ({ page })
     const place = await page.evaluate(() => (window as unknown as { place: number }).place);
     expect(place).toBeGreaterThan(0);
     await expect(page.getByRole('tablist', { name: 'O knjizi' })).toBeVisible();
+    // the book page's own placeholders go first: only the way back is measured
+    await expect(page.locator('main bb-skeleton')).toHaveCount(0);
     await page.evaluate(() => Object.assign(window, { skeletons: 0 }));
     if (back === 'browser') await page.goBack();
     else await page.getByRole('link', { name: 'Nazad: Moja biblioteka' }).click();

@@ -36,6 +36,10 @@ li {
   gap: 3px;
   min-width: 0;
 }
+/* a drawn cover's title starts under the shelf buttons (8 px from the top, 34 px high) */
+li:has(> .actions) {
+  --bb-drawn-top: 48px;
+}
 .link {
   display: grid;
   gap: 14px;
