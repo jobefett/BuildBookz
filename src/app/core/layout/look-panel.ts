@@ -20,7 +20,7 @@ import { type BookView, Look, type Mode, type Motion, type Tone, type Wall } fro
 
 /**
  * The settings behind the gear: palette, light or dark, the way books are shown, animations, the
- * covers behind headers, language, and the mini guide again.
+ * covers behind headers, language, and the quick guide again.
  * Every choice applies at once.
  */
 @Component({
@@ -150,8 +150,8 @@ import { type BookView, Look, type Mode, type Motion, type Tone, type Wall } fro
     <button type="button" class="guide" (click)="startGuide()">
       <span class="ico"><svg lucideBookOpen class="size-[18px]" aria-hidden="true"></svg></span>
       <span class="grid text-left">
-        <b i18n="@@guide.start">Kako radi BuildBookz</b>
-        <small i18n="@@guide.start.text">Uputstvo od 20 sekundi</small>
+        <b i18n="@@guide.start">Brzi vodič</b>
+        <small i18n="@@guide.start.text">Kako se koristi BuildBookz, u 6 koraka</small>
       </span>
     </button>
   `,
@@ -205,7 +205,7 @@ export class LookPanel {
   protected async startGuide(): Promise<void> {
     this.dropdown?.close(true);
     const { openGuide } = await import('../guide/guide');
-    openGuide(this.injector, 'settings');
+    openGuide(this.injector, 'menu');
   }
 
   /** The same page in each language (a full page load: each language is its own build). */

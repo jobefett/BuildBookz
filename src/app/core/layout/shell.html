@@ -11,12 +11,31 @@
 </main>
 
 <footer class="foot">
-  <p i18n="@@foot.note">
-    BuildBookz, police čitalaca iz tvog kraja i šire. Knjige se menjaju uživo.
+  <div class="about">
+    <p class="mark"><b>Build</b>Bookz</p>
+    <p i18n="@@foot.about">
+      Tvoje papirne knjige na jednoj polici. Vidiš šta čitaju drugi i menjaš knjige sa čitaocima iz
+      svog kraja, uživo.
+    </p>
+  </div>
+  <nav aria-labelledby="bb-foot-explore">
+    <h2 id="bb-foot-explore" i18n="@@nav.group.explore">Istraži</h2>
+    <a routerLink="/books" i18n="@@nav.books">Knjige</a>
+    <a routerLink="/people" i18n="@@nav.people">Čitaoci</a>
+    <a routerLink="/trades" i18n="@@nav.allTrades">Sve razmene</a>
+    <a routerLink="/stats" i18n="@@nav.stats">Statistika</a>
+  </nav>
+  <div class="help">
+    <h2 i18n="@@foot.help">Pomoć</h2>
+    <button type="button" (click)="openGuide()" i18n="@@foot.guide">Brzi vodič</button>
+    <p class="soon" i18n="@@foot.manual">Detaljno uputstvo <small>(uskoro)</small></p>
+  </div>
+  <p class="end">
+    <span i18n="@@foot.data">Podaci o knjigama: Open Library i Google Books</span>
+    <a class="bb-link" [href]="otherLang().href" [attr.hreflang]="otherLang().code">{{
+      otherLang().label
+    }}</a>
   </p>
-  <a class="bb-link" [href]="otherLang().href" [attr.hreflang]="otherLang().code">{{
-    otherLang().label
-  }}</a>
 </footer>
 
 <bb-dock (searchOpened)="openSearch()" (menuOpened)="openMenu()" />

@@ -1,5 +1,5 @@
 /**
- * What the mini guide remembers in the browser: that the reader closed it, so the home page
+ * What the quick guide remembers in the browser: that the reader closed it, so the home page
  * does not invite them again. Nothing of it goes to the server.
  */
 

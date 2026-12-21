@@ -398,192 +398,388 @@
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.ask" datatype="html">
-        <source>Koju od ovih imaš kod kuće?</source>
-        <target state="translated">Which of these do you have at home?</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">7,8</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="guide.ask.lede" datatype="html">
-        <source>Klikni je. Traje 20 sekundi.</source>
-        <target state="translated">Click it. It takes 20 seconds.</target>
+      <trans-unit id="guide.label" datatype="html">
+        <source>Brzi vodič</source>
+        <target state="translated">Quick guide</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
           <context context-type="linenumber">8,9</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">56,57</context>
+        </context-group>
       </trans-unit>
-      <trans-unit id="guide.none" datatype="html">
-        <source> Nijednu, ali pokaži mi </source>
-        <target state="translated">None, but show me</target>
+      <trans-unit id="guide.ask" datatype="html">
+        <source>Prvi put ovde? Ovako radi BuildBookz.</source>
+        <target state="translated">New here? This is how BuildBookz works.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
           <context context-type="linenumber">10,11</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="guide.ask.lede" datatype="html">
+        <source> Šest kratkih koraka: šta je sajt, kako dodaješ svoje knjige i kako ih menjaš sa drugima. </source>
+        <target state="translated">Six short steps: what the site is, how you add your books and how you trade them with others.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">12,14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.begin" datatype="html">
+        <source> Pokreni brzi vodič </source>
+        <target state="translated">Start the quick guide</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">21,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.no" datatype="html">
+        <source> Ne, hvala </source>
+        <target state="translated">No, thanks</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="guide.close" datatype="html">
-        <source>Zatvori uputstvo</source>
-        <target state="translated">Close the guide</target>
+        <source>Zatvori brzi vodič</source>
+        <target state="translated">Close the quick guide</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">30,31</context>
+          <context context-type="linenumber">37,38</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">242,243</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="guide.one.pretend" datatype="html">
-        <source>Recimo da imaš <x id="INTERPOLATION" equiv-text="{{ book.title }}"/>.</source>
-        <target state="translated">Say you have <x id="INTERPOLATION" equiv-text="{{ book.title }}"/>.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">54,55</context>
+          <context context-type="linenumber">64,65</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.one.preview" datatype="html">
-        <source>Ovako <x id="INTERPOLATION" equiv-text="{{ book.title }}"/> stoji na tvojoj polici.</source>
-        <target state="translated">This is how <x id="INTERPOLATION" equiv-text="{{ book.title }}"/> looks on your shelf.</target>
+      <trans-unit id="guide.steps" datatype="html">
+        <source>Koraci vodiča</source>
+        <target state="translated">Steps of the guide</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">57,58</context>
+          <context context-type="linenumber">71,73</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.one.title2" datatype="html">
-        <source>I u katalogu svih polica.</source>
-        <target state="translated">And in the catalogue of all shelves.</target>
+      <trans-unit id="guide.s1.title" datatype="html">
+        <source> BuildBookz je polica za tvoje papirne knjige, na internetu. </source>
+        <target state="translated">BuildBookz is a shelf for your paper books, online.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">61,63</context>
+          <context context-type="linenumber">100,101</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.one.lede" datatype="html">
-        <source> Tako se dodaje knjiga: jedan klik, dva mesta. Kod tebe, i u katalogu, gde je vide svi čitaoci. </source>
-        <target state="translated">That is how you add a book: one click, two places. Your shelf, and the catalogue, where every reader sees it.</target>
+      <trans-unit id="guide.s1.lede" datatype="html">
+        <source> Upišeš knjige koje imaš kod kuće. Vidiš šta čitaju drugi, nađeš ljude sličnog ukusa i menjaš knjige sa čitaocima iz svog kraja, uživo. Bez novca i bez pošte. </source>
+        <target state="translated">You list the books you have at home. You see what others read, find people with similar taste and trade books with readers in your neighbourhood, in person. No money and no post.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">64,66</context>
+          <context context-type="linenumber">103,104</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.one.mine" datatype="html">
+      <trans-unit id="guide.s1.account" datatype="html">
+        <source> Sve možeš da razgledaš i bez naloga. Za svoju policu i razmene treba ti nalog. </source>
+        <target state="translated">You can look around without an account. Your own shelf and trades need one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">108,109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s1.shelf" datatype="html">
         <source>Tvoja polica</source>
         <target state="translated">Your shelf</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">76,77</context>
+          <context context-type="linenumber">118,119</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.one.catalogue" datatype="html">
-        <source>Katalog svih polica</source>
-        <target state="translated">The catalogue of all shelves</target>
+      <trans-unit id="guide.s1.shelf.text" datatype="html">
+        <source>Knjige koje imaš, tvoje ocene i recenzije.</source>
+        <target state="translated">The books you have, your ratings and reviews.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">92,93</context>
+          <context context-type="linenumber">119,121</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.one.once" datatype="html">
-        <source>svaka knjiga jednom</source>
-        <target state="translated">every book once</target>
+      <trans-unit id="guide.s1.readers" datatype="html">
+        <source>Čitaoci oko tebe</source>
+        <target state="translated">Readers around you</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">93,94</context>
+          <context context-type="linenumber">129,130</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.one.more" datatype="html">
-        <source><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b&gt;"/>Nema je ovde?<x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> Strana „Dodaj knjigu“ i pretraga traže je i van sajta. Dodaješ je istim klikom, i ona ulazi u katalog.</source>
-        <target state="translated"><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b&gt;"/>Not here?<x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> The “Add a book” page and search look beyond the site too. You add it with the same click, and it joins the catalogue.</target>
+      <trans-unit id="guide.s1.readers.text" datatype="html">
+        <source>Ko ima koju knjigu, i ko čita kao ti.</source>
+        <target state="translated">Who has which book, and who reads like you.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">116,117</context>
+          <context context-type="linenumber">131,133</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.two.title" datatype="html">
-        <source> Ana iz tvog kraja baš traži <x id="INTERPOLATION" equiv-text="{{ book.title }}"/>. </source>
-        <target state="translated">Ana, who lives near you, is looking for <x id="INTERPOLATION" equiv-text="{{ book.title }}"/>.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">124,125</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="guide.two.lede" datatype="html">
-        <source>A ovo je Anina polica. Šta bi tebi prijalo?</source>
-        <target state="translated">And this is Ana’s shelf. What would you like?</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">126,128</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="guide.two.example" datatype="html">
-        <source>primer čitaoca</source>
-        <target state="translated">an example reader</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">132,133</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="guide.two.wish" datatype="html">
-        <source>Na listi želja</source>
-        <target state="translated">On the wishlist</target>
+      <trans-unit id="guide.s1.trade" datatype="html">
+        <source>Razmena</source>
+        <target state="translated">Trading</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
           <context context-type="linenumber">139,140</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.two.shelf" datatype="html">
-        <source>Anina polica</source>
-        <target state="translated">Ana’s shelf</target>
+      <trans-unit id="guide.s1.trade.text" datatype="html">
+        <source>Knjigu za knjigu, iz ruke u ruku.</source>
+        <target state="translated">A book for a book, hand to hand.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">149,151</context>
+          <context context-type="linenumber">140,142</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.three.give" datatype="html">
+      <trans-unit id="guide.s2.here" datatype="html">
+        <source>Već u katalogu</source>
+        <target state="translated">Already in the catalogue</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">153,154</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s2.add" datatype="html">
+        <source>U biblioteku</source>
+        <target state="translated">Add to library</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">161,162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s2.outside" datatype="html">
+        <source>Izvan našeg sajta · Open Library</source>
+        <target state="translated">Beyond our site · Open Library</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">166,167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s2.import" datatype="html">
+        <source>Dodaj</source>
+        <target state="translated">Add</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">176,177</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s2.title" datatype="html">
+        <source> Dodaj knjige koje imaš kod kuće. </source>
+        <target state="translated">Add the books you have at home.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">182,183</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s2.lede" datatype="html">
+        <source> Otvori „Dodaj knjigu“ i upiši naslov, pisca ili ISBN: ako knjige nema kod nas, nađemo je i van sajta. Knjigu iz kataloga dodaješ i jednim klikom, na samoj korici. </source>
+        <target state="translated">Open “Add a book” and type a title, an author or an ISBN: if we do not have the book yet, we find it beyond our site. A book from the catalogue can also be added with one click, right on its cover.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">185,186</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.offer" datatype="html">
+        <source>Nudim</source>
+        <target state="translated">Offering</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">196,197</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.condition" datatype="html">
+        <source>Stanje: čitana</source>
+        <target state="translated">Condition: used</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">198,199</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.want" datatype="html">
+        <source>Želim</source>
+        <target state="translated">Want it</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">206,207</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.wishlist" datatype="html">
+        <source>Na listi želja</source>
+        <target state="translated">On the wishlist</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">208,209</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.rating" datatype="html">
+        <source>Tvoja ocena</source>
+        <target state="translated">Your rating</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">215,216</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.title" datatype="html">
+        <source> Reci šta nudiš, a šta želiš. </source>
+        <target state="translated">Say what you offer and what you want.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">220,221</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.lede" datatype="html">
+        <source> Na svojoj knjizi izaberi „Ponudi za razmenu“ i napiši u kakvom je stanju. Tuđu knjigu koju želiš označi sa „Želim“, i ona ide na tvoju listu želja. Pročitane knjige možeš i da oceniš. </source>
+        <target state="translated">On a book of your own, choose “Offer for trade” and say what condition it is in. Mark a book you want with “Want it”, and it goes on your wishlist. You can also rate the books you have read.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">223,225</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s4.offered" datatype="html">
+        <source>Nudi se</source>
+        <target state="translated">On offer</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">234,235</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s4.example" datatype="html">
+        <source>primer čitaoca</source>
+        <target state="translated">an example reader</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">245,246</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s4.title" datatype="html">
+        <source> Nađi knjige i ljude. </source>
+        <target state="translated">Find books and people.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">251,252</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s4.lede" datatype="html">
+        <source> U Svim razmenama je sve što čitaoci nude i traže. Čitaoci pokazuju ko šta ima i u kom gradu, a Sličan ukus one koji čitaju kao ti. Prijatelje dodaješ jednim klikom. </source>
+        <target state="translated">All trades has everything readers offer and look for. Readers shows who has what and in which city, and Similar taste the ones who read like you. You add friends with one click.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">254,255</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s5.give" datatype="html">
         <source>Daješ</source>
         <target state="translated">You give</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">170,171</context>
+          <context context-type="linenumber">262,263</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.three.get" datatype="html">
+      <trans-unit id="guide.s5.get" datatype="html">
         <source>Dobijaš</source>
         <target state="translated">You get</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">178,179</context>
+          <context context-type="linenumber">267,268</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.three.title" datatype="html">
-        <source> Nađete se i zamenite. </source>
-        <target state="translated">Meet and swap.</target>
+      <trans-unit id="guide.s5.them" datatype="html">
+        <source>Može sutra u šest, kod biblioteke?</source>
+        <target state="translated">Tomorrow at six, by the library?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">186,187</context>
+          <context context-type="linenumber">272,273</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.three.lede" datatype="html">
-        <source> Dogovor ide kroz poruke, knjige iz ruke u ruku. Bez novca i bez pošte. </source>
-        <target state="translated">You agree in messages, and the books change hands in person. No money, no post.</target>
+      <trans-unit id="guide.s5.me" datatype="html">
+        <source>Može, ponesem knjigu!</source>
+        <target state="translated">Sure, I’ll bring the book!</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">189,190</context>
+          <context context-type="linenumber">273,274</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.three.add" datatype="html">
+      <trans-unit id="guide.s5.done" datatype="html">
+        <source>Razmena obavljena</source>
+        <target state="translated">Trade done</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">276,277</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s5.title" datatype="html">
+        <source> Dogovori razmenu. </source>
+        <target state="translated">Arrange a trade.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">281,282</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s5.lede" datatype="html">
+        <source> Zatraži knjigu i ponudi svoju zauzvrat, ili zamoli da ti je poklone. Kad drugi prihvati, dogovarate se u Porukama i nađete se. Posle toga svako potvrdi „Razmena obavljena“, i knjige same promene police. </source>
+        <target state="translated">Ask for a book and offer one of yours in return, or ask for it as a gift. Once the other reader accepts, you arrange the details in Messages and meet. Afterwards each of you confirms “Trade done”, and the books change shelves by themselves.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">284,286</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s6.title" datatype="html">
+        <source>Gde je šta.</source>
+        <target state="translated">Where things are.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">290,291</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s6.lede" datatype="html">
+        <source>Meni ima tri dela: Istraži, Moje i Društvo.</source>
+        <target state="translated">The menu has three parts: Explore, Personal and Social.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">291,292</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s6.guest" datatype="html">
+        <source> Bez naloga vidiš Istraži i Sve razmene; ostalo se otvara posle prijave. </source>
+        <target state="translated">Without an account you see Explore and All trades; the rest opens once you sign in.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">313,314</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s6.note" datatype="html">
+        <source><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b&gt;"/>Ovo je bio samo brzi pregled.<x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> Detaljno uputstvo stiže uskoro. </source>
+        <target state="translated"><x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b&gt;"/>This was only a quick overview.<x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> A detailed manual is coming soon.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">319,320</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s6.always" datatype="html">
+        <source> Brzi vodič te uvek čeka u podnožju strane i u podešavanjima. </source>
+        <target state="translated">The quick guide always waits in the footer and in the settings.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">322,323</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s6.add" datatype="html">
         <source>Dodaj knjigu</source>
         <target state="translated">Add a book</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">197,199</context>
+          <context context-type="linenumber">332,334</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.three.close" datatype="html">
+      <trans-unit id="guide.s6.close" datatype="html">
         <source> Zatvori </source>
         <target state="translated">Close</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">200,201</context>
+          <context context-type="linenumber">335,336</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.signUp" datatype="html">
@@ -591,7 +787,7 @@
         <target state="translated">Sign up</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">208,210</context>
+          <context context-type="linenumber">343,344</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/menu-sheet.ts</context>
@@ -602,76 +798,116 @@
           <context context-type="linenumber">140,143</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.three.later" datatype="html">
+      <trans-unit id="guide.s6.later" datatype="html">
         <source> Razgledaj prvo </source>
         <target state="translated">Look around first</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">211,212</context>
+          <context context-type="linenumber">346,347</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.always" datatype="html">
-        <source>Uputstvo te uvek čeka u podešavanjima.</source>
-        <target state="translated">The guide is always in the settings.</target>
+      <trans-unit id="guide.where" datatype="html">
+        <source>U meniju:</source>
+        <target state="translated">In the menu:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">226,228</context>
+          <context context-type="linenumber">355,356</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.skip" datatype="html">
-        <source>Preskoči</source>
+        <source> Preskoči </source>
         <target state="translated">Skip</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">229,230</context>
+          <context context-type="linenumber">381,382</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.back" datatype="html">
+        <source>Nazad</source>
+        <target state="translated">Back</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.html</context>
+          <context context-type="linenumber">388,389</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.next" datatype="html">
-        <source> Ko je traži? </source>
-        <target state="translated">Who wants it?</target>
+        <source>Dalje</source>
+        <target state="translated">Next</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.html</context>
-          <context context-type="linenumber">234,235</context>
+          <context context-type="linenumber">394,395</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.have" datatype="html">
-        <source>Imam „<x id="title" equiv-text="book.title"/>“</source>
-        <target state="translated">I have “<x id="title" equiv-text="book.title"/>”</target>
+      <trans-unit id="guide.s1.nav" datatype="html">
+        <source>Šta je BuildBookz</source>
+        <target state="translated">What BuildBookz is</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="guide.take" datatype="html">
-        <source>Biram „<x id="title" equiv-text="book.title"/>“</source>
-        <target state="translated">I choose “<x id="title" equiv-text="book.title"/>”</target>
+      <trans-unit id="guide.s2.nav" datatype="html">
+        <source>Dodaj svoje knjige</source>
+        <target state="translated">Add your books</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
-          <context context-type="linenumber">180</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s3.nav" datatype="html">
+        <source>Nudiš i želiš</source>
+        <target state="translated">Offer and want</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s4.nav" datatype="html">
+        <source>Nađi knjige i ljude</source>
+        <target state="translated">Find books and people</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s5.nav" datatype="html">
+        <source>Dogovori razmenu</source>
+        <target state="translated">Arrange a trade</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="guide.s6.nav" datatype="html">
+        <source>Gde je šta</source>
+        <target state="translated">Where things are</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.step" datatype="html">
-        <source>Korak <x id="step" equiv-text="this.scene() + 1"/> od 4</source>
-        <target state="translated">Step <x id="step" equiv-text="this.scene() + 1"/> of 4</target>
+        <source>Korak <x id="step" equiv-text="this.step() + 1"/> od <x id="count" equiv-text="this.titles.length"/></source>
+        <target state="translated">Step <x id="step" equiv-text="this.step() + 1"/> of <x id="count" equiv-text="this.titles.length"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
-          <context context-type="linenumber">184</context>
+          <context context-type="linenumber">166</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.tip" datatype="html">
-        <source>Uputstvo te čeka ovde, u podešavanjima, kad god zatreba.</source>
-        <target state="translated">The guide waits here, in the settings, whenever you need it.</target>
+        <source> Brzi vodič te čeka ovde, u podešavanjima, i u podnožju strane, kad god zatreba. </source>
+        <target state="translated">The quick guide waits here, in the settings, and in the footer, whenever you need it.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
-          <context context-type="linenumber">244,246</context>
+          <context context-type="linenumber">189,191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.tip.menu" datatype="html">
-        <source>Uputstvo te čeka u meniju, pod „Izgled“.</source>
-        <target state="translated">The guide waits in the menu, under “Appearance”.</target>
+        <source>Brzi vodič te čeka u meniju, pod „Izgled“, i u podnožju strane.</source>
+        <target state="translated">The quick guide waits in the menu, under “Appearance”, and in the footer.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/guide/guide.ts</context>
-          <context context-type="linenumber">322</context>
+          <context context-type="linenumber">269</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.quick" datatype="html">
@@ -805,16 +1041,16 @@
         </context-group>
       </trans-unit>
       <trans-unit id="guide.start" datatype="html">
-        <source>Kako radi BuildBookz</source>
-        <target state="translated">How BuildBookz works</target>
+        <source>Brzi vodič</source>
+        <target state="translated">Quick guide</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
           <context context-type="linenumber">153,154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.start.text" datatype="html">
-        <source>Uputstvo od 20 sekundi</source>
-        <target state="translated">A 20-second guide</target>
+        <source>Kako se koristi BuildBookz, u 6 koraka</source>
+        <target state="translated">How to use BuildBookz, in 6 steps</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
           <context context-type="linenumber">154,156</context>
@@ -1077,7 +1313,11 @@
         <target state="translated">Explore</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">22,23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.books" datatype="html">
@@ -1085,7 +1325,11 @@
         <target state="translated">Books</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">23,24</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/search/search-palette.ts</context>
@@ -1097,7 +1341,7 @@
         <target state="translated">Everything readers keep on their shelves</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.people" datatype="html">
@@ -1105,7 +1349,11 @@
         <target state="translated">Readers</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">24,25</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/search/search-palette.ts</context>
@@ -1117,7 +1365,7 @@
         <target state="translated">Who reads what, and in which city</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.stats" datatype="html">
@@ -1125,7 +1373,11 @@
         <target state="translated">Statistics</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">26,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.stats.text" datatype="html">
@@ -1133,7 +1385,7 @@
         <target state="translated">Most owned and best rated</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.group.mine" datatype="html">
@@ -1141,7 +1393,7 @@
         <target state="translated">Personal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.library" datatype="html">
@@ -1149,7 +1401,7 @@
         <target state="translated">My library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">90</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/top-bar.html</context>
@@ -1165,7 +1417,7 @@
         <target state="translated">Your shelf, wishlist and trades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.profile" datatype="html">
@@ -1173,7 +1425,7 @@
         <target state="translated">My profile</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">96</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/top-bar.html</context>
@@ -1189,7 +1441,7 @@
         <target state="translated">How other readers see you</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.myTrades" datatype="html">
@@ -1197,7 +1449,7 @@
         <target state="translated">My trades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">102</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/top-bar.html</context>
@@ -1221,7 +1473,7 @@
         <target state="translated">Requests you received and sent</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.group.social" datatype="html">
@@ -1229,7 +1481,7 @@
         <target state="translated">Social</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">110</context>
+          <context context-type="linenumber">111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.friends" datatype="html">
@@ -1237,7 +1489,7 @@
         <target state="translated">Friends</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">114</context>
+          <context context-type="linenumber">115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.friends.text" datatype="html">
@@ -1245,7 +1497,7 @@
         <target state="translated">Your friends and friend requests</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">116</context>
+          <context context-type="linenumber">117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.similar" datatype="html">
@@ -1253,7 +1505,7 @@
         <target state="translated">Similar taste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">121</context>
+          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.similar.text" datatype="html">
@@ -1261,7 +1513,7 @@
         <target state="translated">People and books to your taste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">123</context>
+          <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.allTrades" datatype="html">
@@ -1269,7 +1521,11 @@
         <target state="translated">All trades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">127</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">25,26</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/trades/my-trades.html</context>
@@ -1281,7 +1537,7 @@
         <target state="translated">Trades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">128</context>
+          <context context-type="linenumber">129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.allTrades.text" datatype="html">
@@ -1289,7 +1545,7 @@
         <target state="translated">What all readers offer and look for</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">130</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.messages" datatype="html">
@@ -1297,7 +1553,7 @@
         <target state="translated">Messages</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.messages.text" datatype="html">
@@ -1305,7 +1561,7 @@
         <target state="translated">Conversations with readers</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/nav-menu.ts</context>
-          <context context-type="linenumber">137</context>
+          <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.skip" datatype="html">
@@ -1317,12 +1573,44 @@
           <context context-type="linenumber">2,5</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="foot.note" datatype="html">
-        <source> BuildBookz, police čitalaca iz tvog kraja i šire. Knjige se menjaju uživo. </source>
-        <target state="translated">BuildBookz, the shelves of readers in your neighbourhood and beyond. Books change hands in person.</target>
+      <trans-unit id="foot.about" datatype="html">
+        <source> Tvoje papirne knjige na jednoj polici. Vidiš šta čitaju drugi i menjaš knjige sa čitaocima iz svog kraja, uživo. </source>
+        <target state="translated">Your paper books on one shelf. See what others read and trade books with readers in your neighbourhood, in person.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">15,17</context>
+          <context context-type="linenumber">17,20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="foot.help" datatype="html">
+        <source>Pomoć</source>
+        <target state="translated">Help</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">29,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="foot.guide" datatype="html">
+        <source>Brzi vodič</source>
+        <target state="translated">Quick guide</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">30,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="foot.manual" datatype="html">
+        <source>Detaljno uputstvo <x id="START_SMALL_TEXT" ctype="x-small" equiv-text="&lt;small&gt;"/>(uskoro)<x id="CLOSE_SMALL_TEXT" ctype="x-small" equiv-text="&lt;/small&gt;"/></source>
+        <target state="translated">Detailed manual <x id="START_SMALL_TEXT" ctype="x-small" equiv-text="&lt;small&gt;"/>(coming soon)<x id="CLOSE_SMALL_TEXT" ctype="x-small" equiv-text="&lt;/small&gt;"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="foot.data" datatype="html">
+        <source>Podaci o knjigama: Open Library i Google Books</source>
+        <target state="translated">Book data: Open Library and Google Books</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/shell.html</context>
+          <context context-type="linenumber">34,35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.signedOut" datatype="html">
@@ -1330,7 +1618,7 @@
         <target state="translated">You are signed out.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.guestNote" datatype="html">
@@ -3414,7 +3702,7 @@
         <target state="translated">Shelf, <x id="name"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/guest-home.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">73</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/readers/people.ts</context>
@@ -3666,7 +3954,7 @@
         <target state="translated">Good morning</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/reader-home.ts</context>
-          <context context-type="linenumber">198</context>
+          <context context-type="linenumber">204</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.greeting.day" datatype="html">
@@ -3674,7 +3962,7 @@
         <target state="translated">Good afternoon</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/reader-home.ts</context>
-          <context context-type="linenumber">199</context>
+          <context context-type="linenumber">205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="home.greeting.evening" datatype="html">
@@ -3682,7 +3970,7 @@
         <target state="translated">Good evening</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/home/reader-home.ts</context>
-          <context context-type="linenumber">200</context>
+          <context context-type="linenumber">206</context>
         </context-group>
       </trans-unit>
       <trans-unit id="library.title" datatype="html">

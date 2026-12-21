@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { Auth } from '../auth/auth';
@@ -23,11 +23,11 @@ import { TopBar } from './top-bar';
 
 /**
  * The frame of every page: the floating bar on top, the page, the footer and, on phones, the
- * bottom bar. Search (Ctrl K or "/") and the menu sheet open from here.
+ * bottom bar. Search (Ctrl K or "/"), the menu sheet and the quick guide open from here.
  */
 @Component({
   selector: 'bb-shell',
-  imports: [RouterOutlet, Dock, ToastHost, TopBar],
+  imports: [RouterLink, RouterOutlet, Dock, ToastHost, TopBar],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -86,6 +86,11 @@ export class Shell {
   protected async openSearch(): Promise<void> {
     const { openSearchPalette } = await import('../search/search-palette');
     openSearchPalette(this.injector);
+  }
+
+  protected async openGuide(): Promise<void> {
+    const { openGuide } = await import('../guide/guide');
+    openGuide(this.injector, 'menu');
   }
 
   protected async openMenu(): Promise<void> {

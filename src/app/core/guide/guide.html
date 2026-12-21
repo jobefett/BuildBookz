@@ -1,33 +1,40 @@
 @if (ready()) {
-  @let book = picked();
-  @if (scene() === 0 || !book) {
+  @if (!open()) {
     <!-- the invitation: a strip at the bottom that does not stop anything -->
     <section class="invite" role="region" aria-labelledby="bb-guide-ask" (keydown.escape)="close()">
       <div class="words">
-        <h2 id="bb-guide-ask" i18n="@@guide.ask">Koju od ovih imaš kod kuće?</h2>
-        <p class="lede" i18n="@@guide.ask.lede">Klikni je. Traje 20 sekundi.</p>
-        <button type="button" class="bb-link none" (click)="none()" i18n="@@guide.none">
-          Nijednu, ali pokaži mi
-        </button>
-      </div>
-      <div class="ledge choices">
-        @for (choice of choices(); track choice.id; let i = $index) {
+        <span class="label"
+          ><svg lucideBookOpen class="size-4" aria-hidden="true"></svg
+          ><ng-container i18n="@@guide.label">Brzi vodič</ng-container></span
+        >
+        <h2 id="bb-guide-ask" i18n="@@guide.ask">Prvi put ovde? Ovako radi BuildBookz.</h2>
+        <p class="lede" i18n="@@guide.ask.lede">
+          Šest kratkih koraka: šta je sajt, kako dodaješ svoje knjige i kako ih menjaš sa drugima.
+        </p>
+        <div class="acts">
           <button
             type="button"
-            class="cov"
-            [style.--i]="i"
-            [attr.aria-label]="haveLabel(choice)"
-            (click)="pick(choice)"
+            class="bb-btn bb-btn-primary"
+            (click)="begin()"
+            i18n="@@guide.begin"
           >
-            <bb-book-cover [book]="choice" decorative soon />
+            Pokreni brzi vodič
           </button>
+          <button type="button" class="bb-btn bb-btn-ghost" (click)="close()" i18n="@@guide.no">
+            Ne, hvala
+          </button>
+        </div>
+      </div>
+      <div class="ledge strip" aria-hidden="true">
+        @for (book of strip(); track book.id; let i = $index) {
+          <span class="cov" [style.--i]="i"><bb-book-cover [book]="book" decorative soon /></span>
         }
       </div>
       <button
         type="button"
         class="bb-icon-btn x"
         i18n-aria-label="@@guide.close"
-        aria-label="Zatvori uputstvo"
+        aria-label="Zatvori brzi vodič"
         (click)="close()"
       >
         <svg lucideX class="size-5" aria-hidden="true"></svg>
@@ -36,214 +43,364 @@
   } @else {
     <div class="dim" aria-hidden="true" (click)="close()"></div>
     <section
-      #sheet
       class="sheet"
       role="dialog"
       aria-modal="true"
       aria-labelledby="bb-guide-h"
       cdkTrapFocus
-      [attr.data-scene]="scene()"
-      [style.--c]="(taken() ?? book).cover_c1"
       (keydown.escape)="close()"
     >
-      @switch (scene()) {
-        @case (1) {
-          <div class="head">
-            <h2 #heading id="bb-guide-h" tabindex="-1">
-              @if (pretend()) {
-                <span i18n="@@guide.one.pretend">Recimo da imaš {{ book.title }}.</span>
-              } @else {
-                <span i18n="@@guide.one.preview"
-                  >Ovako {{ book.title }} stoji na tvojoj polici.</span
-                >
-              }
-              <br />
-              <span i18n="@@guide.one.title2">I u katalogu svih polica.</span>
-            </h2>
-            <p class="lede" i18n="@@guide.one.lede">
-              Tako se dodaje knjiga: jedan klik, dva mesta. Kod tebe, i u katalogu, gde je vide svi
-              čitaoci.
-            </p>
-          </div>
-          <div class="two">
-            <figure>
-              <div class="ledge mine-shelf">
-                <bb-book-cover class="me" [book]="book" decorative />
-                <i class="gap" style="--h: 170"></i>
-                <i class="gap" style="--h: 196"></i>
-                <i class="gap" style="--h: 158"></i>
-              </div>
-              <figcaption class="cap"><b i18n="@@guide.one.mine">Tvoja polica</b></figcaption>
-            </figure>
-            <figure>
-              <div class="ledge spines" aria-hidden="true">
-                @for (spine of spines(); track spine.id) {
-                  <i
-                    class="sp"
-                    [class.mine]="spine.mine"
-                    [style.--c1]="spine.c1"
-                    [style.--c2]="spine.band"
-                    [style.--w]="spine.width"
-                    [style.--h]="spine.height"
-                  ></i>
-                }
-              </div>
-              <figcaption class="cap">
-                <b i18n="@@guide.one.catalogue">Katalog svih polica</b>
-                <span i18n="@@guide.one.once">svaka knjiga jednom</span>
-              </figcaption>
-            </figure>
-            <svg class="arc" aria-hidden="true">
-              <defs>
-                <marker
-                  id="bb-guide-head"
-                  viewBox="0 0 10 10"
-                  refX="7"
-                  refY="5"
-                  markerWidth="7"
-                  markerHeight="7"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M1 1 8 5 1 9" />
-                </marker>
-              </defs>
-              <path #arc marker-end="url(#bb-guide-head)" />
-            </svg>
-          </div>
-          <p class="more">
-            <span class="globe"><bb-globe-icon /></span>
-            <span i18n="@@guide.one.more"
-              ><b>Nema je ovde?</b> Strana „Dodaj knjigu“ i pretraga traže je i van sajta. Dodaješ
-              je istim klikom, i ona ulazi u katalog.</span
-            >
-          </p>
-        }
-        @case (2) {
-          <div class="head">
-            <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.two.title">
-              Ana iz tvog kraja baš traži {{ book.title }}.
-            </h2>
-            <p class="lede" i18n="@@guide.two.lede">A ovo je Anina polica. Šta bi tebi prijalo?</p>
-          </div>
-          <div class="ana">
-            <div class="who">
-              <p class="person">
-                <span class="av" aria-hidden="true">A</span>
-                <span><b>Ana</b><small i18n="@@guide.two.example">primer čitaoca</small></span>
-              </p>
-              <p class="wish">
-                <bb-book-cover [book]="book" decorative />
-                <span>
-                  <small
-                    ><svg lucideHeart class="size-[15px]" aria-hidden="true"></svg
-                    ><ng-container i18n="@@guide.two.wish">Na listi želja</ng-container></small
-                  >
-                  <b>{{ book.title }}</b>
-                </span>
-              </p>
-            </div>
-            <div
-              class="ledge"
-              role="group"
-              i18n-aria-label="@@guide.two.shelf"
-              aria-label="Anina polica"
-            >
-              @for (other of anas(); track other.id) {
-                <button
-                  type="button"
-                  class="cov"
-                  [attr.aria-label]="takeLabel(other)"
-                  (click)="take(other)"
-                >
-                  <bb-book-cover [book]="other" decorative />
-                </button>
-              }
-            </div>
-          </div>
-        }
-        @case (3) {
-          @let got = taken();
-          <div class="deal">
-            @if (got) {
-              <div class="ticket">
-                <div class="side">
-                  <small i18n="@@guide.three.give">Daješ</small>
-                  <bb-book-cover [book]="book" decorative />
-                  <b>{{ book.title }}</b>
-                </div>
-                <span class="swap"
-                  ><svg lucideArrowLeftRight class="size-5" aria-hidden="true"></svg
-                ></span>
-                <div class="side">
-                  <small i18n="@@guide.three.get">Dobijaš</small>
-                  <bb-book-cover [book]="got" decorative />
-                  <b>{{ got.title }}</b>
-                </div>
-              </div>
-            }
-            <div>
-              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.three.title">
-                Nađete se i zamenite.
-              </h2>
-              <p class="lede" i18n="@@guide.three.lede">
-                Dogovor ide kroz poruke, knjige iz ruke u ruku. Bez novca i bez pošte.
-              </p>
-              @if (auth.signedIn()) {
-                <a
-                  class="bb-btn bb-btn-primary go"
-                  routerLink="/books/add"
-                  (click)="close()"
-                  i18n="@@guide.three.add"
-                  >Dodaj knjigu</a
-                >
-                <button type="button" class="bb-btn" (click)="close()" i18n="@@guide.three.close">
-                  Zatvori
-                </button>
-              } @else {
-                <a
-                  class="bb-btn bb-btn-primary go"
-                  routerLink="/register"
-                  (click)="close()"
-                  i18n="@@nav.signUp"
-                  >Napravi nalog</a
-                >
-                <button type="button" class="bb-btn" (click)="close()" i18n="@@guide.three.later">
-                  Razgledaj prvo
-                </button>
-              }
-            </div>
-          </div>
-        }
-      }
-
-      <div class="foot">
-        <span class="steps" role="img" [attr.aria-label]="stepLabel()">
-          @for (step of steps; track step) {
-            <i [class.on]="step <= scene()"></i>
-          }
-        </span>
-        @if (scene() === 3) {
-          <span class="always" i18n="@@guide.always">Uputstvo te uvek čeka u podešavanjima.</span>
-        } @else {
-          <button type="button" class="bb-btn bb-btn-ghost bb-btn-sm" (click)="close()">
-            <ng-container i18n="@@guide.skip">Preskoči</ng-container>
-          </button>
-        }
-        @if (scene() === 1) {
-          <button type="button" class="bb-btn bb-btn-primary" (click)="next()" i18n="@@guide.next">
-            Ko je traži?
-          </button>
-        }
+      <div class="top">
+        <span class="label"
+          ><svg lucideBookOpen class="size-4" aria-hidden="true"></svg
+          ><ng-container i18n="@@guide.label">Brzi vodič</ng-container></span
+        >
+        <span class="count">{{ stepLabel() }}</span>
       </div>
       <button
         type="button"
         class="bb-icon-btn x"
         i18n-aria-label="@@guide.close"
-        aria-label="Zatvori uputstvo"
+        aria-label="Zatvori brzi vodič"
         (click)="close()"
       >
         <svg lucideX class="size-5" aria-hidden="true"></svg>
       </button>
+
+      <div class="body">
+        <nav class="steps" i18n-aria-label="@@guide.steps" aria-label="Koraci vodiča">
+          <ol>
+            @for (title of titles; track $index; let i = $index) {
+              <li>
+                <button
+                  type="button"
+                  [class.now]="i === step()"
+                  [class.done]="i < step()"
+                  [attr.aria-current]="i === step() ? 'step' : null"
+                  (click)="go(i)"
+                >
+                  <em aria-hidden="true">
+                    @if (i < step()) {
+                      <svg lucideCheck class="size-3.5"></svg>
+                    } @else {
+                      {{ i + 1 }}
+                    }
+                  </em>
+                  <span>{{ title }}</span>
+                </button>
+              </li>
+            }
+          </ol>
+        </nav>
+
+        <div class="scene" [attr.data-step]="step() + 1">
+          @switch (step()) {
+            @case (0) {
+              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.s1.title">
+                BuildBookz je polica za tvoje papirne knjige, na internetu.
+              </h2>
+              <p class="lede" i18n="@@guide.s1.lede">
+                Upišeš knjige koje imaš kod kuće. Vidiš šta čitaju drugi, nađeš ljude sličnog ukusa
+                i menjaš knjige sa čitaocima iz svog kraja, uživo. Bez novca i bez pošte.
+              </p>
+              @if (!auth.signedIn()) {
+                <p class="lede" i18n="@@guide.s1.account">
+                  Sve možeš da razgledaš i bez naloga. Za svoju policu i razmene treba ti nalog.
+                </p>
+              }
+              <ol class="pillars">
+                <li>
+                  <span class="pv" aria-hidden="true">
+                    @for (n of [0, 1, 2]; track n) {
+                      <bb-book-cover [book]="book(n)" decorative />
+                    }
+                  </span>
+                  <b><em>1</em><ng-container i18n="@@guide.s1.shelf">Tvoja polica</ng-container></b>
+                  <span i18n="@@guide.s1.shelf.text"
+                    >Knjige koje imaš, tvoje ocene i recenzije.</span
+                  >
+                </li>
+                <li>
+                  <span class="pv people" aria-hidden="true">
+                    <i class="av" style="--a: var(--bb-av-2)">A</i>
+                    <i class="av" style="--a: var(--bb-av-4)">M</i>
+                    <i class="av" style="--a: var(--bb-av-5)">J</i>
+                  </span>
+                  <b
+                    ><em>2</em
+                    ><ng-container i18n="@@guide.s1.readers">Čitaoci oko tebe</ng-container></b
+                  >
+                  <span i18n="@@guide.s1.readers.text">Ko ima koju knjigu, i ko čita kao ti.</span>
+                </li>
+                <li>
+                  <span class="pv" aria-hidden="true">
+                    <bb-book-cover [book]="book(3)" decorative />
+                    <span class="sw"><svg lucideArrowLeftRight class="size-5"></svg></span>
+                    <bb-book-cover [book]="book(4)" decorative />
+                  </span>
+                  <b><em>3</em><ng-container i18n="@@guide.s1.trade">Razmena</ng-container></b>
+                  <span i18n="@@guide.s1.trade.text">Knjigu za knjigu, iz ruke u ruku.</span>
+                </li>
+              </ol>
+            }
+            @case (1) {
+              @let found = book(0);
+              @let outside = book(5);
+              <div class="vis add" aria-hidden="true">
+                <p class="search">
+                  <svg lucideSearch class="size-[18px]"></svg><b>{{ found.title }}</b
+                  ><i class="caret"></i>
+                </p>
+                <div class="hits">
+                  <small class="tag" i18n="@@guide.s2.here">Već u katalogu</small>
+                  <p class="hit">
+                    <bb-book-cover [book]="found" decorative />
+                    <span
+                      ><b>{{ found.title }}</b
+                      ><small>{{ found.authors[0] }}</small></span
+                    >
+                    <span class="pill on"
+                      ><svg lucidePlus class="size-4"></svg
+                      ><ng-container i18n="@@guide.s2.add">U biblioteku</ng-container></span
+                    >
+                  </p>
+                  <small class="tag"
+                    ><bb-globe-icon /><ng-container i18n="@@guide.s2.outside"
+                      >Izvan našeg sajta · Open Library</ng-container
+                    ></small
+                  >
+                  <p class="hit out">
+                    <bb-book-cover [book]="outside" decorative />
+                    <span
+                      ><b>{{ outside.title }}</b
+                      ><small>{{ outside.authors[0] }}</small></span
+                    >
+                    <span class="pill"
+                      ><svg lucidePlus class="size-4"></svg
+                      ><ng-container i18n="@@guide.s2.import">Dodaj</ng-container></span
+                    >
+                  </p>
+                </div>
+              </div>
+              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.s2.title">
+                Dodaj knjige koje imaš kod kuće.
+              </h2>
+              <p class="lede" i18n="@@guide.s2.lede">
+                Otvori „Dodaj knjigu“ i upiši naslov, pisca ili ISBN: ako knjige nema kod nas,
+                nađemo je i van sajta. Knjigu iz kataloga dodaješ i jednim klikom, na samoj korici.
+              </p>
+            }
+            @case (2) {
+              <div class="vis pair" aria-hidden="true">
+                <figure>
+                  <bb-book-cover [book]="book(1)" decorative />
+                  <figcaption>
+                    <span class="pill on"
+                      ><svg lucideArrowLeftRight class="size-4"></svg
+                      ><ng-container i18n="@@guide.s3.offer">Nudim</ng-container></span
+                    >
+                    <small i18n="@@guide.s3.condition">Stanje: čitana</small>
+                  </figcaption>
+                </figure>
+                <figure>
+                  <bb-book-cover [book]="book(2)" decorative />
+                  <figcaption>
+                    <span class="pill wish"
+                      ><svg lucideHeart class="size-4"></svg
+                      ><ng-container i18n="@@guide.s3.want">Želim</ng-container></span
+                    >
+                    <small i18n="@@guide.s3.wishlist">Na listi želja</small>
+                  </figcaption>
+                </figure>
+                <figure>
+                  <bb-book-cover [book]="book(3)" decorative />
+                  <figcaption>
+                    <bb-stars [value]="4" />
+                    <small i18n="@@guide.s3.rating">Tvoja ocena</small>
+                  </figcaption>
+                </figure>
+              </div>
+              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.s3.title">
+                Reci šta nudiš, a šta želiš.
+              </h2>
+              <p class="lede" i18n="@@guide.s3.lede">
+                Na svojoj knjizi izaberi „Ponudi za razmenu“ i napiši u kakvom je stanju. Tuđu
+                knjigu koju želiš označi sa „Želim“, i ona ide na tvoju listu želja. Pročitane
+                knjige možeš i da oceniš.
+              </p>
+            }
+            @case (3) {
+              @let offered = book(5);
+              <div class="vis people" aria-hidden="true">
+                <p class="card">
+                  <bb-book-cover [book]="offered" decorative />
+                  <span>
+                    <small i18n="@@guide.s4.offered">Nudi se</small>
+                    <b>{{ offered.title }}</b>
+                    <span class="avs"
+                      ><i class="av" style="--a: var(--bb-av-2)">A</i
+                      ><i class="av" style="--a: var(--bb-av-3)">M</i></span
+                    >
+                  </span>
+                </p>
+                <p class="card">
+                  <i class="av big" style="--a: var(--bb-av-5)">A</i>
+                  <span><b>Ana</b><small i18n="@@guide.s4.example">primer čitaoca</small></span>
+                  <bb-match-ring [value]="82" />
+                </p>
+              </div>
+              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.s4.title">
+                Nađi knjige i ljude.
+              </h2>
+              <p class="lede" i18n="@@guide.s4.lede">
+                U Svim razmenama je sve što čitaoci nude i traže. Čitaoci pokazuju ko šta ima i u
+                kom gradu, a Sličan ukus one koji čitaju kao ti. Prijatelje dodaješ jednim klikom.
+              </p>
+            }
+            @case (4) {
+              <div class="vis deal" aria-hidden="true">
+                <div class="ticket">
+                  <span
+                    ><small i18n="@@guide.s5.give">Daješ</small
+                    ><bb-book-cover [book]="book(1)" decorative
+                  /></span>
+                  <span class="sw"><svg lucideArrowLeftRight class="size-5"></svg></span>
+                  <span
+                    ><small i18n="@@guide.s5.get">Dobijaš</small
+                    ><bb-book-cover [book]="book(5)" decorative
+                  /></span>
+                </div>
+                <div class="chat">
+                  <p class="them" i18n="@@guide.s5.them">Može sutra u šest, kod biblioteke?</p>
+                  <p class="me" i18n="@@guide.s5.me">Može, ponesem knjigu!</p>
+                  <span class="pill on"
+                    ><svg lucideCheck class="size-4"></svg
+                    ><ng-container i18n="@@guide.s5.done">Razmena obavljena</ng-container></span
+                  >
+                </div>
+              </div>
+              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.s5.title">
+                Dogovori razmenu.
+              </h2>
+              <p class="lede" i18n="@@guide.s5.lede">
+                Zatraži knjigu i ponudi svoju zauzvrat, ili zamoli da ti je poklone. Kad drugi
+                prihvati, dogovarate se u Porukama i nađete se. Posle toga svako potvrdi „Razmena
+                obavljena“, i knjige same promene police.
+              </p>
+            }
+            @case (5) {
+              <h2 #heading id="bb-guide-h" tabindex="-1" i18n="@@guide.s6.title">Gde je šta.</h2>
+              <p class="lede" i18n="@@guide.s6.lede">Meni ima tri dela: Istraži, Moje i Društvo.</p>
+              <div class="map">
+                @for (group of groups; track group.id) {
+                  <section>
+                    <h3>{{ group.label }}</h3>
+                    <ul>
+                      @for (item of group.items; track item.path) {
+                        <li>
+                          <span class="mi"
+                            ><svg [lucideIcon]="item.icon" class="size-4" aria-hidden="true"></svg
+                          ></span>
+                          <span
+                            ><b>{{ item.label }}</b
+                            ><small>{{ item.text }}</small></span
+                          >
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+              </div>
+              @if (!auth.signedIn()) {
+                <p class="later" i18n="@@guide.s6.guest">
+                  Bez naloga vidiš Istraži i Sve razmene; ostalo se otvara posle prijave.
+                </p>
+              }
+              <div class="end">
+                <div class="note">
+                  <p i18n="@@guide.s6.note">
+                    <b>Ovo je bio samo brzi pregled.</b> Detaljno uputstvo stiže uskoro.
+                  </p>
+                  <p class="where-guide" i18n="@@guide.s6.always">
+                    Brzi vodič te uvek čeka u podnožju strane i u podešavanjima.
+                  </p>
+                </div>
+                <div class="acts">
+                  @if (auth.signedIn()) {
+                    <a
+                      class="bb-btn bb-btn-primary"
+                      routerLink="/books/add"
+                      (click)="close()"
+                      i18n="@@guide.s6.add"
+                      >Dodaj knjigu</a
+                    >
+                    <button type="button" class="bb-btn" (click)="close()" i18n="@@guide.s6.close">
+                      Zatvori
+                    </button>
+                  } @else {
+                    <a
+                      class="bb-btn bb-btn-primary"
+                      routerLink="/register"
+                      (click)="close()"
+                      i18n="@@nav.signUp"
+                      >Napravi nalog</a
+                    >
+                    <button type="button" class="bb-btn" (click)="close()" i18n="@@guide.s6.later">
+                      Razgledaj prvo
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          }
+          @if (places[step()].length) {
+            <p class="wheres">
+              <span class="sr-only" i18n="@@guide.where">U meniju:</span>
+              @for (path of places[step()]; track path) {
+                @let place = where(path);
+                <span class="where"
+                  ><i>{{ place.group }}</i
+                  ><span aria-hidden="true">›</span><b>{{ place.item }}</b></span
+                >
+              }
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="foot">
+        <span class="dots" aria-hidden="true">
+          @for (title of titles; track $index; let i = $index) {
+            <i [class.on]="i <= step()"></i>
+          }
+        </span>
+        @if (step() < last) {
+          <button
+            type="button"
+            class="bb-btn bb-btn-ghost bb-btn-sm"
+            (click)="close()"
+            i18n="@@guide.skip"
+          >
+            Preskoči
+          </button>
+        }
+        <span class="grow"></span>
+        @if (step() > 0) {
+          <button type="button" class="bb-btn bb-btn-ghost" (click)="go(step() - 1)">
+            <span aria-hidden="true">←</span>
+            <ng-container i18n="@@guide.back">Nazad</ng-container>
+          </button>
+        }
+        @if (step() < last) {
+          <button type="button" class="bb-btn bb-btn-primary" (click)="go(step() + 1)">
+            <span
+              ><ng-container i18n="@@guide.next">Dalje</ng-container
+              ><span class="nt">: {{ titles[step() + 1] }}</span></span
+            >
+            <span aria-hidden="true">→</span>
+          </button>
+        }
+      </div>
     </section>
   }
 }

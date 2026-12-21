@@ -1,41 +1,51 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
-import { openHydrated, signIn } from './support';
+import { confirmationLink, openHydrated, signIn } from './support';
 
 // These visitors have not closed the guide yet (the other tests start with it closed).
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('a guest walks through the guide, which keeps nothing but that it was closed', async ({
-  page,
-}) => {
-  await openHydrated(page, '/sr/');
-  const invite = page.getByRole('region', { name: 'Koju od ovih imaš kod kuće?' });
-  const first = invite.getByRole('button', { name: /^Imam „/ }).first();
-  const title = (await first.getAttribute('aria-label'))!.slice('Imam „'.length, -1);
-  await first.click();
+const INVITE = 'Prvi put ovde? Ovako radi BuildBookz.';
 
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
-    `Ovako ${title} stoji na tvojoj polici.`,
-  );
-  await expect(dialog.getByText('Katalog svih polica')).toBeVisible();
-  const axe = await new AxeBuilder({ page })
+async function axe(page: Page) {
+  const result = await new AxeBuilder({ page })
     .include('bb-guide')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  expect(axe.violations).toEqual([]);
+  expect(result.violations).toEqual([]);
+}
 
-  await dialog.getByRole('button', { name: 'Ko je traži?' }).click();
+test('a guest walks through the quick guide, which keeps nothing but that it was closed', async ({
+  page,
+}) => {
+  await openHydrated(page, '/sr/');
+  const invite = page.getByRole('region', { name: INVITE });
+  await expect(invite.getByText('Brzi vodič', { exact: true })).toBeVisible();
+  await invite.getByRole('button', { name: 'Pokreni brzi vodič' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Korak 1 od 6')).toBeVisible();
   await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(
-    `Ana iz tvog kraja baš traži ${title}.`,
+    'BuildBookz je polica za tvoje papirne knjige, na internetu.',
   );
-  await dialog
-    .getByRole('group', { name: 'Anina polica' })
-    .getByRole('button', { name: /^Biram „/ })
-    .first()
-    .click();
-  await expect(dialog.getByRole('heading', { name: 'Nađete se i zamenite.' })).toBeVisible();
+  await axe(page);
+
+  const next = dialog.getByRole('button', { name: /^Dalje/ });
+  for (const heading of [
+    'Dodaj knjige koje imaš kod kuće.',
+    'Reci šta nudiš, a šta želiš.',
+    'Nađi knjige i ljude.',
+    'Dogovori razmenu.',
+    'Gde je šta.',
+  ]) {
+    await next.click();
+    await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(heading);
+  }
+  await expect(dialog.getByText('Korak 6 od 6')).toBeVisible();
+  await expect(dialog.getByText('Ovo je bio samo brzi pregled.')).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await axe(page);
 
   await dialog.getByRole('link', { name: 'Napravi nalog' }).click();
   await expect(page).toHaveURL(/\/sr\/register$/);
@@ -43,25 +53,39 @@ test('a guest walks through the guide, which keeps nothing but that it was close
   expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ 'bb-guide': 'closed' });
 });
 
-test('× closes the guide for good and shows where it waits', async ({ page }) => {
+test('“Ne, hvala” closes the invitation for good and says where the guide waits', async ({
+  page,
+}) => {
   await openHydrated(page, '/sr/');
-  const invite = page.getByRole('region', { name: 'Koju od ovih imaš kod kuće?' });
-  await invite.getByRole('button', { name: 'Zatvori uputstvo' }).click();
+  const invite = page.getByRole('region', { name: INVITE });
+  await invite.getByRole('button', { name: 'Ne, hvala' }).click();
   await expect(invite).toHaveCount(0);
   // a bubble at the gear, or a toast where the bar has no room for it
-  await expect(page.getByText(/^Uputstvo te čeka (ovde, u podešavanjima|u meniju)/)).toBeVisible();
+  await expect(
+    page.getByText(/Brzi vodič te čeka (ovde, u podešavanjima|u meniju).*u podnožju strane/),
+  ).toBeVisible();
 
   await openHydrated(page, '/sr/');
   // the invitation would come 1.2 s after the page is ready
   await page.waitForTimeout(2000);
   await expect(invite).toHaveCount(0);
+
+  // the footer still opens the guide itself, at its first step
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByText('Detaljno uputstvo (uskoro)')).toBeVisible();
+  await expect(footer.getByRole('link', { name: /Detaljno uputstvo/ })).toHaveCount(0);
+  await footer.getByRole('button', { name: 'Brzi vodič' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Korak 1 od 6')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 });
 
-test('a reader starts the guide from the settings; the book they choose stays off the shelf', async ({
-  page,
-  isMobile,
-}) => {
+test('a reader starts the quick guide from the settings', async ({ page, isMobile }) => {
   await signIn(page, isMobile ? 'jelena@example.test' : 'milica@example.test');
+  // the reader keeps books, so the home page offers nothing
+  await page.waitForTimeout(2000);
+  await expect(page.getByRole('region', { name: INVITE })).toHaveCount(0);
 
   await openHydrated(page, '/sr/books');
   if (isMobile) {
@@ -70,26 +94,38 @@ test('a reader starts the guide from the settings; the book they choose stays of
   } else {
     await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();
   }
-  await page.getByRole('button', { name: /Kako radi BuildBookz/ }).click();
-  const invite = page.getByRole('region', { name: 'Koju od ovih imaš kod kuće?' });
-  // only books the reader does not keep are offered
-  const first = invite.getByRole('button', { name: /^Imam „/ }).first();
-  const title = (await first.getAttribute('aria-label'))!.slice('Imam „'.length, -1);
-  await first.click();
+  await page.getByRole('button', { name: /Brzi vodič.*u 6 koraka/ }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
-    `Ovako ${title} stoji na tvojoj polici.`,
-  );
-  await dialog.getByRole('button', { name: 'Ko je traži?' }).click();
-  await dialog
-    .getByRole('button', { name: /^Biram „/ })
-    .first()
-    .click();
+  await expect(dialog.getByText('Korak 1 od 6')).toBeVisible();
+  // a signed-in reader is not told about accounts
+  await expect(dialog.getByText(/bez naloga/)).toHaveCount(0);
+
+  await dialog.getByRole('button', { name: /Gde je šta/ }).click();
   await dialog.getByRole('link', { name: 'Dodaj knjigu' }).click();
   await expect(page).toHaveURL(/\/sr\/books\/add$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dodaj knjigu');
+  await expect(dialog).toHaveCount(0);
+});
 
-  await openHydrated(page, '/sr/library');
-  await expect(page.getByRole('main').getByRole('list').last()).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: title })).toHaveCount(0);
+test('a new reader whose shelf is empty is offered the quick guide after signing up', async ({
+  page,
+}) => {
+  const email = `guide${Date.now().toString(36)}@example.test`;
+  await openHydrated(page, '/sr/register');
+  await page.getByLabel('Korisničko ime').fill(email.split('@')[0]);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Lozinka', { exact: true }).fill('e2e-password-123');
+  await page.getByRole('button', { name: 'Napravi nalog' }).last().click();
+  await expect(page.getByRole('heading', { name: 'Proveri email' })).toBeVisible();
+
+  await page.goto(await confirmationLink(email));
+  await expect(page).toHaveURL(/\/sr\/?$/);
+  const invite = page.getByRole('region', { name: INVITE });
+  await invite.getByRole('button', { name: 'Pokreni brzi vodič' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Preskoči' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await openHydrated(page, '/sr/');
+  await page.waitForTimeout(2000);
+  await expect(invite).toHaveCount(0);
 });
