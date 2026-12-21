@@ -244,7 +244,7 @@ Added 2026-12-20, the user's ideas from the review of phase 11, step 6 (for late
 17. **A mini guide for new visitors.** Very short and effective: from the first moment a visitor understands what the site is about and wants to take part. It must be catchy.
    - Idea: a question mark in the bar that starts a point-and-click guide: three or four stops (your shelf, who has the same books, swap them) on the real page, each one sentence long. On the first visit it offers itself once, and it can be skipped at any step. The last stop asks for something the visitor can do at once, such as choosing three books they own, which then wait on their shelf after they sign up.
    - Notes: medium. A prototype first, because the words and the first seconds decide whether it works. Open: for guests only or also after sign-up; a form that asks questions ("What are you reading?") or a guide that points at things. It must work with the keyboard and on phones, stand still with animations off, and stay out of the first load.
-   - **Done 2026-12-20** (PR #32, merged 2026-12-21): a strip on the guest home asks which of five books the visitor has at home; one click opens three short scenes (the book on their shelf and in the catalogue of all shelves, a reader nearby who wants it, the swap). A guest's choice waits on their shelf until they sign up, a reader's is added at once (changed 2026-12-21: the guide puts nothing on a shelf any more); the gear's "Kako radi BuildBookz" starts it again. With it, "Dodaj knjigu" explains how books come in and shows books from outside the site apart, and search offers to look beyond the site. Details in CLAUDE.md (decisions of 2026-12-20).
+   - **Done 2026-12-20** (PR #32, merged 2026-12-21): a strip on the guest home asks which of five books the visitor has at home; one click opens three short scenes (the book on their shelf and in the catalogue of all shelves, a reader nearby who wants it, the swap). A guest's choice waits on their shelf until they sign up, a reader's is added at once (changed 2026-12-21: the guide puts nothing on a shelf any more); the gear's "Kako radi BuildBookz" starts it again. With it, "Dodaj knjigu" explains how books come in and shows books from outside the site apart, and search offers to look beyond the site. Details in CLAUDE.md (decisions of 2026-12-20). **Replaced 2026-12-21** by the quick guide of feedback group 3 (six steps along the menu, see "Group 3 — guide").
 18. **A book's title in another language.** The same book, the same copy or a different one, under another name ("Zadužbina" / "Foundation"). Today one story is one row with one title, so a reader who owns the translation sees the other title, and a translation that Open Library keeps as a separate work becomes a second book.
    - Idea: a table of titles per book (language, title, perhaps the ISBN of that edition); search finds the book by any of them, the book page shows the others under the main title, and a reader can choose which one their copy has.
    - Notes: medium to large; builds on improvement 2 (`books.work_id`, `match_key`). Open: which title the catalogue shows on `/sr` and `/en`, and who may add one (from Open Library's editions on import, or readers by hand, which needs moderation). Existing pairs need a merge migration (`user_books`, `reviews`, trades).
@@ -254,12 +254,19 @@ Added 2026-12-20, the user's ideas from the review of phase 11, step 6 (for late
 20. **A footer with the basics.** Today there is one line at the bottom of the page.
    - Idea: what BuildBookz is in one sentence, links (books, readers, trades, statistics, the mini guide), contact, where the book data comes from (Open Library, Google Books), privacy and terms in plain words, language.
    - Notes: small, except for the texts on privacy and terms, which the user must approve. Best together with 17, because the guide and the footer answer the same questions.
+   - **Done 2026-12-21 in part** (feedback group 3, with the quick guide): the sentence about the site, Istraži (Knjige, Čitaoci, Sve razmene, Statistika), Pomoć (Brzi vodič, "Detaljno uputstvo (uskoro)" as text), where the book data comes from, language. Still open: contact, privacy and terms.
 
 Added 2026-12-21, from the feedback round:
 
 21. **Ratings of readers after a trade.** A trade that was not done (wrong book, condition not as described, the other reader did not come) should cost a reader their good name; the user wants ratings of readers later.
    - Idea: after a finished or failed trade each side may rate the other (e.g. 1–5 and a short note); a reader's profile shows the average and the number of trades.
    - Notes: medium; a table of ratings tied to `trade_requests` (one per side and trade), RLS so only the two readers of a closed trade can rate, an answer or report for unfair ratings, pgTAP tests. Builds on group 2 of the feedback round ("Razmena nije obavljena" with a reason).
+
+Added 2026-12-21, after testing group 2 on production:
+
+22. **A colour for every trade status.** On the tickets of "Moje razmene" only "Čeka odgovor" (yellow), "Dogovoreno" (green) and "Nije obavljena" (red) have a colour. "Razmena obavljena", "Povučeno" and "Odbijeno" are all the same grey. In testing, a withdrawn trade was taken for a finished one.
+   - Idea: "Nije obavljena" stays red and "Razmena obavljena" becomes green. "Povučeno" and "Odbijeno" get two different quiet shades, so they are told apart at a glance. "Dogovoreno" then needs a colour of its own (for example the accent), because green would mean "done". A closed ticket may also get a small icon next to its status.
+   - Notes: small; `trade-ticket.css` (`[data-status]`) and perhaps new tokens in `styles.css` for every palette, light and dark. Every pair must keep 4.5:1 contrast (`e2e/a11y.spec.ts`, `e2e/contrast.spec.ts`), and the component style budget is 4 kB.
 
 #### Order of work (agreed 2026-12-17)
 
@@ -344,9 +351,19 @@ The user's answers to Claude's questions. Next step: **a prototype** in `design/
 
 **Prototype chosen 2026-12-21** (`design/menu-trades/`): the description of "Sve razmene" is variant A; an owner's offer answered with the other reader's own book stays in "Poslati" (its tab then counts what waits for the reader's confirmation). The prototype's other details were accepted as shown (see CLAUDE.md, 2026-12-21).
 
-**Implemented 2026-12-21** on branch `group-2-menu-trades`, PR #35 (migration `trades_3`, details in CLAUDE.md); the migration was pushed to the cloud database the same day, before the merge.
+Group 2: **done**, PR #35 (merged 2026-12-21; migration `trades_3`, details in CLAUDE.md, pushed to the cloud database the same day, before the merge).
 
 **What the user does outside the code:** review the prototype; approve the migration push to the cloud database; do not try trades on Vercel preview links (they write to the production database). No accounts or dashboards are needed.
+
+#### Group 3 — guide (item 4): decided 2026-12-21
+
+The user's answers to Claude's questions: the guide explains the site step by step, 5–6 steps, light and quick to follow ("20 seconds" was figurative); the label "Brzi vodič" on the invitation, in the guide and in the settings; offered to guests before sign-in and to readers after their first sign-in, easy to close, and it says where it waits (the settings and the footer); at the end "Ovo je bio samo brzi pregled. Detaljno uputstvo stiže uskoro."; in the footer "Detaljno uputstvo (uskoro)" as text without a link, and the footer's basics (improvement 20) now, without privacy, terms and contact.
+
+**Prototype chosen 2026-12-21** (`design/quick-guide/`, three variants over the captured guest home: A the old story with one book plus an introduction and an end, B six steps along the menu, C a tour over the real page): **B**; C was liked too. Details in CLAUDE.md (2026-12-21). A reader is offered the guide while their shelf is empty. No migration.
+
+**What the user does outside the code:** review the prototype. No accounts, dashboards or migrations are needed.
+
+**Implemented 2026-12-21** on branch `group-3-guide`, PR #36 (details in CLAUDE.md): the guide in six steps, the strip for guests and for readers with an empty shelf, "Brzi vodič" in the settings and in the footer, the footer with the basics. No migration.
 
 ### How to work with Claude Code
 - One phase = one or more tasks; for each phase first plan mode, then implementation.

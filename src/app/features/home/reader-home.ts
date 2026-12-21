@@ -15,6 +15,7 @@ import { Books } from '../../core/books/books';
 import { Shelf } from '../../core/books/shelf';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
+import { offerGuide } from '../../core/guide/offer-guide';
 import { AppSettled } from '../../core/data/settled';
 import { onReturn } from '../../core/layout/kept-pages';
 import { Readers } from '../../core/readers/readers';
@@ -47,7 +48,7 @@ const RECENT = 7;
 /**
  * Home for a signed-in reader: what was put on their shelf last, news from friends, wished
  * books that somebody offers for trade, and books for them. The wall behind the greeting are
- * the books of friends.
+ * the books of friends. A reader whose shelf is empty is offered the quick guide.
  */
 @Component({
   selector: 'app-reader-home',
@@ -172,6 +173,11 @@ export class ReaderHome {
   protected readonly accent = (book: Parameters<typeof bookColors>[0]) => bookColors(book).c2;
 
   constructor() {
+    // a reader whose shelf is still empty (the first visits after sign-up) is offered the guide
+    offerGuide(() => {
+      const recent = this.recentOf.value();
+      return recent ? recent.owned === 0 : undefined;
+    });
     onReturn(() => {
       this.recentOf.reload();
       this.offersOf.reload();

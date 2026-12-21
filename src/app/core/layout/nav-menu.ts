@@ -52,7 +52,8 @@ export class NavMenu {
     public: true,
   };
 
-  private readonly allGroups: NavGroup[] = [
+  /** Every group and item, also those a guest does not see (the guide shows them all). */
+  readonly allGroups: NavGroup[] = [
     {
       id: 'explore',
       label: $localize`:@@nav.group.explore:Istraži`,

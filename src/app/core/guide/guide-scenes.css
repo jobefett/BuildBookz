@@ -1,228 +1,243 @@
-/* The scenes of the guide's dialog (1 to 3); the frame and the invitation are in guide.css. */
-/* 1: the reader's shelf and the catalogue of all shelves */
-.two {
-  position: relative;
-  display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
-  gap: 64px;
-  align-items: end;
-  margin-top: 50px;
-}
-.two .ledge {
-  height: 236px;
-}
-.me {
-  width: 128px;
-  border-radius: 2px 5px 5px 2px;
-  box-shadow: 0 18px 26px -14px rgb(8 12 24 / 0.6);
-}
-.cap {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 15px;
-}
-.cap b {
-  font-weight: 600;
-}
-.cap span {
-  color: var(--bb-muted);
-}
-.gap {
-  flex: none;
-  width: 34px;
-  height: calc(var(--h) * 1px);
-  margin-left: 10px;
-  border: 1.5px dashed var(--bb-line-2);
-  border-bottom: 0;
-  border-radius: 3px 3px 0 0;
-}
-.spines {
-  overflow: hidden;
-  padding-top: 40px;
-}
-/* the spines fill the shelf, each as wide as its book is thick */
-.sp {
-  flex: var(--w) 1 0;
-  min-width: 10px;
-  max-width: calc(var(--w) * 0.9px);
-  height: calc(var(--h) * 0.8px);
-  border-radius: 2px 2px 0 0;
-  box-shadow: 1px 0 0 var(--bb-surface);
-  background:
-    linear-gradient(
-      90deg,
-      rgb(0 0 0 / 0.3),
-      transparent 22%,
-      rgb(255 255 255 / 0.16) 45%,
-      transparent 70%,
-      rgb(0 0 0 / 0.24)
-    ),
-    linear-gradient(var(--c2), var(--c2)) 0 12px / 100% 3px no-repeat,
-    linear-gradient(var(--c2), var(--c2)) 0 calc(100% - 18px) / 100% 2px no-repeat,
-    var(--c1);
-}
-.sp.mine {
-  position: relative;
-  flex: none;
-  width: calc(var(--w) * 0.8px);
-  translate: 0 -20px;
+/* What the quick guide's steps share, and the pictures of its first and last step. */
+bb-book-cover {
+  width: var(--w, 64px);
   box-shadow:
-    0 0 0 3px var(--bb-surface),
-    0 0 0 5px var(--bb-accent),
-    0 0 60px 14px color-mix(in oklab, var(--bb-accent) 55%, transparent);
-  animation: lift 0.6s 0.35s var(--bb-ease) both;
+    0 14px 22px -12px rgb(8 12 24 / 0.55),
+    -1px 0 0 rgb(0 0 0 / 0.25);
 }
-:host-context([data-motion='off']) .sp.mine {
-  animation: none;
-}
-@keyframes lift {
-  from {
-    translate: 0;
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-.arc {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.arc path {
-  fill: none;
-  stroke: var(--bb-accent);
-  stroke-width: 2.5;
-  stroke-dasharray: 1 8;
-  stroke-linecap: round;
-}
-.arc marker path {
-  stroke-width: 2;
-  stroke-dasharray: none;
-}
-.more {
+/* a ledge under the strip's books, as on the shelves of the site */
+.ledge {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 640px;
-  margin-top: 30px;
-  color: var(--bb-ink-2);
-  font-size: 15px;
-  line-height: 1.45;
+  align-items: flex-end;
+  padding: 0 14px 12px;
+  background:
+    linear-gradient(var(--bb-ledge-top), var(--bb-ledge-top)) 0 calc(100% - 10px) / 100% 2px
+      no-repeat,
+    linear-gradient(var(--bb-ledge), var(--bb-ledge-front)) 0 100% / 100% 10px no-repeat;
 }
-.more b {
-  color: var(--bb-ink);
-  font-weight: 600;
-}
-.globe {
-  display: grid;
-  flex: none;
+.av {
+  display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--bb-surface);
   border-radius: 50%;
+  background: var(--a);
+  color: #fff;
+  font: 600 15px/1 var(--font-sans);
+}
+.sw {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--bb-line);
+  border-radius: 50%;
+  background: var(--bb-surface);
+  color: var(--bb-accent-text);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--bb-line);
+  border-radius: 999px;
+  background: var(--bb-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill.on {
+  border-color: transparent;
   background: var(--bb-accent-fill);
   color: var(--bb-accent-ink);
 }
-
-/* 2: Ana and her shelf */
-.ana {
-  display: grid;
-  grid-template-columns: 290px 1fr;
-  gap: 56px;
-  align-items: end;
-  margin-top: 54px;
+.pill.wish {
+  color: var(--bb-danger);
 }
-.who {
-  display: grid;
-  gap: 14px;
-  align-content: end;
-  padding-bottom: 34px;
-}
-.person {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.av {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--bb-av-3);
-  color: #fff;
-  font-size: 24px;
-  font-weight: 600;
-}
-.who b {
-  display: block;
-  font: 480 24px/1.15 var(--font-voice);
-}
-.who small {
+small {
   color: var(--bb-muted);
-  font-size: 14.5px;
+  font-size: 13px;
 }
-.wish {
+
+/* 1: three pillars */
+.pillars {
   display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: 14px;
-  align-items: center;
-  padding: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.pillars li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px;
   border: 1px solid var(--bb-line);
   border-radius: var(--bb-radius);
-  background: var(--bb-bg);
+  background: var(--bb-surface-2);
 }
-.wish b {
-  font-size: 18px;
-}
-.wish small {
+.pillars b {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--bb-accent-text);
+  gap: 8px;
+  margin-top: 10px;
+  font: 560 19px/1.2 var(--font-voice);
+}
+.pillars em {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bb-accent-fill);
+  color: var(--bb-accent-ink);
+  font: 650 13px/1 var(--font-sans);
+}
+.pillars li > span:last-child {
+  color: var(--bb-ink-2);
+  font-size: 15px;
+}
+.pv {
+  --w: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100px;
+  gap: 8px;
+}
+.pv.people .av {
+  width: 48px;
+  height: 48px;
+  margin-inline: -6px;
+  font-size: 19px;
+}
+
+/* where it is in the menu */
+.wheres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.where {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--bb-line);
+  border-radius: 999px;
+  background: var(--bb-surface-2);
+  color: var(--bb-muted);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.where i {
+  font-style: normal;
+}
+.where b {
+  color: var(--bb-ink);
   font-weight: 600;
 }
-.ana .ledge {
-  --w: 152px;
-  gap: 22px;
-  padding-inline: 20px;
+
+/* 6: the menu, and the end */
+.map {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+.map section {
+  padding: 14px 16px;
+  border: 1px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface-2);
+}
+.map h3 {
+  margin-bottom: 8px;
+  font: 650 13px/1.2 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.map ul {
+  display: grid;
+  gap: 8px;
+}
+.map li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.map li > span:last-child {
+  display: grid;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.mi {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bb-surface);
+  color: var(--bb-ink-2);
+}
+.later {
+  margin-top: 10px;
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 20px;
+}
+.note {
+  padding: 12px 16px;
+  border-left: 3px solid var(--bb-accent);
+  border-radius: 0 var(--bb-radius-s) var(--bb-radius-s) 0;
+  background: color-mix(in oklab, var(--bb-accent) 8%, transparent);
+  font-size: 15.5px;
+}
+.where-guide {
+  margin-top: 4px;
+  color: var(--bb-muted);
+  font-size: 14px;
 }
 
 @media (max-width: 860px) {
-  .two {
+  .pillars,
+  .map {
     grid-template-columns: minmax(0, 1fr);
-    gap: 44px;
-    margin-top: 26px;
   }
-  .two .ledge {
-    height: 168px;
+  .pillars li {
+    grid-template-columns: 86px minmax(0, 1fr);
+    align-items: center;
+    padding: 12px;
   }
-  .me {
-    width: 104px;
+  .pillars b {
+    margin-top: 0;
+    font-size: 17px;
   }
-  .gap {
-    max-height: 140px;
+  .pv {
+    --w: 30px;
+    grid-row: span 2;
+    height: 64px;
+    gap: 4px;
   }
-  .sp {
-    max-height: 150px;
+  .pv.people .av {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
   }
-  .more {
-    margin-top: 24px;
-  }
-  .ana {
-    grid-template-columns: 1fr;
-    gap: 26px;
-    margin-top: 20px;
-  }
-  .who {
-    padding: 0;
-  }
-  .ana .ledge {
-    --w: 70px;
-    gap: 10px;
-    padding-inline: 10px;
+  .pv .sw {
+    width: 22px;
+    height: 22px;
   }
 }

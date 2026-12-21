@@ -4,12 +4,13 @@ import { provideRouter } from '@angular/router';
 
 import { Auth } from '../auth/auth';
 import { type BookCard, Books } from '../books/books';
-import { Shelf, type ShelfStatus } from '../books/shelf';
+import { NavHistory } from '../layout/nav-history';
+import { Badges } from '../social/badges';
 import { Toasts } from '../../shared/ui/toast';
-import { openGuide } from './guide';
+import { type GuideStart, openGuide } from './guide';
 import { guideClosed } from './guide-state';
 
-const TITLES = ['Dina', 'Hobit', 'Solaris', 'Fondacija', 'Hiperion', 'Rama', 'Nemezis', 'Dervis'];
+const TITLES = ['Dina', 'Hobit', 'Solaris', 'Fondacija', 'Hiperion', 'Rama', 'Nemezis'];
 const BOOKS = TITLES.map(
   (title, i) =>
     ({
@@ -17,7 +18,8 @@ const BOOKS = TITLES.map(
       slug: title.toLowerCase(),
       title,
       authors: ['Pisac'],
-      cover_url: `https://covers.openlibrary.org/b/id/${i + 1}-L.jpg`,
+      // the last book has no picture, so it goes to the end
+      cover_url: i === 0 ? null : `https://covers.openlibrary.org/b/id/${i + 1}-L.jpg`,
       cover_c1: null,
       cover_c2: null,
       pages: 300,
@@ -27,27 +29,21 @@ const BOOKS = TITLES.map(
     }) as BookCard,
 );
 
-async function start(opts: { signedIn?: boolean; owned?: string[] } = {}) {
-  const added: [string, ShelfStatus][] = [];
+async function start(opts: { signedIn?: boolean; from?: GuideStart; books?: BookCard[] } = {}) {
+  const show = vi.fn();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: Auth, useValue: { signedIn: signal(opts.signedIn ?? false), user: signal(null) } },
       {
         provide: Books,
-        useValue: { catalogue: async () => ({ rows: BOOKS, hasMore: false, total: null }) },
-      },
-      {
-        provide: Shelf,
         useValue: {
-          statusAmong: async () => new Map((opts.owned ?? []).map((id) => [id, 'owned'])),
-          add: async (id: string, status: ShelfStatus) => {
-            added.push([id, status]);
-            return { status, available_for_trade: false };
-          },
+          catalogue: async () => ({ rows: opts.books ?? BOOKS, hasMore: false, total: null }),
         },
       },
-      { provide: Toasts, useValue: { show: vi.fn() } },
+      { provide: Badges, useValue: {} },
+      { provide: NavHistory, useValue: { section: signal(null) } },
+      { provide: Toasts, useValue: { show } },
     ],
   });
   const app = TestBed.inject(ApplicationRef);
@@ -57,90 +53,165 @@ async function start(opts: { signedIn?: boolean; owned?: string[] } = {}) {
       await app.whenStable();
     }
   };
-  openGuide(TestBed.inject(Injector), 'home');
+  openGuide(TestBed.inject(Injector), opts.from ?? 'home');
   await settle();
   const $ = (selector: string) => document.querySelector<HTMLElement>(`bb-guide ${selector}`);
   const $$ = (selector: string) => [
     ...document.querySelectorAll<HTMLElement>(`bb-guide ${selector}`),
   ];
+  const text = (selector: string) => $(selector)?.textContent?.replace(/\s+/g, ' ').trim();
   const click = async (element: HTMLElement | null | undefined) => {
     element?.click();
     await settle();
   };
-  const button = (text: string) =>
-    $$('button, a').find((el) => el.textContent?.trim() === text) ?? null;
-  return { added, settle, $, $$, click, button };
+  const button = (name: string | RegExp) =>
+    $$('button, a').find((el) => {
+      const label = el.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+      return typeof name === 'string' ? label === name : name.test(label);
+    }) ?? null;
+  return { show, settle, $, $$, text, click, button };
 }
 
 describe('Guide', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
 
-  it('walks a guest from a book at home to the swap, and keeps nothing', async () => {
+  it('invites on the home page with a labelled strip that stops nothing', async () => {
     const g = await start();
-    const covers = g.$$('.choices .cov');
-    expect(covers.map((c) => c.getAttribute('aria-label'))).toEqual(
-      TITLES.slice(0, 5).map((title) => `Imam „${title}“`),
-    );
+    expect(g.$('[role=dialog]')).toBeNull();
+    expect(g.text('.invite .label')).toBe('Brzi vodič');
+    expect(g.text('.invite h2')).toBe('Prvi put ovde? Ovako radi BuildBookz.');
+    // covers with a picture first
+    expect(g.$$('.invite bb-book-cover')).toHaveLength(5);
+    expect(g.button('Pokreni brzi vodič')).not.toBeNull();
+    expect(g.button('Ne, hvala')).not.toBeNull();
+  });
 
-    await g.click(covers[1]);
+  it('walks a guest through six steps along the menu and ends with the note', async () => {
+    const g = await start();
+    await g.click(g.button('Pokreni brzi vodič'));
     expect(g.$('[role=dialog]')).not.toBeNull();
-    expect(g.$('h2')?.textContent).toContain('Ovako Hobit stoji na tvojoj polici.');
-    expect(g.$('h2')?.textContent).toContain('I u katalogu svih polica.');
-    expect(g.$('.more')?.textContent).toContain('Dodaj knjigu');
-    expect(g.$$('.sp.mine')).toHaveLength(1);
-    expect(g.added).toEqual([]);
-
-    await g.click(g.button('Ko je traži?'));
-    expect(g.$('h2')?.textContent?.trim()).toBe('Ana iz tvog kraja baš traži Hobit.');
-    const anas = g.$$('.ana .cov');
-    expect(anas.map((c) => c.getAttribute('aria-label'))).toEqual([
-      'Biram „Rama“',
-      'Biram „Nemezis“',
-      'Biram „Dervis“',
+    expect(g.text('.top .label')).toBe('Brzi vodič');
+    expect(g.text('.top .count')).toBe('Korak 1 od 6');
+    expect(g.$$('.steps button span').map((b) => b.textContent)).toEqual([
+      'Šta je BuildBookz',
+      'Dodaj svoje knjige',
+      'Nudiš i želiš',
+      'Nađi knjige i ljude',
+      'Dogovori razmenu',
+      'Gde je šta',
     ]);
+    expect(g.$('.steps [aria-current=step]')?.textContent).toContain('Šta je BuildBookz');
+    expect(g.text('h2')).toBe('BuildBookz je polica za tvoje papirne knjige, na internetu.');
+    expect(g.text('.scene')).toContain('Sve možeš da razgledaš i bez naloga.');
+    expect(document.activeElement?.id).toBe('bb-guide-h');
 
-    await g.click(anas[0]);
-    expect(g.$$('.ticket .side').map((side) => side.textContent)).toEqual([
-      expect.stringMatching(/^Daješ.*Hobit$/),
-      expect.stringMatching(/^Dobijaš.*Rama$/),
+    await g.click(g.button(/^Dalje: Dodaj svoje knjige/));
+    expect(g.text('.top .count')).toBe('Korak 2 od 6');
+    // a step already seen is ticked off
+    expect(g.$$('.steps button.done')).toHaveLength(1);
+    expect(g.text('h2')).toBe('Dodaj knjige koje imaš kod kuće.');
+    expect(g.$$('.where').map((w) => w.textContent?.replace(/\s+/g, ''))).toEqual([
+      'Moje›Mojabiblioteka',
+      'Istraži›Knjige',
     ]);
-    expect(g.button('Napravi nalog')).not.toBeNull();
+    expect(document.activeElement?.id).toBe('bb-guide-h');
+
+    await g.click(g.button(/^Dalje: Nudiš i želiš/));
+    expect(g.text('h2')).toBe('Reci šta nudiš, a šta želiš.');
+    await g.click(g.button(/^Dalje: Nađi knjige i ljude/));
+    expect(g.$$('.where').map((w) => w.textContent?.replace(/\s+/g, ''))).toEqual([
+      'Društvo›Sverazmene',
+      'Istraži›Čitaoci',
+      'Društvo›Sličanukus',
+    ]);
+    await g.click(g.button(/^Dalje: Dogovori razmenu/));
+    expect(g.$$('.where').map((w) => w.textContent?.replace(/\s+/g, ''))).toEqual([
+      'Moje›Mojerazmene',
+      'Društvo›Poruke',
+    ]);
+    await g.click(g.button(/Nazad$/));
+    expect(g.text('h2')).toBe('Nađi knjige i ljude.');
+    // a step of the list opens at once
+    await g.click(g.$$('.steps button')[5]);
+
+    expect(g.text('h2')).toBe('Gde je šta.');
+    // the whole menu, also what a guest does not see yet
+    expect(g.$$('.map h3').map((h) => h.textContent)).toEqual(['Istraži', 'Moje', 'Društvo']);
+    expect(g.$$('.map li b').map((b) => b.textContent)).toEqual([
+      'Knjige',
+      'Čitaoci',
+      'Statistika',
+      'Moja biblioteka',
+      'Moj profil',
+      'Moje razmene',
+      'Prijatelji',
+      'Sličan ukus',
+      'Sve razmene',
+      'Poruke',
+    ]);
+    expect(g.text('.later')).toContain('Bez naloga vidiš Istraži i Sve razmene');
+    expect(g.text('.note')).toContain(
+      'Ovo je bio samo brzi pregled. Detaljno uputstvo stiže uskoro.',
+    );
+    expect(g.button(/^Dalje/)).toBeNull();
+    expect(g.button('Preskoči')).toBeNull();
+    expect(g.button('Napravi nalog')?.getAttribute('href')).toBe('/register');
 
     await g.click(g.button('Razgledaj prvo'));
     expect(document.querySelector('bb-guide')).toBeNull();
     expect(guideClosed()).toBe(true);
+    // the guide that was walked through says itself where it waits: no tip on top
+    expect(g.show).not.toHaveBeenCalled();
     expect(Object.keys(localStorage)).toEqual(['bb-guide']);
   });
 
-  it('shows an example when the guest has none of them, and keeps nothing', async () => {
+  it('opens straight at the first step from the settings or the footer', async () => {
+    const g = await start({ from: 'menu', signedIn: true });
+    expect(g.$('.invite')).toBeNull();
+    expect(g.text('h2')).toBe('BuildBookz je polica za tvoje papirne knjige, na internetu.');
+    expect(g.text('.scene')).not.toContain('bez naloga');
+
+    await g.click(g.$$('.steps button')[5]);
+    expect(g.$('.later')).toBeNull();
+    expect(g.button('Dodaj knjigu')?.getAttribute('href')).toBe('/books/add');
+    expect(g.button('Napravi nalog')).toBeNull();
+    await g.click(g.button('Zatvori'));
+    expect(document.querySelector('bb-guide')).toBeNull();
+  });
+
+  it('skips from any step and is not offered again', async () => {
     const g = await start();
-    await g.click(g.button('Nijednu, ali pokaži mi'));
-    expect(g.$('h2')?.textContent).toContain('Recimo da imaš Dina.');
-    expect(localStorage.length).toBe(0);
+    await g.click(g.button('Pokreni brzi vodič'));
+    await g.click(g.button('Preskoči'));
+    expect(document.querySelector('bb-guide')).toBeNull();
+    expect(guideClosed()).toBe(true);
   });
 
-  it('puts nothing on a signed-in reader’s shelf and does not offer books they keep', async () => {
-    const g = await start({ signedIn: true, owned: ['b0', 'b2'] });
-    const covers = g.$$('.choices .cov');
-    expect(covers.map((c) => c.getAttribute('aria-label'))).toEqual([
-      'Imam „Hobit“',
-      'Imam „Fondacija“',
-      'Imam „Hiperion“',
-      'Imam „Rama“',
-      'Imam „Nemezis“',
-    ]);
-    await g.click(covers[0]);
-    expect(g.added).toEqual([]);
-    await g.click(g.button('Ko je traži?'));
-    await g.click(g.$$('.ana .cov')[0]);
-    expect(g.button('Dodaj knjigu')).not.toBeNull();
+  it('closes the invitation for good and says where the guide waits', async () => {
+    const g = await start();
+    await g.click(g.button('Ne, hvala'));
+    expect(document.querySelector('bb-guide')).toBeNull();
+    expect(guideClosed()).toBe(true);
+    // without a gear on screen (as in this test) the same words come as a toast
+    expect(g.show).toHaveBeenCalledWith(
+      'Brzi vodič te čeka u meniju, pod „Izgled“, i u podnožju strane.',
+      6000,
+    );
   });
 
-  it('closes for good with ×', async () => {
+  it('closes the invitation with ×', async () => {
     const g = await start();
     await g.click(g.$('.invite .x'));
     expect(document.querySelector('bb-guide')).toBeNull();
     expect(guideClosed()).toBe(true);
+  });
+
+  it('shows nothing when the catalogue is empty', async () => {
+    const g = await start({ books: [] });
+    expect(document.querySelector('bb-guide')).toBeNull();
+    // not closed for good: a later visit may have books to show
+    expect(guideClosed()).toBe(false);
+    expect(g.show).not.toHaveBeenCalled();
   });
 });

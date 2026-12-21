@@ -80,7 +80,7 @@ input:focus-visible + .card {
   font-size: 13px;
 }
 
-/* the mini guide, under the settings */
+/* the quick guide, under the settings */
 .guide {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
