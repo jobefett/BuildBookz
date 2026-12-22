@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model, signal } fr
 import { LucideSearch } from '@lucide/angular';
 
 import { conditionLabel } from '../../core/books/condition-labels';
+import { looseText } from '../../core/search/words';
 import type { OwnBook } from '../../core/social/trades';
 import { bookColors } from './book-colors';
 
@@ -13,11 +14,6 @@ export interface BookGroup {
 
 /** From this many books on, the list scrolls and has a search field. */
 const LONG = 6;
-
-/** Lower case and without accents, so "zlocin" finds "Zločin". */
-function plain(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'dj').toLowerCase();
-}
 
 /**
  * Choose one book from a reader's shelf: radio buttons with the cover, title, authors and what
@@ -244,13 +240,13 @@ export class BookPick {
   );
   /** The groups with the books the search finds; a group without any is left out. */
   protected readonly shown = computed(() => {
-    const words = plain(this.query()).split(/\s+/).filter(Boolean);
+    const words = looseText(this.query()).split(/\s+/).filter(Boolean);
     if (!words.length) return this.groups().filter((group) => group.books.length);
     return this.groups()
       .map((group) => ({
         ...group,
         books: group.books.filter((book) => {
-          const text = plain(`${book.title} ${book.authors.join(' ')}`);
+          const text = looseText(`${book.title} ${book.authors.join(' ')}`);
           return words.every((word) => text.includes(word));
         }),
       }))

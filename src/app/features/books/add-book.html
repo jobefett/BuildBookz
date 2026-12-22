@@ -103,12 +103,14 @@
 
       @if (searchable() || waiting()) {
         <!-- always there after a search, so that the reader knows we looked outside too -->
-        <section class="outside" aria-labelledby="add-outside">
+        <section class="outside bb-busy" aria-labelledby="add-outside" [attr.aria-busy]="waiting()">
           <div class="outside-head">
             <span class="globe"><bb-globe-icon /></span>
             <div>
               <h2 id="add-outside" i18n="@@addBook.outside">Izvan našeg sajta</h2>
-              @if ((nothingOutside() && !guesses().length) || outsideFailed()) {
+              @if (!outsideAnswered()) {
+                <p i18n="@@addBook.outside.looking">Tražimo i u Open Library…</p>
+              } @else if ((nothingOutside() && !guesses().length) || outsideFailed()) {
                 <p i18n="@@addBook.outside.looked">Tražili smo i u Open Library.</p>
               } @else if (exact()) {
                 <p i18n="@@addBook.outside.exact">Tačno ovo izdanje, po ISBN-u.</p>

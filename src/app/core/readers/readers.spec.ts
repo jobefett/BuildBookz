@@ -9,7 +9,7 @@ import { Readers } from './readers';
 function fakeDb(result: unknown) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  for (const name of ['from', 'rpc', 'select', 'eq', 'neq', 'ilike', 'order', 'range']) {
+  for (const name of ['from', 'rpc', 'select', 'eq', 'neq', 'ilike', 'or', 'order', 'range']) {
     builder[name] = (...args: unknown[]) => {
       calls.push([name, args]);
       return builder;
@@ -51,6 +51,12 @@ describe('Readers', () => {
     expect(calls).toContainEqual(['ilike', ['search_text', '%markovic%']]);
     expect(calls).toContainEqual(['range', [0, 1]]);
     expect(calls.map(([name]) => name)).not.toContain('neq');
+  });
+
+  it('finds a name with "đ" typed as "dj"', async () => {
+    const { readers, calls } = setup({ data: [], count: 0 });
+    await readers.list({ query: 'djordje' }, { offset: 0, limit: 20 });
+    expect(calls).toContainEqual(['or', ['search_text.ilike.%djordje%,search_text.ilike.%dorde%']]);
   });
 
   it('filters by city and leaves the signed-in reader out when asked', async () => {

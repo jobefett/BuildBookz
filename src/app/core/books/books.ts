@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
-import { searchWords } from '../search/words';
+import { spelledWords } from '../search/words';
 import type { Tables } from '../supabase/database.types';
 import { Supabase } from '../supabase/supabase';
 import { type Condition, toCondition } from './conditions';
@@ -694,10 +694,12 @@ function toCard(row: CardRow): BookCard {
 
 /**
  * "Na drini ćup" → "na:* & drini:* & cup:*" for to_tsquery: accents removed like the
- * search vector (immutable_unaccent), only letters and digits, at most six words.
+ * search vector (immutable_unaccent), only letters and digits, at most six words. A word with
+ * several spellings may be any of them: "djavo" → "(djavo:* | davo:*)".
  */
 export function searchTerms(query: string): string {
-  return searchWords(query)
-    .map((word) => `${word}:*`)
+  return spelledWords(query)
+    .map((word) => word.map((each) => `${each}:*`).join(' | '))
+    .map((any) => (any.includes('|') ? `(${any})` : any))
     .join(' & ');
 }

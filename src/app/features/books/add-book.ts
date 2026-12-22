@@ -26,7 +26,7 @@ import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { onReturn } from '../../core/layout/kept-pages';
 import { injectLang } from '../../core/i18n/locale';
-import { plainText } from '../../core/search/words';
+import { looseText } from '../../core/search/words';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookCover } from '../../shared/ui/book-cover';
 import { BookGallery } from '../../shared/ui/book-gallery';
@@ -165,8 +165,12 @@ export class AddBook {
   );
   protected readonly newestShelf = shelfLookup(() => this.newest().map(({ book }) => book.id));
 
-  /** Outside hits, each one once. */
+  /**
+   * Outside hits, each one once. Open Library takes seconds, our catalogue does not: the hits of
+   * the search before are gone at once, not shown next to the books of the new one.
+   */
   private readonly hits = computed<LookupHit[]>(() => {
+    if (this.outside.stale()) return [];
     const seen = new Set<string>();
     return this.outside.items().filter(({ id }) => !seen.has(id) && !!seen.add(id));
   });
@@ -204,9 +208,14 @@ export class AddBook {
   /** The first page of outside results failed (later pages offer to try again). */
   protected readonly outsideFailed = computed(() => this.outside.failed() && !this.outside.ready());
   protected readonly searching = computed(() => this.catalogue.loading() || this.outside.loading());
+  /** Open Library has answered this search (or could not), not only the one before. */
+  protected readonly outsideAnswered = computed(
+    () => (this.outside.ready() && !this.outside.stale()) || this.outsideFailed(),
+  );
   /** Open Library answered and has nothing that is not in our catalogue already. */
   protected readonly nothingOutside = computed(
-    () => !this.waiting() && this.outside.ready() && !this.outer().length,
+    () =>
+      !this.waiting() && this.outsideAnswered() && !this.outsideFailed() && !this.outer().length,
   );
   protected readonly nothingFound = computed(
     () =>
@@ -412,12 +421,12 @@ const firstPublished = (year: number | null): string | null =>
 
 /** One edition for each book: the one with the typed title, otherwise the most owned. */
 function onePerStory(books: readonly FoundBook[], typed: string): FoundBook[] {
-  const text = plainText(typed);
+  const text = looseText(typed);
   const shown = new Map<string, FoundBook>();
   for (const book of books) {
     const first = shown.get(book.story_id);
-    const better = first && !plainText(first.title).includes(text);
-    if (!first || (better && plainText(book.title).includes(text))) shown.set(book.story_id, book);
+    const better = first && !looseText(first.title).includes(text);
+    if (!first || (better && looseText(book.title).includes(text))) shown.set(book.story_id, book);
   }
   return [...shown.values()];
 }

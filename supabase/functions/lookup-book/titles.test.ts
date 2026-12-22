@@ -9,7 +9,9 @@ import {
   namedAlike,
   namedSo,
   titleKey,
+  typedKey,
   wikimedia,
+  withAccents,
   writerAmong,
 } from './titles.ts';
 import type { Fetch } from './sources.ts';
@@ -69,6 +71,77 @@ function wikidata(items: Record<string, Item>, found: string[]) {
 
 const ASIMOV = { label: 'Isaac Asimov', about: 'American writer (1920–1992)' };
 const HARRIS = { label: 'Thomas Harris', about: 'American novelist' };
+
+describe('withAccents', () => {
+  /** A Wikipedia that has these words in its articles, each as often as it is listed. */
+  function speller(text: string[]) {
+    const asked: string[] = [];
+    const ask = (async (host: string, params: Record<string, string>) => {
+      asked.push(params['srsearch']);
+      expect(host).toBe('sh.wikipedia.org');
+      const forms = params['srsearch'].split(' OR ');
+      const search = text
+        .filter((word) => forms.includes(word) || word === 'Човек')
+        .map((word) => ({ snippet: `… <span class="searchmatch">${word}</span> …` }));
+      return { query: { search } };
+    }) as AskWikimedia;
+    return { ask, asked };
+  }
+
+  it('writes every word as articles write it', async () => {
+    const { ask, asked } = speller(['čovek', 'praznih', 'šaka', 'šaka', 'saka']);
+    expect(await withAccents(ask, 'Covek praznih saka')).toBe('čovek praznih šaka');
+    expect(asked).toEqual(['covek OR čovek OR ćovek', 'praznih OR pražnih', 'saka OR šaka']);
+    // words found once are not asked for again while the title is typed on
+    expect(await withAccents(ask, 'covek saka')).toBe('čovek šaka');
+    expect(asked).toHaveLength(3);
+  });
+
+  it('knows "dj" and "d" for "đ" and reads Cyrillic articles', async () => {
+    expect(await withAccents(speller(['gospođa']).ask, 'gospodja')).toBe('gospođa');
+    expect(await withAccents(speller(['anđeosko']).ask, 'andeosko')).toBe('anđeosko');
+    expect(await withAccents(speller(['Човек']).ask, 'covek')).toBe('čovek');
+  });
+
+  it('says nothing when nothing changes', async () => {
+    expect(await withAccents(speller([]).ask, 'baskervilovih saga')).toBeNull();
+    const foreign = (async () => ({
+      query: { search: [{ snippet: '<span class="searchmatch">Kristó</span>' }] },
+    })) as AskWikimedia;
+    expect(await withAccents(foreign, 'monte kristo')).toBeNull();
+    // letters that never lose an accent, and Cyrillic, are not asked for
+    const { ask, asked } = speller([]);
+    expect(await withAccents(ask, 'plamen nad ponorom')).toBeNull();
+    expect(await withAccents(ask, 'Човек празних шака')).toBeNull();
+    expect(asked).toEqual([]);
+  });
+
+  it('keeps a real word of a title that has accents elsewhere', async () => {
+    const { ask } = speller(['što', 'što', 'sto', 'šaka']);
+    expect(await withAccents(ask, 'sto godina samoće')).toBeNull();
+    expect(await withAccents(ask, 'čovek praznih saka')).toBe('čovek praznih šaka');
+  });
+
+  it('asks no more than the search takes', async () => {
+    const { ask, asked } = speller([]);
+    await withAccents(ask, 'najcescecescescescijszczsc');
+    expect(asked[0].length).toBeLessThan(300);
+    expect(asked[0]).toMatch(/^najcescecescescescijszczsc OR /);
+  });
+});
+
+describe('keys', () => {
+  it('has one key for every spelling, and one for the title as typed', () => {
+    const spelled = ['Gospođa Dalovej', 'gospodja dalovej', 'Gospoda Dalovej!', 'Госпођа Даловеј'];
+    expect(new Set(spelled.map(titleKey))).toEqual(new Set(['gospoda dalovej']));
+    expect(spelled.map(typedKey)).toEqual([
+      'gospođa dalovej',
+      'gospodja dalovej',
+      'gospoda dalovej',
+      'gospođa dalovej',
+    ]);
+  });
+});
 
 describe('namedSo', () => {
   it('takes the item called exactly so in any language and script', async () => {

@@ -1,6 +1,6 @@
 import type { EditionRef, PrintedEdition, SiteEdition } from '../../core/books/editions';
 import { editionName } from '../../core/books/edition-name';
-import { plainText } from '../../core/search/words';
+import { looseText, plainText } from '../../core/search/words';
 import type { CoverBook } from './book-cover';
 import type { Drawn } from './book-drawing';
 
@@ -123,11 +123,11 @@ export function languagesOf(
 
 /** Whether an edition fits the typed words (publisher, year, title, language) or digits (ISBN). */
 export function fits(row: EditionRow, typed: string, language: string | null): boolean {
-  const words = plainText(typed).split(/\s+/).filter(Boolean);
+  const words = looseText(typed).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const digits = typed.replace(/[\s-]/g, '');
   if (/^\d{5,13}$/.test(digits) && row.isbn13?.includes(digits)) return true;
-  const text = plainText(
+  const text = looseText(
     [row.title, row.publisher, row.published_year, language].filter(Boolean).join(' '),
   );
   return words.every((word) => text.includes(word));

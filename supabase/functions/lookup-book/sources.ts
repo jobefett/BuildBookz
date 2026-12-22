@@ -11,10 +11,12 @@ import {
   cleanText,
   firstIsbn13,
   languageCode,
+  loose,
   matchKey,
   parsePages,
   parseYear,
   plain,
+  spellingsOf,
 } from './normalize.ts';
 
 export type Fetch = typeof fetch;
@@ -162,9 +164,16 @@ export interface OlSearchPage {
   total: number;
 }
 
+/** What a reader typed as a question to Open Library, which knows accents but not "dj" for "đ". */
+export function typedQuery(text: string): string {
+  const spelled = spellingsOf(text);
+  if (spelled.length === 1) return text;
+  return spelled.map((each) => `(${each.replace(/[()"\\]/g, ' ').trim()})`).join(' OR ');
+}
+
 /**
  * Title/author search; each work is represented by its best edition for the language.
- * `page` starts at 1.
+ * `page` starts at 1; `typed` is what the reader typed, when the question says more.
  */
 export async function searchOpenLibrary(
   fetchFn: Fetch,
@@ -172,6 +181,7 @@ export async function searchOpenLibrary(
   lang: string,
   page = 1,
   limit = 10,
+  typed = query,
 ): Promise<OlSearchPage> {
   const url = new URL(`${OPEN_LIBRARY}/search.json`);
   url.searchParams.set('q', query);
@@ -182,7 +192,7 @@ export async function searchOpenLibrary(
   const data = await getJson<{ docs?: OlSearchDoc[]; numFound?: number }>(fetchFn, url.toString());
   const docs = data?.docs ?? [];
   const total = typeof data?.numFound === 'number' ? data.numFound : docs.length;
-  return { candidates: docs.flatMap((doc) => olCandidate(doc, query, lang)), total };
+  return { candidates: docs.flatMap((doc) => olCandidate(doc, typed, lang)), total };
 }
 
 /**
@@ -195,10 +205,10 @@ export async function searchOpenLibrary(
 function olCandidate(doc: OlSearchDoc, query: string, lang: string): Candidate[] {
   const found = doc.editions?.docs?.[0];
   const spoken = languageCode(found?.language?.[0]);
-  const words = plain(query).split(' ');
+  const words = loose(query).split(' ');
   const typed =
-    words.every((word) => plain(found?.title ?? '').includes(word)) &&
-    !words.every((word) => plain(doc.title ?? '').includes(word));
+    words.every((word) => loose(found?.title ?? '').includes(word)) &&
+    !words.every((word) => loose(doc.title ?? '').includes(word));
   // some Chinese editions say they are English
   const legible = /[\p{Script=Latin}\p{Script=Cyrillic}\d]/u.test(found?.title ?? '');
   const expected = spoken

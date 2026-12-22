@@ -5,7 +5,13 @@ import { searchTerms } from './books';
 describe('searchTerms', () => {
   it('turns words into accent-free prefixes', () => {
     expect(searchTerms('Na Drini ćup')).toBe('na:* & drini:* & cup:*');
-    expect(searchTerms('Đorđe  Balašević')).toBe('dorde:* & balasevic:*');
+    expect(searchTerms('Šešir žene')).toBe('sesir:* & zene:*');
+  });
+
+  it('takes a word in any of its spellings', () => {
+    expect(searchTerms('Đorđe  Balašević')).toBe('(dorde:* | djordje:*) & balasevic:*');
+    expect(searchTerms('djavo u gradu')).toBe('(djavo:* | davo:*) & u:* & gradu:*');
+    expect(searchTerms('Дина')).toBe('(дина:* | dina:*)');
   });
 
   it('drops operators and keeps at most six words', () => {

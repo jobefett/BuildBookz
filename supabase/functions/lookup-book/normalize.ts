@@ -311,6 +311,22 @@ export function plain(value: string): string {
 }
 
 /**
+ * For comparing what a reader types with a title, both folded: Latin letters without accents, and
+ * "đ" typed as "dj" or "d" is the same letter.
+ */
+export const loose = (value: string): string => plain(toLatin(value)).replace(/dj/g, 'd');
+
+/**
+ * A typed text in the spellings a source may have it in: as typed, in Latin letters, and with
+ * "đ" and "dj" for each other. The other accents need no spelling of their own where a source
+ * reads letters without them.
+ */
+export function spellingsOf(text: string): string[] {
+  const latin = /\p{Script=Cyrillic}/u.test(text) ? toLatin(text) : text;
+  return [...new Set([text, latin, latin.replace(/dj/gi, 'đ'), latin.replace(/đ/gi, 'dj')])];
+}
+
+/**
  * "Title|first author" without the subtitle, accents, punctuation or case: the same book from
  * another edition or source has the same key. Mirrors public.book_match_key() in the database,
  * which decides for stored books; this one only merges search results and compares editions.

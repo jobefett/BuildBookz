@@ -813,6 +813,67 @@ describe('search', () => {
       },
     };
 
+    it('finds a title typed without accents, and forgets no other spelling for it', async () => {
+      const calls: string[] = [];
+      const word = (snippet: string) => ({ query: { search: [{ title: 'x', snippet }] } });
+      const spelled = {
+        ...routes,
+        'sh.wikipedia.org/w/api.php': (url: URL) =>
+          url.searchParams.get('srsearch')?.startsWith('zaduzbina OR ')
+            ? word('<span class="searchmatch">Zadužbina</span>')
+            : { query: { search: [] } },
+        'openlibrary.org/search.json': (url: URL) =>
+          url.searchParams.get('q') === 'key:/works/OL46125W'
+            ? { docs: [foundation] }
+            : { docs: [] },
+      };
+      const { store, titles } = memoryStore();
+      const found = await search(deps(fakeFetch(spelled, calls), store), 'zaduzbina', 'sr');
+      expect(found.results.map((r) => [r.title, r.known_as])).toEqual([
+        ['Foundation', 'Zaduzbina'],
+      ]);
+      expect([...titles.keys()]).toEqual(['zaduzbina']);
+
+      // nobody knows it without accents: with them it is asked again
+      const other = memoryStore([], new Map([['zaduzbina', null]]));
+      const none = await search(deps(fakeFetch(spelled), other.store), 'zaduzbina', 'sr');
+      expect(none.results).toEqual([]);
+      const written = await search(deps(fakeFetch(spelled), other.store), 'Zadužbina', 'sr');
+      expect(written.results).toHaveLength(1);
+      // and what was found holds for every spelling
+      expect(other.titles.get('zaduzbina')?.original_title).toBe('Foundation');
+      const again = await search(deps(fakeFetch(spelled), other.store), 'задужбина', 'sr');
+      expect(again.results).toHaveLength(1);
+    });
+
+    it('remembers nothing when the accents could not be asked for', async () => {
+      const busy = {
+        ...routes,
+        'sh.wikipedia.org/w/api.php': new Response('busy', { status: 503 }),
+        'openlibrary.org/search.json': { docs: [] },
+      };
+      const { store, titles } = memoryStore();
+      await search(deps(fakeFetch(busy), store), 'covek praznih saka', 'sr');
+      expect(titles.size).toBe(0);
+    });
+
+    it('asks Open Library for "đ" typed as "dj", and in Latin letters', async () => {
+      const asked: string[] = [];
+      const library = (url: URL) => {
+        asked.push(url.searchParams.get('q') ?? '');
+        return { docs: [work('OL5W', 'Anđeli i demoni', 'Dan Brown', 2000, 30)] };
+      };
+      const only = { ...routes, 'openlibrary.org/search.json': library };
+      for (const typed of ['andjeli i demoni', 'Анђели и демони', 'dune']) {
+        await search(deps(fakeFetch(only), memoryStore().store), typed, 'sr');
+      }
+      expect(asked).toEqual([
+        '(andjeli i demoni) OR (anđeli i demoni)',
+        '(Анђели и демони) OR (anđeli i demoni) OR (andjeli i demoni)',
+        'dune',
+      ]);
+    });
+
     it('finds the book first, says why it is there, and remembers the answer', async () => {
       const calls: string[] = [];
       const { store, titles } = memoryStore();

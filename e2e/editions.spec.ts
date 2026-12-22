@@ -193,6 +193,88 @@ test('a title nobody can place offers the books of the author it is named with',
   );
 });
 
+test('the results of the last search do not stay next to those of a new one', async ({ page }) => {
+  const hit = (id: string, title: string) => ({
+    ...{ id, work: id, title, authors: ['Somebody'], year: null, publisher: null, isbn13: null },
+    ...{ language: null, cover_url: null, first_year: 1990, original_title: null, editions: 3 },
+    ...{ exact: false, slug: null, book_id: null, story_id: null, known_as: null },
+  });
+  let answer = () => undefined as void;
+  const slow = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/functions/v1/lookup-book', async (route) => {
+    const { query } = route.request().postDataJSON() as { query?: string };
+    if (query === 'dina') await slow;
+    const results = [query === 'dina' ? hit('OL8W', 'Dina druga') : hit('OL7W', 'Prva knjiga')];
+    await route.fulfill({
+      json: { results, hasMore: false },
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  });
+  await signIn(page, 'milica@example.test');
+  await openHydrated(page, '/sr/books/add');
+  const search = page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' });
+  const outside = page.getByRole('region', { name: 'Izvan našeg sajta' });
+  await search.fill('prva');
+  await expect(outside.getByRole('button', { name: 'Prva knjiga', exact: true })).toBeVisible();
+
+  // our catalogue answers at once; Open Library is still being asked, and the page says so
+  await search.fill('dina');
+  const ours = page.getByRole('region', { name: 'Već u katalogu' });
+  await expect(ours.getByRole('link', { name: 'Dina', exact: true })).toBeVisible();
+  await expect(outside).toContainText('Tražimo i u Open Library…');
+  await expect(outside.getByText('Učitavanje…')).toBeAttached();
+  await expect(outside.getByRole('listitem')).toHaveCount(0);
+  answer();
+  await expect(outside.getByRole('button', { name: 'Dina druga', exact: true })).toBeVisible();
+  await expect(outside).not.toContainText('Tražimo i u');
+});
+
+test('words on a cover over the picture of another edition stay on it', async ({ page }) => {
+  // the seed has no pictures, so these books get one on their way to the page
+  const picture = 'https://covers.openlibrary.org/b/id/424242-L.jpg';
+  await page.route('https://covers.openlibrary.org/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60"><rect width="40" height="60" fill="#a33"/></svg>',
+    }),
+  );
+  await page.route('**/rest/v1/book_cards?*', async (route) => {
+    const response = await route.fetch();
+    const books = (await response.json()) as { drawn: object | null }[];
+    const json = books.map((book, index) => ({
+      ...book,
+      drawn: { ...book.drawn, cover: picture, cut: index % 2 === 1 },
+    }));
+    await route.fulfill({ response, json });
+  });
+  await openHydrated(page, '/sr/books');
+  // another order is asked for by the browser, not by the server
+  await page.getByRole('combobox', { name: 'Redosled' }).selectOption({ label: 'Po naslovu' });
+  for (const kind of ['.veiled', '.cut']) {
+    const covers = page.locator(`main bb-book-gallery ${kind}`);
+    await expect(covers.first()).toBeVisible();
+    await expect(covers.first().locator('img.other')).toHaveJSProperty('complete', true);
+    const places = await covers.evaluateAll((all) =>
+      all.map((cover) => {
+        const box = cover.getBoundingClientRect();
+        const place = (selector: string) => {
+          const part = cover.querySelector(selector)!.getBoundingClientRect();
+          return [part.top, part.bottom].map((y) => (y - box.top) / box.height);
+        };
+        return { title: place('b'), author: place('.author') };
+      }),
+    );
+    expect(places.length).toBeGreaterThan(3);
+    for (const { title, author } of places) {
+      // over the shade the title stands at the top, under a cut in the lower half
+      if (kind === '.veiled') expect(title[0]).toBeLessThan(0.3);
+      else expect(title[0]).toBeGreaterThan(0.4);
+      expect(author[0]).toBeGreaterThanOrEqual(title[1] - 0.01);
+      expect(author[1]).toBeLessThan(1);
+    }
+  }
+});
+
 test('looking at a book nobody has here stores nothing', async ({ page }) => {
   const asked: string[] = [];
   const hit = {

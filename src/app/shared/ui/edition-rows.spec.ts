@@ -80,6 +80,7 @@ describe('edition rows', () => {
     expect(fits(row, 'srpski', 'srpski')).toBe(true);
     expect(fits(row, '978-86-7702', 'srpski')).toBe(true);
     expect(fits(row, 'laguna', 'srpski')).toBe(false);
+    expect(fits(row, 'чаробна', 'srpski')).toBe(true);
     expect(fits(row, '  ', null)).toBe(true);
   });
 

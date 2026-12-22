@@ -12,10 +12,13 @@
  *     knows under related names (`amongWorksBy`). When none of them fits, the author alone is
  *     still worth telling (`writerAmong`).
  *
+ * A title typed without accents ("covek praznih saka") gets them back first (`withAccents`): the
+ * phrase searches of both sites find words only as they are written.
+ *
  * Both are Wikimedia sites. They allow a client that says whose it is about 200 questions a
  * minute (one that does not, 10), so the caller remembers every answer.
  */
-import { plain, toCyrillic, toLatin } from './normalize.ts';
+import { loose, toCyrillic, toLatin } from './normalize.ts';
 import { type Fetch, getJson } from './sources.ts';
 
 /** What was found out about a title. */
@@ -87,8 +90,10 @@ export function wikimedia(fetchFn: Fetch, site: string): AskWikimedia {
   return (host, params) => ask(host, params);
 }
 
-/** The key a typed title is remembered by: Latin letters, no accents, case or punctuation. */
-export const titleKey = (title: string): string => plain(toLatin(title)).slice(0, 200);
+/** The key of a title in every spelling: Latin letters, no accents, case or punctuation. */
+export const titleKey = (title: string): string => loose(title).slice(0, 200);
+/** The key of the title as it was typed, with its accents. */
+export const typedKey = (title: string): string => wordsOf(toLatin(title)).join(' ').slice(0, 200);
 
 /** The words of a title, lower case, with their accents. */
 const wordsOf = (title: string): string[] =>
@@ -107,6 +112,94 @@ const written = (text: string, script: Script) =>
 function phrases(title: string, scripts: readonly Script[]): string {
   const clean = title.replace(/["\\\s]+/g, ' ').trim();
   return [...new Set(scripts.map((script) => `"${written(clean, script)}"`))].join(' OR ');
+}
+
+// ---------------------------------------------------------------------------
+// Titles typed without accents
+// ---------------------------------------------------------------------------
+
+/** What a letter may be when Serbian is typed without accents. */
+const MAY_BE: Record<string, string[]> = {
+  c: ['c', 'č', 'ć'],
+  s: ['s', 'š'],
+  z: ['z', 'ž'],
+  d: ['d', 'đ'],
+  dj: ['dj', 'đ'],
+};
+/** "d" alone is seldom typed for "đ"; the searches that forgive a letter find it. */
+const UNSURE = /[csz]|dj/;
+const ACCENTS = /[čćšžđ]/;
+const accents = (word: string) => word.match(/[čćšžđ]/g)?.length ?? 0;
+/** CirrusSearch takes at most 300 characters. */
+const QUERY_LENGTH = 290;
+
+/** Every way a word may be written with accents, those with the fewest first. */
+function spellingsOfWord(word: string): string[] {
+  let all = [''];
+  for (const [letter] of word.matchAll(/dj|./gu)) {
+    const next = MAY_BE[letter] ?? [letter];
+    all = all.flatMap((start) => next.map((each) => start + each)).slice(0, 200);
+  }
+  all.sort((a, b) => accents(a) - accents(b));
+  while (all.join(' OR ').length > QUERY_LENGTH) all.pop();
+  return all;
+}
+
+/** Whether the title is typed with accents, or in Cyrillic, which needs none. */
+export const isAccented = (title: string): boolean =>
+  ACCENTS.test(title.toLowerCase()) || /\p{Script=Cyrillic}/u.test(title);
+
+/** It has articles in both scripts and in every standard of the language. */
+const SPELLER = 'sh.wikipedia.org';
+/** Words found so far; a title is searched again and again while it is typed. */
+const spelledBy = new WeakMap<AskWikimedia, Map<string, string>>();
+
+/** The word as articles write it most often; as typed when none has it. */
+async function spelledWord(ask: AskWikimedia, word: string, careful: boolean): Promise<string> {
+  const known = spelledBy.get(ask) ?? new Map<string, string>();
+  spelledBy.set(ask, known);
+  const key = careful ? `${word}!` : word;
+  const before = known.get(key);
+  if (before) return before;
+  const spelled = spellingsOfWord(word);
+  const found = await ask<{ query?: { search?: { snippet?: string }[] } }>(SPELLER, {
+    action: 'query',
+    list: 'search',
+    srsearch: spelled.join(' OR '),
+    srlimit: '50',
+    srprop: 'snippet',
+  });
+  const times = new Map<string, number>();
+  for (const { snippet = '' } of found?.query?.search ?? []) {
+    for (const [, match] of snippet.matchAll(/<span class="searchmatch">(.*?)<\/span>/g)) {
+      const [form = ''] = wordsOf(toLatin(match));
+      // the search also finds accents that are not ours: "Kristó" for "Kristo"
+      if (spelled.includes(form)) times.set(form, (times.get(form) ?? 0) + 1);
+    }
+  }
+  const [most = word] = [...times.keys()].sort((a, b) => (times.get(b) ?? 0) - (times.get(a) ?? 0));
+  const written = careful && times.has(word) ? word : most;
+  known.set(key, written);
+  return written;
+}
+
+/**
+ * The title with the accents it was typed without: "covek praznih saka" → "čovek praznih šaka".
+ * Wikipedia finds a phrase only as it is written, so every word that may have lost an accent is
+ * looked up in all its spellings. Null when nothing changes.
+ */
+export async function withAccents(ask: AskWikimedia, title: string): Promise<string | null> {
+  const words = wordsOf(title);
+  // typed with some accents, the other words are probably right too
+  const careful = isAccented(title);
+  const written = await Promise.all(
+    words.map((word, index) =>
+      index < 8 && word.length > 2 && UNSURE.test(word) && !isAccented(word)
+        ? spelledWord(ask, word, careful)
+        : word,
+    ),
+  );
+  return written.join(' ') === words.join(' ') ? null : written.join(' ');
 }
 
 // ---------------------------------------------------------------------------
@@ -449,13 +542,18 @@ const textOf = (snippet: string) =>
       ),
   );
 
-/** Whether the text has the title written as one, with a capital letter. */
-function isNamed(snippet: string, title: string): boolean {
-  const words = titleKey(title).split(' ').filter(Boolean);
-  const phrase = new RegExp(
-    `(?<!${WORD})${words.join(String.raw`[^\p{L}\p{N}]+`)}(?!${WORD})`,
+/** The title in a text without accents, where "đ" is "d" or "dj". */
+const phraseOf = (words: string[]) =>
+  new RegExp(
+    `(?<!${WORD})${words
+      .map((word) => word.replace(/d/g, 'dj?'))
+      .join(String.raw`[^\p{L}\p{N}]+`)}(?!${WORD})`,
     'giu',
   );
+
+/** Whether the text has the title written as one, with a capital letter. */
+function isNamed(snippet: string, title: string): boolean {
+  const phrase = phraseOf(titleKey(title).split(' ').filter(Boolean));
   return [...textOf(snippet).matchAll(phrase)].some(([found]) => /^[\p{Lu}\d]/u.test(found));
 }
 
@@ -464,33 +562,30 @@ export function mentionsIn(snippet: string, title: string): Mention[] {
   const text = textOf(snippet);
   const words = titleKey(title).split(' ').filter(Boolean);
   if (!words.length) return [];
-  const phrase = words.join(String.raw`[^\p{L}\p{N}]+`);
   const typed = new Set(words);
-  return [...text.matchAll(new RegExp(`(?<!${WORD})${phrase}(?!${WORD})`, 'giu'))].flatMap(
-    (match) => {
-      const before = text.slice(Math.max(0, match.index - 160), match.index);
-      const after = text.slice(match.index + match[0].length, match.index + 160);
-      const inBrackets = after.match(/^["'”“»]?\s*\(([^()]{2,120})\)/)?.[1];
-      const outside = before.match(/([^,;:.()\n]{2,80}?)\s*\(["'„“«]?$/)?.[1];
-      const year = Number(
-        after.match(
-          /^["'”“»)]*\s*(?:\([^()\d]{2,100}\)\s*)?(?:\((?:[^()]{0,100}?\D)??|,\s*)?(\d{4})(?!\d)/,
-        )?.[1],
-      );
-      const original = titleOf(inBrackets) ?? (/^["'”“»]?\)/.test(after) ? titleOf(outside) : null);
-      const names = [...before.matchAll(NAME)]
-        .map(([name]) => name)
-        .filter(
-          (name) =>
-            !plain(name)
-              .split(' ')
-              .some((word) => typed.has(word)),
-        )
-        .reverse()
-        .slice(0, 2);
-      return original || (year && names.length) ? [{ original, year: year || null, names }] : [];
-    },
-  );
+  return [...text.matchAll(phraseOf(words))].flatMap((match) => {
+    const before = text.slice(Math.max(0, match.index - 160), match.index);
+    const after = text.slice(match.index + match[0].length, match.index + 160);
+    const inBrackets = after.match(/^["'”“»]?\s*\(([^()]{2,120})\)/)?.[1];
+    const outside = before.match(/([^,;:.()\n]{2,80}?)\s*\(["'„“«]?$/)?.[1];
+    const year = Number(
+      after.match(
+        /^["'”“»)]*\s*(?:\([^()\d]{2,100}\)\s*)?(?:\((?:[^()]{0,100}?\D)??|,\s*)?(\d{4})(?!\d)/,
+      )?.[1],
+    );
+    const original = titleOf(inBrackets) ?? (/^["'”“»]?\)/.test(after) ? titleOf(outside) : null);
+    const names = [...before.matchAll(NAME)]
+      .map(([name]) => name)
+      .filter(
+        (name) =>
+          !loose(name)
+            .split(' ')
+            .some((word) => typed.has(word)),
+      )
+      .reverse()
+      .slice(0, 2);
+    return original || (year && names.length) ? [{ original, year: year || null, names }] : [];
+  });
 }
 
 /** What stands in brackets, without its year; null when it is no title. */

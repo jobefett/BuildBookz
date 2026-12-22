@@ -16,7 +16,7 @@ import { z } from 'npm:zod@4';
 
 import { type Pixels, readCoverColors } from './colors.ts';
 import type { GenreId } from './genres.ts';
-import { matchKey, plain, slugCandidates, toIsbn13 } from './normalize.ts';
+import { matchKey, plain, slugCandidates, spellingsOf, toIsbn13 } from './normalize.ts';
 import {
   type BookPreview,
   type BookRecord,
@@ -33,6 +33,7 @@ import {
   openLibraryEditions,
   openLibraryPreview,
   searchOpenLibrary,
+  typedQuery,
 } from './sources.ts';
 import {
   type AskWikimedia,
@@ -40,9 +41,12 @@ import {
   type Mention,
   amongWorksBy,
   askWikipedia,
+  isAccented,
   namedAlike,
   namedSo,
   titleKey,
+  typedKey,
+  withAccents,
   writerAmong,
 } from './titles.ts';
 
@@ -264,7 +268,14 @@ export async function search(
     const found = page === 1 ? await searchIsbn(deps, isbn) : [];
     return { results: await markStored(deps.store, found), maybe: [], hasMore: false };
   }
-  const asked = searchOpenLibrary(deps.fetch, query, lang, page, PAGE_SIZE).catch(() => null);
+  const asked = searchOpenLibrary(
+    deps.fetch,
+    typedQuery(query),
+    lang,
+    page,
+    PAGE_SIZE,
+    query,
+  ).catch(() => null);
   const [found, answer] = await Promise.all([
     asked,
     page === 1
@@ -282,9 +293,8 @@ export async function search(
   );
   const candidates = dedupeCandidates([...(known ? [known] : []), ...ours]);
   // the reader typed a title the hit does not carry: say why it is there
-  const typed = plain(query);
   const knownAs =
-    known && ![known.title, known.original_title].some((title) => plain(title ?? '') === typed)
+    known && !isCalled(known, query)
       ? query.trim().replace(/^./u, (first) => first.toUpperCase())
       : null;
   const other = maybe.filter(({ id }) => !candidates.some((c) => c.id === id));
@@ -299,7 +309,7 @@ export async function search(
     const author = first.authors[0] ?? null;
     const stored = first.story_id
       ? undefined
-      : (await deps.store.matchBooks([{ title: query, author }]))[0];
+      : (await deps.store.matchBooks(spellingsOf(query).map((title) => ({ title, author }))))[0];
     if (stored) {
       Object.assign(first, { slug: stored.slug, book_id: stored.id, story_id: stored.story_id });
     }
@@ -341,7 +351,7 @@ async function bookKnownAs(
   const { store } = deps;
   const key = titleKey(query);
   if (key.length < 3) return NOTHING;
-  let known = await store.knownTitle(key);
+  let known = await remembered(store, query);
   if (known === undefined) {
     known = await namedSo(deps.wikimedia, query);
     if (!known) {
@@ -353,17 +363,17 @@ async function bookKnownAs(
         if (answer && 'id' in answer) {
           const title = answer.original_title ?? answer.title;
           const author = answer.authors[0];
-          await store.rememberTitle(key, { original_title: title, author, work: answer.work });
+          await remember(store, query, { original_title: title, author, work: answer.work });
           return { book: answer, maybe: [] };
         }
         known = answer;
       }
     }
-    await store.rememberTitle(key, known);
+    await remember(store, query, known);
   }
   if (!known) return NOTHING;
   if (!known.original_title) return { book: null, maybe: await booksBy(deps, known.author, lang) };
-  if (plain(known.original_title) === plain(query)) return NOTHING;
+  if (titleKey(known.original_title) === key) return NOTHING;
   const book = await inOpenLibrary(deps, known, lang);
   if (!book) return { book, maybe: await booksBy(deps, known.author, lang) };
   // "Ostatnie życzenie": the reader may know it better as "The Last Wish"
@@ -371,8 +381,45 @@ async function bookKnownAs(
   return { book: { ...book, original_title: other }, maybe: [] };
 }
 
-/** A title nobody has under exactly that name: the book, or what is known about it. */
+/**
+ * A book found by one spelling of its title is right for all of them. That nobody knows the title,
+ * or only its author, holds for the spelling that was typed: with its accents it may be found.
+ */
+async function remembered(store: BookStore, query: string) {
+  const [key, typed] = [titleKey(query), typedKey(query)];
+  const known = await store.knownTitle(key);
+  return known?.original_title || typed === key ? known : store.knownTitle(typed);
+}
+const remember = (store: BookStore, query: string, known: KnownTitle | null) =>
+  store.rememberTitle(known?.original_title ? titleKey(query) : typedKey(query), known);
+
+/**
+ * A title nobody has under exactly that name. Typed without accents it is looked for as it is
+ * written; typed with them, only when nothing is found so (one may be missing).
+ */
 async function looselyKnown(
+  deps: LookupDeps,
+  query: string,
+  lang: string,
+): Promise<KnownTitle | Candidate | null> {
+  const asTyped = isAccented(query) ? await spelledSo(deps, query, lang) : null;
+  if (asTyped) return asTyped;
+  let failure: unknown;
+  const written = await withAccents(deps.wikimedia, query).catch((error: unknown) => {
+    failure = error;
+    return null;
+  });
+  if (written) {
+    return (await namedSo(deps.wikimedia, written)) ?? (await spelledSo(deps, written, lang));
+  }
+  const answer = isAccented(query) ? null : await spelledSo(deps, query, lang);
+  // the accents could not be asked for: "nothing" is not to be remembered
+  if (!answer && failure) throw failure;
+  return answer;
+}
+
+/** The book a title in this spelling belongs to, or what is known about it. */
+async function spelledSo(
   deps: LookupDeps,
   query: string,
   lang: string,
@@ -465,8 +512,8 @@ async function booksBy(deps: LookupDeps, author: string, lang: string): Promise<
   return candidates.sort(mostPrinted).slice(0, MAYBE);
 }
 
-const titlesOf = (c: Candidate) => [c.title, c.original_title ?? ''].map(plain);
-const isCalled = (c: Candidate, title: string) => titlesOf(c).includes(plain(title));
+const titlesOf = (c: Candidate) => [c.title, c.original_title ?? ''].map(titleKey);
+const isCalled = (c: Candidate, title: string) => titlesOf(c).includes(titleKey(title));
 /**
  * Whether the reader can mean this hit: it is called so (or begins so, while they type), or it
  * has all the words they typed in its titles and authors. Without the author's name that says too
@@ -474,11 +521,11 @@ const isCalled = (c: Candidate, title: string) => titlesOf(c).includes(plain(tit
  * work many publishers printed ("potter stone").
  */
 const isMeant = (c: Candidate, query: string) => {
-  const typed = plain(query);
+  const typed = titleKey(query);
   const bare = (title: string) => title.replace(/^(the|an?) /, '');
   if (titlesOf(c).some((title) => title && bare(title).startsWith(bare(typed)))) return true;
   const words = typed.split(' ');
-  const names = c.authors.flatMap((name) => plain(name).split(' '));
+  const names = c.authors.flatMap((name) => titleKey(name).split(' '));
   const all = [...names, ...titlesOf(c).join(' ').split(' ')];
   const telling =
     words.some((word) => names.includes(word)) || (words.length > 1 && isWidelyPrinted(c));

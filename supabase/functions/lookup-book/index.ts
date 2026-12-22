@@ -63,6 +63,12 @@ const STORED_COLUMNS =
 const EDITION_COLUMNS = `${STORED_COLUMNS}, title, work_title, authors, genres, first_year, publisher, published_year, language, cover_url`;
 /** A title neither Wikidata nor Wikipedia knew is asked again after a month. */
 const ASK_AGAIN_MS = 30 * 24 * 60 * 60 * 1000;
+/**
+ * What was not found before this moment is asked again, because the search has learned something
+ * since (titles typed without accents). Move it when it learns more; a time soon after the
+ * deployment is fine, until then such titles are only asked again and again.
+ */
+const SEARCH_CHANGED = Date.parse('2026-12-24T00:00:00Z');
 
 const store: BookStore = {
   async findByExternal(ids) {
@@ -142,10 +148,12 @@ const store: BookStore = {
       .maybeSingle();
     if (error) throw error;
     if (!data) return undefined;
-    if (data.author) {
-      return { original_title: data.original_title, author: data.author, work: data.work_id };
+    const { original_title, author, work_id: work } = data;
+    if (!original_title) {
+      const checked = Date.parse(data.checked_at);
+      if (checked < SEARCH_CHANGED || Date.now() - checked > ASK_AGAIN_MS) return undefined;
     }
-    return Date.now() - Date.parse(data.checked_at) < ASK_AGAIN_MS ? null : undefined;
+    return author ? { original_title, author, work } : null;
   },
   async rememberTitle(key, known) {
     const { error } = await admin.from('title_lookups').upsert({

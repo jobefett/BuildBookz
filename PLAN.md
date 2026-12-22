@@ -399,7 +399,12 @@ Second round, the same day, after the user tried it:
 2. The covers drifting behind the headers are drawn like the ones in the lists.
 3. The search by a translated title is general, with no title written in the code (steps in CLAUDE.md). Measured with translated titles: a list of 91, also used to improve the search, went from about 67 found to 84; a second list of 90, used only to check it, has 79 found (88 %; five of them counted by hand: three shown under a Polish, French or Portuguese title, one as the first book of its series, one as the first part of the novel). For two more it offers the books of the right author. Not found: titles neither Wikidata nor the Wikipedias of the region name, such as "Kratka povest vremena" and "Misliti, brzo i sporo"; COBISS would know them, but it refuses automatic requests.
 
-Going live, each step after the user's OK: `npx supabase db push --remote` (migrations `drawn_covers` and `title_lookups_work`), `npx supabase functions deploy lookup-book`, then the merge.
+Third round, the same day, after the user tried the preview:
+1. Every search takes Serbian words with accents, without them, with "dj" for "đ" and in Cyrillic. Measured with the titles of both lists that have accents, typed without them: 30 of 34 and 25 of 30 come first, one more second. "Covek praznih saka" offers the books of Ursula K. Le Guin, with "The Dispossessed" among them, in both spellings. The seven that are missed were asked with accents too: six are missed there as well, and only "Sveopšta istorija beščašća" is offered (among the books of Borges) with accents and not without them.
+2. "Izvan našeg sajta" no longer shows the results of the previous search while the new one is running.
+3. A cover over the picture of another edition has its title at the top again, and the author and the edition at the bottom.
+
+Going live, each step after the user's OK: `npx supabase db push --remote` (migrations `drawn_covers` and `title_lookups_work`) and `npx supabase functions deploy lookup-book` (version 6, then version 7 for the third round) were done on 2026-12-22. Left: the merge.
 
 **What the history says:** the merge was asked for on 2026-12-14 (improvement 2) and built on 2026-12-18 (PR #27, migration `book_works`). Before it, search already showed one hit per Open Library work, through its best edition; several editions appeared only because Open Library keeps some books as several works. So going back needs something new: a way to choose the edition. The 36 production books each already hold one edition (record, publisher, year), so none has to be split.
 

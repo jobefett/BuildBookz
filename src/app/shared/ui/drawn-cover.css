@@ -23,7 +23,7 @@
   color: var(--on);
   line-height: 1.15;
 }
-.drawn > * {
+.drawn > :is(b, span) {
   position: relative;
 }
 .drawn b {
