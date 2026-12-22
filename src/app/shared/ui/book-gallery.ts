@@ -35,7 +35,12 @@ import { ShelfActions } from './shelf-actions';
             <bb-book [book]="book" [soon]="!strip() && $index < 6" />
             <span class="title">{{ book.title }}</span>
           </a>
-          <span class="author">{{ book.authors.join(', ') }}</span>
+          @if (!sameBook()) {
+            <span class="author">{{ book.authors.join(', ') }}</span>
+          }
+          @if (book.edition) {
+            <span class="edition">{{ book.edition }}</span>
+          }
           @if (note(); as template) {
             <span class="note"
               ><ng-container *ngTemplateOutlet="template; context: { $implicit: item }"
@@ -52,7 +57,7 @@ import { ShelfActions } from './shelf-actions';
               look="cover"
               [book]="book"
               [status]="shelf.of(book.id)"
-              (changed)="shelf.set($event.bookId, $event.status)"
+              (changed)="shelf.set(book.id, $event.status)"
             />
           }
         </li>
@@ -66,6 +71,8 @@ export class BookGallery {
   readonly items = input.required<readonly BookItem[]>();
   readonly label = input.required<string>();
   readonly strip = input(false, { transform: booleanAttribute });
+  /** The items are editions of one book: the author under each says nothing. */
+  readonly sameBook = input(false, { transform: booleanAttribute });
   readonly lit = input<string | null>(null);
   readonly shelf = input<ShelfLookup | null>(null);
   // the page's template gets the page's own item type (see BookList)

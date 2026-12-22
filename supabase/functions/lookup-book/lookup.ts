@@ -1,34 +1,76 @@
 /**
  * The lookup-book flow without Deno or database specifics (tested with Vitest):
- *  - search: catalogue first for an ISBN, then Open Library, then Google Books (only with a key);
- *    candidates that are already in the catalogue carry their slug.
- *  - import: an already stored book is returned as it is (the catalogue is the cache): the
- *    same record, the same Open Library work, the same ISBN, or the same title and first
- *    author (another edition); otherwise the full record gets a free slug and the two colours
- *    of its cover, and is inserted.
+ *  - search: catalogue first for an ISBN, then Open Library, one hit per book; a Serbian title it
+ *    does not know is looked up on Wikidata. Hits whose book is already stored say so.
+ *  - editions: every printed edition of an Open Library work.
+ *  - import: stores one edition. The same record or ISBN is returned as it is; an edition of a
+ *    stored book (the same work, or the same title and first author) joins its story.
+ *  - isbn: whose an ISBN is, asked while a reader describes their edition.
+ *  - add_edition / edit_edition: an edition no source has, described by its owner; always of a
+ *    book that was found. It can be corrected while only that reader has it.
  */
 import { z } from 'npm:zod@4';
 
 import { type Pixels, readCoverColors } from './colors.ts';
-import { matchKey, slugCandidates, toIsbn13 } from './normalize.ts';
+import type { GenreId } from './genres.ts';
+import { matchKey, plain, slugCandidates, toIsbn13 } from './normalize.ts';
 import {
   type BookRecord,
   type Candidate,
+  type Edition,
   type Fetch,
-  type Source,
-  ID_PATTERNS,
+  OL_ID,
+  WORK_ID,
   dedupeCandidates,
   mediumCover,
-  googleBooksByIsbn,
-  googleBooksDetails,
   openLibraryByIsbn,
   openLibraryDetails,
-  searchGoogleBooks,
+  openLibraryEditions,
   searchOpenLibrary,
 } from './sources.ts';
+import { type KnownTitle, askWikidata, titleKey } from './titles.ts';
 
 /** Open Library pages are slow and get less relevant; ten pages are a hundred works. */
 export const MAX_PAGE = 10;
+
+/** Empty text means "not said". */
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((value) => value || null);
+
+/** What a reader writes from their own copy. */
+const editionFields = {
+  title: z.string().trim().min(1).max(300),
+  publisher: optionalText(200),
+  year: z
+    .number()
+    .int()
+    .min(1450)
+    .refine((year) => year <= new Date().getFullYear() + 1)
+    .nullish()
+    .transform((value) => value ?? null),
+  language: z
+    .string()
+    .regex(/^[a-z]{2,3}$/)
+    .nullish()
+    .transform((value) => value ?? null),
+  pages: z
+    .number()
+    .int()
+    .min(1)
+    .max(99_999)
+    .nullish()
+    .transform((value) => value ?? null),
+  isbn: optionalText(20)
+    .refine((value) => !value || toIsbn13(value) !== null)
+    .transform((value) => toIsbn13(value)),
+};
+
+const olId = z.string().regex(OL_ID);
 
 export const requestSchema = z.discriminatedUnion('action', [
   z.object({
@@ -37,16 +79,32 @@ export const requestSchema = z.discriminatedUnion('action', [
     lang: z.enum(['sr', 'en']).default('sr'),
     page: z.number().int().min(1).max(MAX_PAGE).default(1),
   }),
-  z
-    .object({
-      action: z.literal('import'),
-      source: z.enum(['openlibrary', 'googlebooks']),
-      id: z.string().max(40),
-    })
-    .refine((value) => ID_PATTERNS[value.source].test(value.id), { path: ['id'] }),
+  z.object({ action: z.literal('editions'), work: z.string().regex(WORK_ID) }),
+  z.object({ action: z.literal('import'), id: olId }),
+  z.object({
+    action: z.literal('isbn'),
+    isbn: z
+      .string()
+      .max(20)
+      .refine((value) => toIsbn13(value) !== null)
+      .transform((value) => toIsbn13(value) as string),
+    /** The book the reader is describing: stored, or only found outside. */
+    book: z.uuid().nullish(),
+    work: z.string().regex(WORK_ID).nullish(),
+  }),
+  z.object({
+    action: z.literal('add_edition'),
+    /** An edition of the book, stored or found outside (then it is stored first). */
+    base: z.union([z.object({ book: z.uuid() }), z.object({ id: olId })]),
+    ...editionFields,
+  }),
+  z.object({ action: z.literal('edit_edition'), book: z.uuid(), ...editionFields }),
 ]);
 
 export type LookupRequest = z.infer<typeof requestSchema>;
+export type AddEdition = Extract<LookupRequest, { action: 'add_edition' }>;
+export type EditEdition = Extract<LookupRequest, { action: 'edit_edition' }>;
+type EditionValues = Omit<EditEdition, 'action' | 'book'>;
 
 export interface StoredBook {
   id: string;
@@ -57,6 +115,20 @@ export interface StoredBook {
   work_id: string | null;
   /** public.book_match_key(title, first author) */
   match_key: string;
+  /** The first stored edition of the same book (its own id for that one). */
+  story_id: string;
+}
+
+/** A stored edition with what its other editions share or are compared by. */
+export interface StoredEdition extends StoredBook {
+  title: string;
+  work_title: string | null;
+  authors: string[];
+  genres: string[];
+  first_year: number | null;
+  publisher: string | null;
+  published_year: number | null;
+  language: string | null;
 }
 
 /** A title and first author to look up by public.book_match_key(). */
@@ -66,35 +138,60 @@ export interface TitleAuthor {
 }
 
 /** A row for the books table. */
-export interface NewBook extends BookRecord {
+export interface NewBook extends Omit<BookRecord, 'genres'> {
   slug: string;
+  genres: (GenreId | string)[];
+  /** The stored book this is an edition of; null for the first edition of a new one. */
+  story_id: string | null;
+  /** The reader who described the edition, or null for one from a source. */
+  added_by: string | null;
   /** The cover's main and accent colour; both null when the image could not be read. */
   cover_c1: string | null;
   cover_c2: string | null;
 }
 
+/** The part of an edition its reader may correct. */
+export type EditionChange = Pick<
+  NewBook,
+  'title' | 'publisher' | 'published_year' | 'language' | 'pages' | 'isbn13'
+>;
+
 /** What the function needs from the database (service role). */
 export interface BookStore {
-  findByExternal(source: Source, ids: string[]): Promise<StoredBook[]>;
+  findByExternal(ids: string[]): Promise<StoredBook[]>;
   findByIsbn(isbns: string[]): Promise<StoredBook[]>;
+  /** Stored editions of these works, oldest first. */
   findByWork(works: string[]): Promise<StoredBook[]>;
   /** Stored books with the same title and first author, oldest first. */
   matchBooks(items: TitleAuthor[]): Promise<StoredBook[]>;
+  byId(id: string): Promise<StoredEdition | null>;
+  editionsOf(story: string): Promise<StoredEdition[]>;
   takenSlugs(slugs: string[]): Promise<Set<string>>;
   /** Null when a unique constraint was hit (another request stored it first). */
   insert(book: NewBook): Promise<StoredBook | null>;
+  /** False when another edition has the ISBN. */
+  update(id: string, change: EditionChange): Promise<boolean>;
+  mayCorrect(book: string, reader: string): Promise<boolean>;
+  /** What was remembered of a Serbian title: undefined when it was never (or long ago) asked. */
+  knownTitle(key: string): Promise<KnownTitle | null | undefined>;
+  rememberTitle(key: string, known: KnownTitle | null): Promise<void>;
 }
 
 export interface LookupDeps {
   fetch: Fetch;
   store: BookStore;
-  googleKey: string | null;
   /** Turns a JPEG into pixels (a library the pure modules do not import). */
   decodeJpeg: (jpeg: Uint8Array) => Pixels;
 }
 
-/** A candidate with the catalogue book it already is (slug and id), if any. */
-export type SearchHit = Candidate & { slug: string | null; book_id: string | null };
+/** A candidate with the stored edition of the same book (slug and id), if any. */
+export type SearchHit = Candidate & {
+  slug: string | null;
+  book_id: string | null;
+  story_id: string | null;
+  /** The Serbian title the reader typed, when only Wikidata knew whose it is. */
+  known_as: string | null;
+};
 
 /** One page of search results; `hasMore` when the next page has more. */
 export interface SearchPage {
@@ -102,9 +199,7 @@ export interface SearchPage {
   hasMore: boolean;
 }
 
-/** Results per page; Google Books fills up the first page when Open Library finds fewer than ENOUGH. */
 export const PAGE_SIZE = 10;
-const ENOUGH = 5;
 
 export async function search(
   deps: LookupDeps,
@@ -113,78 +208,106 @@ export async function search(
   page = 1,
 ): Promise<SearchPage> {
   const isbn = toIsbn13(query);
-  const found = isbn
-    ? { candidates: page === 1 ? await searchIsbn(deps, isbn) : [], hasMore: false }
-    : await searchText(deps, query, lang, page);
+  if (isbn) {
+    const found = page === 1 ? await searchIsbn(deps, isbn) : [];
+    return { results: await markStored(deps.store, found), hasMore: false };
+  }
+  const [found, known] = await Promise.all([
+    searchOpenLibrary(deps.fetch, query, lang, page, PAGE_SIZE).catch(() => null),
+    lang === 'sr' && page === 1 ? bookKnownAs(deps, query, lang).catch(() => null) : null,
+  ]);
+  if (!found && !known) throw new LookupError('upstream');
+  const candidates = dedupeCandidates([...(known ? [known] : []), ...(found?.candidates ?? [])]);
+  // the reader typed a title the hit does not carry: say why it is there
+  const typed = plain(query);
+  const knownAs =
+    known && ![known.title, known.original_title].some((title) => plain(title ?? '') === typed)
+      ? query.trim().replace(/^./u, (first) => first.toUpperCase())
+      : null;
+  const hits = await markStored(deps.store, candidates);
+  const first = knownAs ? hits.find((hit) => hit.id === known?.id) : undefined;
+  if (first) {
+    first.known_as = knownAs;
+    // the catalogue may have the book under its Serbian title only, not linked to the work
+    const author = first.authors[0] ?? null;
+    const stored = first.story_id
+      ? undefined
+      : (await deps.store.matchBooks([{ title: query, author }]))[0];
+    if (stored) {
+      Object.assign(first, { slug: stored.slug, book_id: stored.id, story_id: stored.story_id });
+    }
+  }
   return {
-    results: await markStored(deps.store, dedupeCandidates(found.candidates)),
-    hasMore: found.hasMore,
+    results: hits,
+    hasMore: page < MAX_PAGE && page * PAGE_SIZE < (found?.total ?? 0),
   };
 }
 
 async function searchIsbn(deps: LookupDeps, isbn: string): Promise<Candidate[]> {
   const local = await deps.store.findByIsbn([isbn]);
   if (local.length) return [];
-  const fromOl = await openLibraryByIsbn(deps.fetch, isbn).catch(() => null);
-  if (fromOl) return [fromOl];
-  if (!deps.googleKey) return [];
-  const fromGoogle = await googleBooksByIsbn(deps.fetch, isbn, deps.googleKey).catch(() => null);
-  return fromGoogle ? [fromGoogle] : [];
+  const found = await openLibraryByIsbn(deps.fetch, isbn).catch(() => null);
+  return found ? [found] : [];
 }
 
-/**
- * Open Library pages through all its matches; Google Books (with a key) only fills up a
- * first page that Open Library left nearly empty, so it has no further pages of its own.
- */
-async function searchText(
+/** The book a Serbian title belongs to, found in Open Library by its original title and author. */
+async function bookKnownAs(
   deps: LookupDeps,
   query: string,
   lang: string,
-  page: number,
-): Promise<{ candidates: Candidate[]; hasMore: boolean }> {
-  let results: Candidate[] = [];
-  let total = 0;
-  let olFailed = false;
-  try {
-    const found = await searchOpenLibrary(deps.fetch, query, lang, page, PAGE_SIZE);
-    results = found.candidates;
-    total = found.total;
-  } catch {
-    olFailed = true;
+): Promise<Candidate | null> {
+  const key = titleKey(query);
+  if (key.length < 3) return null;
+  let known = await deps.store.knownTitle(key);
+  if (known === undefined) {
+    known = await askWikidata(deps.fetch, query);
+    await deps.store.rememberTitle(key, known);
   }
-  if (page === 1 && deps.googleKey && results.length < ENOUGH) {
-    const google = await searchGoogleBooks(deps.fetch, query, lang, deps.googleKey).catch(() => []);
-    results = [...results, ...google];
-  }
-  if (olFailed && !results.length) throw new LookupError('upstream');
-  return { candidates: results, hasMore: page < MAX_PAGE && page * PAGE_SIZE < total };
+  if (!known) return null;
+  const { original_title, author } = known;
+  const text = `${original_title} ${author}`;
+  const { candidates } = await searchOpenLibrary(deps.fetch, text, lang, 1, 5);
+  const byAuthor = candidates.filter((c) =>
+    c.authors.some((name) => plain(name) === plain(author)),
+  );
+  const named = (c: Candidate) =>
+    [c.title, c.original_title].some((title) => plain(title ?? '') === plain(original_title));
+  return (
+    byAuthor.find(named) ??
+    byAuthor[0] ??
+    // a name in another script ("Михаил Булгаков"): only a work many publishers printed
+    candidates.find((c) => (c.editions ?? 0) >= 20) ??
+    null
+  );
 }
 
 /**
- * Adds the catalogue slug to candidates that are already stored: the same record, the same
- * Open Library work, the same ISBN, or the same title and first author.
+ * Adds the stored edition of the same book: the same record, the same ISBN, the same Open
+ * Library work, or the same title and first author.
  */
 export async function markStored(store: BookStore, candidates: Candidate[]): Promise<SearchHit[]> {
   if (!candidates.length) return [];
-  const bySource = (source: Source) =>
-    candidates.filter((c) => c.source === source).map((c) => c.id);
-  const isbns = candidates.map((c) => c.isbn13).filter((i): i is string => !!i);
-  const works = candidates.map((c) => c.work).filter((w): w is string => !!w);
-  const [ol, google, byIsbn, byWork, byTitle] = await Promise.all([
-    store.findByExternal('openlibrary', bySource('openlibrary')),
-    store.findByExternal('googlebooks', bySource('googlebooks')),
-    store.findByIsbn(isbns),
-    store.findByWork(works),
+  const texts = (values: (string | null)[]) => values.filter((value): value is string => !!value);
+  const [byId, byIsbn, byWork, byTitle] = await Promise.all([
+    store.findByExternal(candidates.map((c) => c.id)),
+    store.findByIsbn(texts(candidates.map((c) => c.isbn13))),
+    store.findByWork(texts(candidates.map((c) => c.work))),
     store.matchBooks(candidates.map(titleAuthor)),
   ]);
   return candidates.map((c) => {
     const key = matchKey(c.title, c.authors[0]);
     const stored =
-      [...ol, ...google].find((b) => b.external_source === c.source && b.external_id === c.id) ??
-      (c.work ? byWork.find((b) => b.work_id === c.work) : undefined) ??
+      byId.find((b) => b.external_id === c.id) ??
       (c.isbn13 ? byIsbn.find((b) => b.isbn13 === c.isbn13) : undefined) ??
+      (c.work ? byWork.find((b) => b.work_id === c.work) : undefined) ??
       byTitle.find((b) => b.match_key === key);
-    return { ...c, slug: stored?.slug ?? null, book_id: stored?.id ?? null };
+    return {
+      ...c,
+      slug: stored?.slug ?? null,
+      book_id: stored?.id ?? null,
+      story_id: stored?.story_id ?? null,
+      known_as: null,
+    };
   });
 }
 
@@ -193,72 +316,246 @@ const titleAuthor = (book: { title: string; authors: string[] }): TitleAuthor =>
   author: book.authors[0] ?? null,
 });
 
-/** The book already in the catalogue for this record, if any (another edition counts). */
-async function storedCopy(store: BookStore, record: BookRecord): Promise<StoredBook | undefined> {
-  if (record.work_id) {
-    const sameWork = (await store.findByWork([record.work_id]))[0];
-    if (sameWork) return sameWork;
-  }
-  if (record.isbn13) {
-    const sameIsbn = (await store.findByIsbn([record.isbn13]))[0];
-    if (sameIsbn) return sameIsbn;
-  }
-  return (await store.matchBooks([titleAuthor(record)]))[0];
+export async function editions(deps: LookupDeps, work: string): Promise<Edition[]> {
+  return openLibraryEditions(deps.fetch, work).catch(() => {
+    throw new LookupError('upstream');
+  });
 }
 
-export async function importBook(
-  deps: LookupDeps,
-  source: Source,
-  id: string,
-): Promise<{ id: string; slug: string }> {
-  const existing = (await deps.store.findByExternal(source, [id]))[0];
+/** The stored book this record is an edition of, if any. */
+async function storyOf(store: BookStore, record: BookRecord): Promise<StoredEdition | null> {
+  const same =
+    (record.work_id ? (await store.findByWork([record.work_id]))[0] : undefined) ??
+    (await store.matchBooks([titleAuthor(record)]))[0];
+  return same ? store.byId(same.story_id) : null;
+}
+
+export async function importBook(deps: LookupDeps, id: string): Promise<SavedBook> {
+  const existing = (await deps.store.findByExternal([id]))[0];
   if (existing) return pick(existing);
 
   let record: BookRecord | null;
   try {
-    record =
-      source === 'openlibrary'
-        ? await openLibraryDetails(deps.fetch, id)
-        : deps.googleKey
-          ? await googleBooksDetails(deps.fetch, id, deps.googleKey)
-          : null;
+    record = await openLibraryDetails(deps.fetch, id);
   } catch {
     throw new LookupError('upstream');
   }
   if (!record) throw new LookupError('not_found');
 
-  const copy = await storedCopy(deps.store, record);
-  if (copy) return pick(copy);
+  const sameIsbn = async () =>
+    record.isbn13 ? (await deps.store.findByIsbn([record.isbn13]))[0] : undefined;
+  const twin = await sameIsbn();
+  if (twin) return pick(twin);
+  const story = await storyOf(deps.store, record);
+  // a work names no edition: any stored one will do
+  if (story && WORK_ID.test(id)) return pick(story);
 
   const cover = record.cover_url ? mediumCover(record.cover_url) : null;
   const colors = await readCoverColors(deps.fetch, deps.decodeJpeg, cover);
-
-  // two tries: a parallel import of the same book or a slug taken in between
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const candidates = slugCandidates(record.title, record.authors);
-    const taken = await deps.store.takenSlugs(candidates);
-    const slug = candidates.find((s) => !taken.has(s));
-    if (!slug) throw new LookupError('conflict');
-    const inserted = await deps.store.insert({
+  return insert(
+    deps.store,
+    {
       ...record,
-      slug,
+      ...(story ? shared(story) : {}),
+      work_id: record.work_id ?? story?.work_id ?? null,
+      work_title: record.work_title ?? story?.work_title ?? null,
+      story_id: story?.id ?? null,
+      added_by: null,
       cover_c1: colors?.c1 ?? null,
       cover_c2: colors?.c2 ?? null,
-    });
+    },
+    async () => (await deps.store.findByExternal([id]))[0] ?? (await sameIsbn()),
+  );
+}
+
+/** What every edition takes from its book, so that lists and comparisons agree. */
+const shared = (story: StoredEdition) => ({
+  authors: story.authors,
+  genres: story.genres,
+  first_year: story.first_year,
+});
+
+/** Stores a book under a free slug; `raced` finds the one a parallel request stored first. */
+async function insert(
+  store: BookStore,
+  book: Omit<NewBook, 'slug'>,
+  raced: () => Promise<StoredBook | undefined>,
+): Promise<SavedBook> {
+  // two tries: a parallel import of the same book or a slug taken in between
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const candidates = slugCandidates(
+      book.title,
+      book.authors,
+      book.published_year,
+      book.story_id !== null,
+    );
+    const taken = await store.takenSlugs(candidates);
+    const slug = candidates.find((s) => !taken.has(s));
+    if (!slug) throw new LookupError('conflict');
+    const inserted = await store.insert({ ...book, slug });
     if (inserted) return pick(inserted);
-    const raced =
-      (await deps.store.findByExternal(source, [id]))[0] ?? (await storedCopy(deps.store, record));
-    if (raced) return pick(raced);
+    const other = await raced();
+    if (other) return pick(other);
   }
   throw new LookupError('conflict');
 }
 
-const pick = (book: StoredBook) => ({ id: book.id, slug: book.slug });
+/** Whose an ISBN is: nobody's we know, an edition of the described book, or another book's. */
+export interface IsbnAnswer {
+  match: 'none' | 'same' | 'other';
+  /** The edition: stored (`book_id`), or in Open Library (`id`). */
+  edition: {
+    id: string | null;
+    book_id: string | null;
+    title: string;
+    publisher: string | null;
+    year: number | null;
+  } | null;
+}
 
-export type LookupErrorCode = 'upstream' | 'not_found' | 'conflict';
+export async function whoseIsbn(
+  deps: LookupDeps,
+  isbn: string,
+  book: string | null | undefined,
+  work: string | null | undefined,
+): Promise<IsbnAnswer> {
+  const base = book ? await deps.store.byId(book) : null;
+  const works = [work, base?.work_id].filter(Boolean);
+  const same = (other: { story?: string; work: string | null }) =>
+    (!!base && other.story === base.story_id) || (!!other.work && works.includes(other.work));
+
+  const stored = (await deps.store.findByIsbn([isbn]))[0];
+  const local = stored ? await deps.store.byId(stored.id) : null;
+  if (local) {
+    return {
+      match: same({ story: local.story_id, work: local.work_id }) ? 'same' : 'other',
+      edition: { id: null, book_id: local.id, ...described(local) },
+    };
+  }
+  const found = await openLibraryByIsbn(deps.fetch, isbn).catch(() => null);
+  if (!found) return { match: 'none', edition: null };
+  return {
+    match: same({ work: found.work }) ? 'same' : 'other',
+    edition: {
+      id: found.id,
+      book_id: null,
+      title: found.title,
+      publisher: found.publisher,
+      year: found.year,
+    },
+  };
+}
+
+const described = (book: StoredEdition) => ({
+  title: book.title,
+  publisher: book.publisher,
+  year: book.published_year,
+});
+
+/**
+ * An edition with the same ISBN, or one of the same book that says the same about itself; null
+ * when the described edition is new.
+ */
+async function twinOf(
+  store: BookStore,
+  story: string,
+  values: EditionValues,
+  except: string | null = null,
+): Promise<{ code: 'exists' | 'other_book'; book: StoredEdition } | null> {
+  const sameIsbn = values.isbn ? (await store.findByIsbn([values.isbn]))[0] : undefined;
+  if (sameIsbn && sameIsbn.id !== except) {
+    const book = await store.byId(sameIsbn.id);
+    if (book) return { code: book.story_id === story ? 'exists' : 'other_book', book };
+  }
+  const book = (await store.editionsOf(story)).find(
+    (other) =>
+      other.id !== except &&
+      (!values.isbn || !other.isbn13) &&
+      other.published_year === values.year &&
+      (other.language === values.language || !other.language || !values.language) &&
+      plain(other.title) === plain(values.title) &&
+      plain(other.publisher ?? '') === plain(values.publisher ?? ''),
+  );
+  return book ? { code: 'exists', book } : null;
+}
+
+const editionChange = (values: EditionValues): EditionChange => ({
+  title: values.title.replace(/\s+/g, ' '),
+  publisher: values.publisher?.replace(/\s+/g, ' ') ?? null,
+  published_year: values.year,
+  language: values.language,
+  pages: values.pages,
+  isbn13: values.isbn,
+});
+
+export async function addEdition(
+  deps: LookupDeps,
+  reader: string,
+  request: AddEdition,
+): Promise<SavedBook> {
+  const { store } = deps;
+  const from =
+    'book' in request.base ? request.base.book : (await importBook(deps, request.base.id)).id;
+  const base = await store.byId(from);
+  const story = base && (await store.byId(base.story_id));
+  if (!story) throw new LookupError('not_found');
+
+  const twin = await twinOf(store, story.id, request);
+  if (twin) throw new LookupError(twin.code, twin.book);
+  return insert(
+    store,
+    {
+      ...editionChange(request),
+      ...shared(story),
+      external_source: 'manual',
+      external_id: null,
+      work_id: base.work_id ?? story.work_id,
+      work_title: story.work_title ?? story.title,
+      story_id: story.id,
+      added_by: reader,
+      series: null,
+      cover_url: null,
+      cover_c1: null,
+      cover_c2: null,
+    },
+    async () => (request.isbn ? (await store.findByIsbn([request.isbn]))[0] : undefined),
+  );
+}
+
+export async function editEdition(
+  deps: LookupDeps,
+  reader: string,
+  request: EditEdition,
+): Promise<SavedBook> {
+  const { store } = deps;
+  const book = await store.byId(request.book);
+  if (!book) throw new LookupError('not_found');
+  if (!(await store.mayCorrect(book.id, reader))) throw new LookupError('not_yours');
+  const twin = await twinOf(store, book.story_id, request, book.id);
+  if (twin) throw new LookupError(twin.code, twin.book);
+  if (!(await store.update(book.id, editionChange(request)))) throw new LookupError('conflict');
+  return pick(book);
+}
+
+export interface SavedBook {
+  id: string;
+  slug: string;
+}
+
+const pick = (book: StoredBook): SavedBook => ({ id: book.id, slug: book.slug });
+
+export type LookupErrorCode =
+  'upstream' | 'not_found' | 'conflict' | 'exists' | 'other_book' | 'not_yours';
 
 export class LookupError extends Error {
-  constructor(readonly code: LookupErrorCode) {
+  /** The edition in the way (`exists`, `other_book`), as the browser shows it. */
+  readonly edition: IsbnAnswer['edition'];
+
+  constructor(
+    readonly code: LookupErrorCode,
+    book?: StoredEdition,
+  ) {
     super(code);
+    this.edition = book ? { id: null, book_id: book.id, ...described(book) } : null;
   }
 }

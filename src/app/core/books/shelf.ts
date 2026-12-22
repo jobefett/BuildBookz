@@ -2,18 +2,27 @@ import { Injectable, inject } from '@angular/core';
 
 import { Auth } from '../auth/auth';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
+import type { TablesInsert } from '../supabase/database.types';
 import { Supabase } from '../supabase/supabase';
 import { type GenreCount, type ListBook, searchTerms } from './books';
 import { type Condition, toCondition } from './conditions';
+import { type EditionFacts, editionLine } from './edition-name';
 
 export type ShelfStatus = 'owned' | 'wishlist';
 
-/** The signed-in reader's copy of one book (a row of user_books). */
+/** The signed-in reader's copy of one edition, or their wish for the book (a row of user_books). */
 export interface MyEntry {
   status: ShelfStatus;
   available_for_trade: boolean;
   /** Said when the copy is offered, then kept; null when it was never offered. */
   condition: Condition | null;
+  /** The reader said that the copy is this edition; false while it is the one the site showed. */
+  edition_chosen: boolean;
+}
+
+/** One of the signed-in reader's copies of a book, or their wish for it, with its edition. */
+export interface MyCopy extends MyEntry {
+  edition: EditionFacts & { id: string; slug: string; title: string };
 }
 
 /** One line of a shelf ("My library", a profile): the copy, its owner's rating and the book. */
@@ -36,11 +45,17 @@ export interface ShelfQuery {
   /** Words matched as prefixes of title, author or publisher (accents do not matter). */
   filter?: string;
   genre?: string | null;
+  /** Only copies whose edition their owner has not chosen yet. */
+  unchosen?: boolean;
 }
 
-export type ShelfChange = Partial<MyEntry>;
+export type ShelfChange = Partial<Pick<MyEntry, 'available_for_trade' | 'condition'>>;
 
-const ENTRY_COLUMNS = 'status, available_for_trade, condition';
+/** owned: the reader already has the edition the copy should become. */
+export type EditionChangeResult = 'changed' | 'owned' | 'failed';
+
+const ENTRY_COLUMNS = 'status, available_for_trade, condition, edition_chosen';
+const UNIQUE_VIOLATION = '23505';
 
 /**
  * The signed-in reader's shelf. Writes only ever touch their own rows (RLS checks
@@ -51,7 +66,26 @@ export class Shelf {
   private readonly supabase = inject(Supabase);
   private readonly auth = inject(Auth);
 
-  /** The reader's entry for a book, or null when it is not on their shelf. */
+  /**
+   * The reader's copies of a book, one per edition, or their wish for it; the first copy first.
+   */
+  async copies(storyId: string): Promise<MyCopy[]> {
+    const user = this.auth.user();
+    if (!user || !this.supabase.client) return [];
+    return this.supabase.cached(`copies.${user.id}.${storyId}`, async () => {
+      const { data } = await this.supabase.db
+        .from('user_books')
+        .select(
+          `${ENTRY_COLUMNS}, edition:books!user_books_book_id_fkey!inner(id, slug, title, publisher, published_year)`,
+        )
+        .eq('user_id', user.id)
+        .eq('story_id', storyId)
+        .order('created_at');
+      return (data ?? []).map((row) => ({ ...toEntry(row), edition: row.edition }));
+    });
+  }
+
+  /** The reader's entry for one edition, or null when it is not on their shelf. */
   async entry(bookId: string): Promise<MyEntry | null> {
     const user = this.auth.user();
     if (!user || !this.supabase.client) return null;
@@ -66,41 +100,64 @@ export class Shelf {
     });
   }
 
-  /** The signed-in reader's shelf status of each of these books (missing = not on the shelf). */
+  /**
+   * The signed-in reader's shelf status of each of these books (missing = not on the shelf),
+   * whichever edition they have.
+   */
   async statusAmong(bookIds: string[]): Promise<Map<string, ShelfStatus>> {
     const user = this.auth.user();
     if (!user || !this.supabase.client || !bookIds.length) return new Map();
-    const { data } = await this.supabase.db
-      .from('user_books')
-      .select('book_id, status')
-      .eq('user_id', user.id)
-      .in('book_id', bookIds);
+    const { data } = await this.supabase.db.rpc('shelf_statuses', { books: bookIds });
     return new Map((data ?? []).map((row) => [row.book_id, row.status as ShelfStatus]));
   }
 
-  async add(bookId: string, status: ShelfStatus): Promise<MyEntry | null> {
+  /**
+   * Puts an edition on the shelf, or the book on the wishlist, and answers what the book is to
+   * the reader then: one they already have in any edition is never moved back to the wishlist.
+   * A copy on the shelf ends the wish for the book (a database rule). `chosen`: the reader said
+   * that this is their edition.
+   */
+  async put(bookId: string, status: ShelfStatus, chosen = false): Promise<ShelfStatus | null> {
     const user = this.auth.user();
     if (!user) return null;
-    const { data, error } = await this.supabase.db
+    // a trigger adds the story
+    const row = { user_id: user.id, book_id: bookId, status, edition_chosen: chosen };
+    const { error } = await this.supabase.db
       .from('user_books')
-      .insert({ user_id: user.id, book_id: bookId, status })
-      .select(ENTRY_COLUMNS)
-      .single();
-    return error ? null : toEntry(data);
+      .insert(row as TablesInsert<'user_books'>);
+    if (!error) return status;
+    if (error.code !== UNIQUE_VIOLATION) return null;
+    if (status === 'wishlist') return (await this.statusAmong([bookId])).get(bookId) ?? null;
+    // the wish was for this very edition, or the copy is already there
+    const { error: failed } = await this.supabase.db
+      .from('user_books')
+      .update({ status, ...(chosen ? { edition_chosen: true } : {}) })
+      .eq('user_id', user.id)
+      .eq('book_id', bookId);
+    return failed ? null : status;
   }
 
   /**
-   * Moving a book to the wishlist also takes it off the trade list, and a copy is offered only
-   * together with its condition (both are database rules).
+   * The reader's copy is another edition than the shelf says: it moves with its condition,
+   * offer, review and open trades. The same edition again only confirms it.
    */
+  async changeEdition(from: string, to: string): Promise<EditionChangeResult> {
+    if (!this.auth.user()) return 'failed';
+    const { error } = await this.supabase.db.rpc('change_edition', {
+      from_book: from,
+      to_book: to,
+    });
+    if (!error) return 'changed';
+    return error.code === UNIQUE_VIOLATION ? 'owned' : 'failed';
+  }
+
+  /** A copy is offered only together with its condition (a database rule). */
   async update(bookId: string, change: ShelfChange): Promise<MyEntry | null> {
     const user = this.auth.user();
     if (!user) return null;
-    const values =
-      change.status === 'wishlist' ? { ...change, available_for_trade: false } : change;
     const { data, error } = await this.supabase.db
       .from('user_books')
-      .update(values)
+      .update(change)
       .eq('user_id', user.id)
       .eq('book_id', bookId)
       .select(ENTRY_COLUMNS)
@@ -129,13 +186,17 @@ export class Shelf {
     const genre = query.genre ?? null;
     const sort = query.sort ?? 'added';
     const terms = searchTerms(query.filter ?? '');
-    const key = `shelf.${userId}.${group}.${sort}.${genre ?? 'all'}.${terms}.${page.offset}`;
+    const only = query.unchosen ? 'unchosen' : 'every';
+    const key = `shelf.${userId}.${group}.${sort}.${genre ?? 'all'}.${terms}.${only}.${page.offset}`;
     return this.supabase.cached(key, async () => {
-      let request = this.supabase.db.from('shelf_entries').select(SHELF_COLUMNS);
+      // only the note about editions says how many there are; the tabs have counts of their own
+      const counted = query.unchosen ? ({ count: 'exact' } as const) : undefined;
+      let request = this.supabase.db.from('shelf_entries').select(SHELF_COLUMNS, counted);
       request = request.eq('user_id', userId);
       if (group === 'owned') request = request.eq('status', 'owned');
       if (group === 'wish') request = request.eq('status', 'wishlist');
       if (group === 'trade') request = request.eq('available_for_trade', true);
+      if (query.unchosen) request = request.eq('edition_chosen', false);
       if (genre) request = request.contains('genres', [genre]);
       if (terms) request = request.textSearch('search_vector', terms, { config: 'simple' });
       if (sort === 'title') request = request.order('title', { ascending: true });
@@ -147,11 +208,11 @@ export class Shelf {
       if (sort === 'rating') {
         request = request.order('rating', { ascending: false, nullsFirst: false });
       }
-      const { data } = await request
+      const { data, count } = await request
         .order('created_at', { ascending: false })
         .order('book_id', { ascending: true })
         .range(...rangeOf(page));
-      return toPage((data ?? []).flatMap(toLibraryEntry), page.limit);
+      return toPage((data ?? []).flatMap(toLibraryEntry), page.limit, count);
     });
   }
 
@@ -180,13 +241,14 @@ export class Shelf {
 }
 
 const SHELF_COLUMNS =
-  'book_id, status, available_for_trade, condition, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres';
+  'book_id, status, available_for_trade, condition, edition_chosen, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, publisher, published_year, edition_count';
 
 function toLibraryEntry(row: {
   book_id: string | null;
   status: string | null;
   available_for_trade: boolean | null;
   condition: string | null;
+  edition_chosen: boolean | null;
   created_at: string | null;
   rating: number | null;
   slug: string | null;
@@ -197,6 +259,9 @@ function toLibraryEntry(row: {
   cover_c2: string | null;
   pages: number | null;
   genres: string[] | null;
+  publisher: string | null;
+  published_year: number | null;
+  edition_count: number | null;
 }): LibraryEntry[] {
   if (!row.book_id || !row.slug || !row.title) return [];
   return [
@@ -205,6 +270,7 @@ function toLibraryEntry(row: {
         status: row.status ?? 'owned',
         available_for_trade: !!row.available_for_trade,
         condition: row.condition,
+        edition_chosen: !!row.edition_chosen,
       }),
       created_at: row.created_at ?? '',
       rating: row.rating,
@@ -218,6 +284,7 @@ function toLibraryEntry(row: {
         cover_c2: row.cover_c2,
         pages: row.pages,
         genres: row.genres ?? [],
+        edition: (row.edition_count ?? 0) > 1 ? editionLine(row) : null,
       },
     },
   ];
@@ -227,10 +294,12 @@ function toEntry(row: {
   status: string;
   available_for_trade: boolean;
   condition: string | null;
+  edition_chosen: boolean;
 }): MyEntry {
   return {
     status: row.status === 'wishlist' ? 'wishlist' : 'owned',
     available_for_trade: row.available_for_trade,
     condition: toCondition(row.condition),
+    edition_chosen: row.edition_chosen,
   };
 }

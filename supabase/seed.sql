@@ -73,6 +73,19 @@ values
   ('10000000-0000-4000-8000-000000000015', 'crime', '9788610110866', 'Zločin i kazna', array['Fjodor Dostojevski']::text[], 'Laguna', 1866, 560, array['fiction', 'classics']::text[], 'openlibrary'),
   ('10000000-0000-4000-8000-000000000016', 'lefthand', '9788610118785', 'Leva ruka tame', array['Ursula K. Le Guin']::text[], 'Kontrast', 1969, 320, array['science_fiction']::text[], 'openlibrary');
 
+-- the years above are those of the stories; these editions are newer, and all of them Serbian
+update public.books
+set language = 'sr', first_year = published_year,
+    published_year = 2005 + (right(id::text, 2)::int * 7) % 19;
+update public.books set work_title = 'Dune' where slug = 'dune';
+
+-- a second edition of Dune (feedback group 5): the English one, on Milica's shelf
+insert into public.books (id, slug, isbn13, title, authors, publisher, published_year, pages, genres,
+  external_source, story_id, work_id, language, first_year, work_title, series, cover_c1, cover_c2)
+values
+  ('10000000-0000-4000-8000-000000000017', 'dune-1978', '9780425038918', 'Dune', array['Frank Herbert']::text[], 'Berkley', 1978, 533, array['science_fiction', 'classics']::text[], 'openlibrary',
+   '10000000-0000-4000-8000-000000000001', 'OL893414W', 'en', 1965, 'Dune', 'Dune (1)', '#b8522a', '#f0c36a');
+
 -- cover colours (Leva ruka tame has none: the app picks a pair itself)
 update public.books b
 set cover_c1 = c.c1, cover_c2 = c.c2
@@ -135,6 +148,7 @@ values
   ('00000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000015', 'owned', true, false, null, '2026-11-14T12:00:00Z'),
   ('00000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000010', 'owned', true, false, null, '2026-11-17T12:00:00Z'),
   ('00000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000001', 'wishlist', false, false, null, '2026-11-20T12:00:00Z'),
+  ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000017', 'owned', true, false, null, '2026-11-20T12:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000014', 'owned', true, false, null, '2026-11-23T12:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000011', 'owned', true, true, 'used', '2026-11-26T12:00:00Z'),
   ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000008', 'owned', true, false, null, '2026-11-01T12:00:00Z'),

@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 
-import { openHydrated, shelve, signIn } from './support';
+import { chooseLater, openHydrated, shelve, signIn } from './support';
 
 /** Counts the view transitions of a page and what moves in them. */
 async function watchFlights(page: Page): Promise<void> {
@@ -146,6 +146,7 @@ test('a kept list knows what the reader did on the book page', async ({ page, is
   await expect(main.getByRole('button', { name: /U biblioteku.*Solaris/ })).toBeVisible();
   await main.locator('a[href="/sr/books/solaris"]').first().click();
   await page.getByRole('button', { name: 'Dodaj u biblioteku' }).first().click();
+  await chooseLater(page);
   await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Nazad: Pretraga' }).click();
   await expect(page).toHaveURL(/\/sr\/search\?q=solaris$/);

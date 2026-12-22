@@ -66,7 +66,9 @@
             <bb-book-cover class="cover" [book]="book" decorative />
             <span class="text">
               <b class="font-voice">{{ book.title }}</b>
-              <small>{{ book.authors.join(', ') }}</small>
+              <small
+                >{{ book.authors.join(', ') }}{{ book.edition ? ' · ' + book.edition : '' }}</small
+              >
             </span>
           } @else if (option.reader; as reader) {
             <bb-avatar [person]="reader" [size]="28" />

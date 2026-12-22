@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   input,
@@ -8,28 +9,33 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { Dialog } from '@angular/cdk/dialog';
 import { LucideBookPlus, LucideCheck, LucideHeart } from '@lucide/angular';
 
 import { Auth } from '../../core/auth/auth';
+import type { LookupHit } from '../../core/books/books';
 import { Shelf, type ShelfStatus } from '../../core/books/shelf';
+import type { CoverBook } from './book-cover';
+import { type ShelvedEdition, openEditionDialog } from './open-edition-dialog';
 import { Toasts } from './toast';
 
 /** The book the buttons act on: id null for a search hit that is not in the catalogue yet. */
-export interface ShelfActionBook {
-  id: string | null;
-  title: string;
-}
+export type ShelfActionBook = Omit<CoverBook, 'id'> & { id: string | null };
 
 export interface ShelfActionChange {
+  /** The edition on the shelf, which may be another one than the button's. */
   bookId: string;
   status: ShelfStatus;
+  /** What the reader chose in the dialog. */
+  edition?: ShelvedEdition;
 }
 
 /**
  * "U biblioteku" / "Želim" for one book in a list, so a reader can shelve several books
- * without opening each one. A book already owned shows a label; a wished-for one can still be
- * moved to the library. A guest is sent to sign-in. `resolve` stores a search hit in the
- * catalogue first (it shows its own message and returns null when that fails). The looks
+ * without opening each one. "U biblioteku" asks which edition the reader has (they may leave
+ * that for later); a wish is for any edition. A book already owned shows a label; a wished-for
+ * one can still be moved to the library. A guest is sent to sign-in. `resolve` stores a search
+ * hit in the catalogue first (it shows its own message and returns null when that fails). The looks
  * `cover` (round buttons on a cover) and `row` (round buttons at the end of a line) show icons
  * only; the book's title is in every accessible name.
  */
@@ -152,6 +158,8 @@ export class ShelfActions {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
+  private readonly dialog = inject(Dialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly book = input.required<ShelfActionBook>();
   /** The reader's status: null when not on the shelf; nothing is shown while undefined. */
@@ -159,7 +167,11 @@ export class ShelfActions {
   readonly look = input<'text' | 'cover' | 'row'>('text');
   /** Icons only, with the label as tooltip and for screen readers. */
   protected readonly round = computed(() => this.look() !== 'text');
-  /** Stores a search hit in the catalogue and returns its id (null: failed, already told). */
+  /** The search hit the book was found by, when it came from outside. */
+  readonly hit = input<LookupHit | null>(null);
+  /** The book was found by its ISBN, which says which edition the reader has. */
+  readonly exact = input(false);
+  /** Stores the search hit in the catalogue and returns its id (null: failed, already told). */
   readonly resolve = input<(() => Promise<string | null>) | null>(null);
   readonly changed = output<ShelfActionChange>();
 
@@ -171,43 +183,46 @@ export class ShelfActions {
       await this.router.navigate(['/login'], { queryParams: { next: this.router.url } });
       return;
     }
+    // the button is not disabled meanwhile: it gets the focus back when the dialog closes
+    if (status === 'owned' && !this.exact()) return this.ask();
     this.busy.set(status);
     try {
-      const id = this.book().id ?? (await this.resolve()?.()) ?? null;
-      if (!id) {
-        if (!this.resolve()) this.failed();
-        return;
-      }
-      const result = await this.save(id, status).catch(() => null);
-      if (!result) {
-        this.failed();
-        return;
-      }
-      this.changed.emit({ bookId: id, status: result });
-      this.toasts.show(
-        result === 'owned'
-          ? $localize`:@@book.toast.owned:„${this.book().title}:title:“ je na tvojoj polici`
-          : $localize`:@@book.toast.wished:Dodato na listu želja`,
-      );
+      await this.save(status);
     } finally {
       this.busy.set(null);
     }
   }
 
-  /**
-   * Adds the book, or moves a wish to the library. A book that turns out to be on the shelf
-   * already (stored from another edition the reader owns) is never moved back to the wishlist.
-   */
-  private async save(id: string, status: ShelfStatus): Promise<ShelfStatus | null> {
-    if (this.status() === 'wishlist') {
-      return (await this.shelf.update(id, { status }))?.status ?? null;
+  /** "Koje izdanje imaš?": the dialog puts the copy on the shelf. */
+  private async ask(): Promise<void> {
+    const { id, ...book } = this.book();
+    const hit = this.hit();
+    const edition = await openEditionDialog(this.dialog, this.destroyRef, {
+      mode: 'own',
+      book: { ...book, id: id ?? hit?.id ?? '' },
+      bookId: id,
+      hit,
+    }).catch(() => null);
+    if (edition) this.changed.emit({ bookId: edition.id, status: 'owned', edition });
+  }
+
+  private async save(status: ShelfStatus): Promise<void> {
+    const id = this.book().id ?? (await this.resolve()?.()) ?? null;
+    if (!id) {
+      if (!this.resolve()) this.failed();
+      return;
     }
-    const added = await this.shelf.add(id, status);
-    if (added) return added.status;
-    const entry = await this.shelf.entry(id);
-    if (!entry) return null;
-    if (entry.status === status || entry.status === 'owned') return entry.status;
-    return (await this.shelf.update(id, { status }))?.status ?? null;
+    const result = await this.shelf.put(id, status, status === 'owned').catch(() => null);
+    if (!result) {
+      this.failed();
+      return;
+    }
+    this.changed.emit({ bookId: id, status: result });
+    this.toasts.show(
+      result === 'owned'
+        ? $localize`:@@book.toast.owned:„${this.book().title}:title:“ je na tvojoj polici`
+        : $localize`:@@book.toast.wished:„${this.book().title}:title:“ je na listi želja, u bilo kom izdanju.`,
+    );
   }
 
   private failed(): void {

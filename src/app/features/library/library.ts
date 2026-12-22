@@ -27,6 +27,7 @@ import { ShelfBooks } from '../../shared/ui/shelf-books';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
 import { ViewSwitch } from '../../shared/ui/view-switch';
+import { UnchosenEditions } from './unchosen-editions';
 
 type Tab = ShelfGroup | 'reviews';
 
@@ -50,6 +51,7 @@ const FILTER_DEBOUNCE_MS = 300;
     ShelfBooks,
     Skeleton,
     TabList,
+    UnchosenEditions,
     ViewSwitch,
   ],
   templateUrl: './library.html',

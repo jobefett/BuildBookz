@@ -35,7 +35,7 @@ select lives_ok(
 -- genre_counts: public, read-only, counts every genre
 select is(
   (select book_count from public.genre_counts where genre = 'science_fiction'),
-  8, 'genre_counts counts the seeded science fiction books');
+  9, 'genre_counts counts the seeded science fiction books');
 
 set local role anon;
 select is(

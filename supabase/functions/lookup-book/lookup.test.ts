@@ -4,16 +4,21 @@ import {
   type BookStore,
   type LookupDeps,
   type NewBook,
-  type StoredBook,
+  type StoredEdition,
   LookupError,
   MAX_PAGE,
   PAGE_SIZE,
+  addEdition,
+  editEdition,
+  editions,
   importBook,
   requestSchema,
   search,
+  whoseIsbn,
 } from './lookup.ts';
 import { matchKey } from './normalize.ts';
 import type { Fetch } from './sources.ts';
+import type { KnownTitle } from './titles.ts';
 
 /** Answers known URLs (by path prefix) with JSON, everything else with 404. */
 function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): Fetch {
@@ -22,46 +27,73 @@ function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): Fetch
     calls.push(url.toString());
     const key = Object.keys(routes).find((k) => `${url.host}${url.pathname}`.startsWith(k));
     if (!key) return new Response('not found', { status: 404 });
-    const body = routes[key];
-    if (body instanceof Response) return body;
+    const route = routes[key];
+    const body = typeof route === 'function' ? route(url) : route;
+    if (body instanceof Response) return body.clone();
     return new Response(JSON.stringify(body), { status: 200 });
   }) as Fetch;
 }
 
-/** A stored row for tests: work and title-author key are optional. */
-type Row = Omit<StoredBook, 'work_id' | 'match_key'> &
-  Partial<Pick<StoredBook, 'work_id' | 'match_key'>>;
+const ID = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-function memoryStore(initial: Row[] = []) {
-  const books: StoredBook[] = initial.map((b) => ({ work_id: null, match_key: '', ...b }));
+/** A stored edition for tests: only what the test is about has to be named. */
+function row(book: Partial<StoredEdition> & { id: string }): StoredEdition {
+  const title = book.title ?? 'Dune';
+  const authors = book.authors ?? ['Frank Herbert'];
+  return {
+    slug: 'dune',
+    isbn13: null,
+    external_source: 'openlibrary',
+    external_id: null,
+    work_id: null,
+    work_title: null,
+    story_id: book.id,
+    title,
+    authors,
+    genres: ['science_fiction'],
+    first_year: 1965,
+    publisher: null,
+    published_year: null,
+    language: null,
+    match_key: matchKey(title, authors[0]),
+    ...book,
+  };
+}
+
+function memoryStore(books: StoredEdition[] = [], titles = new Map<string, KnownTitle | null>()) {
   const inserted: NewBook[] = [];
+  const mine = new Map<string, string>();
   const store: BookStore = {
-    findByExternal: async (source, ids) =>
-      books.filter((b) => b.external_source === source && ids.includes(b.external_id ?? '')),
+    findByExternal: async (ids) => books.filter((b) => ids.includes(b.external_id ?? '')),
     findByIsbn: async (isbns) => books.filter((b) => b.isbn13 && isbns.includes(b.isbn13)),
     findByWork: async (works) => books.filter((b) => b.work_id && works.includes(b.work_id)),
     matchBooks: async (items) => {
       const keys = items.map((i) => matchKey(i.title, i.author));
       return books.filter((b) => keys.includes(b.match_key));
     },
+    byId: async (id) => books.find((b) => b.id === id) ?? null,
+    editionsOf: async (story) => books.filter((b) => b.story_id === story),
     takenSlugs: async (slugs) => new Set(books.map((b) => b.slug).filter((s) => slugs.includes(s))),
     insert: async (book) => {
       if (books.some((b) => b.slug === book.slug)) return null;
-      const row: StoredBook = {
-        id: `id-${books.length + 1}`,
-        slug: book.slug,
-        isbn13: book.isbn13,
-        external_source: book.external_source,
-        external_id: book.external_id,
-        work_id: book.work_id,
-        match_key: matchKey(book.title, book.authors[0]),
-      };
-      books.push(row);
+      const id = ID(100 + books.length);
+      const stored = row({ ...book, id, story_id: book.story_id ?? id });
+      books.push(stored);
       inserted.push(book);
-      return row;
+      if (book.added_by) mine.set(id, book.added_by);
+      return stored;
     },
+    update: async (id, change) => {
+      const book = books.find((b) => b.id === id);
+      if (!book) return false;
+      Object.assign(book, change);
+      return true;
+    },
+    mayCorrect: async (book, reader) => mine.get(book) === reader,
+    knownTitle: async (key) => titles.get(key),
+    rememberTitle: async (key, known) => void titles.set(key, known),
   };
-  return { store, books, inserted };
+  return { store, books, inserted, titles };
 }
 
 const OL_EDITION = {
@@ -74,6 +106,8 @@ const OL_EDITION = {
   number_of_pages: 535,
   isbn_10: ['0441172717'],
   covers: [15166231],
+  languages: [{ key: '/languages/eng' }],
+  series: ['Dune (1); Sf Masterworks'],
 };
 const OL_WORK = {
   key: '/works/OL893414W',
@@ -85,12 +119,12 @@ const OL_ROUTES = {
   'openlibrary.org/books/OL22597282M.json': OL_EDITION,
   'openlibrary.org/works/OL893414W.json': OL_WORK,
   'openlibrary.org/authors/OL79034A.json': { name: 'Frank Herbert' },
+  'openlibrary.org/search.json': { docs: [{ first_publish_year: 1965 }] },
 };
 
-const deps = (fetch: Fetch, store: BookStore, googleKey: string | null = null): LookupDeps => ({
+const deps = (fetch: Fetch, store: BookStore): LookupDeps => ({
   fetch,
   store,
-  googleKey,
   // the "JPEG" of a test cover: a dark board with an orange band
   decodeJpeg: () => {
     const data = new Uint8Array(40 * 60 * 4);
@@ -104,48 +138,74 @@ const deps = (fetch: Fetch, store: BookStore, googleKey: string | null = null): 
 const jpegCover = () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), { status: 200 });
 
 describe('request schema', () => {
-  it('accepts a search and an import', () => {
-    expect(requestSchema.safeParse({ action: 'search', query: 'dune' }).success).toBe(true);
-    expect(
-      requestSchema.safeParse({ action: 'import', source: 'openlibrary', id: 'OL1M' }).success,
-    ).toBe(true);
+  const ok = (request: unknown) => requestSchema.safeParse(request).success;
+
+  it('accepts every action', () => {
+    expect(ok({ action: 'search', query: 'dune' })).toBe(true);
+    expect(ok({ action: 'editions', work: 'OL893414W' })).toBe(true);
+    expect(ok({ action: 'import', id: 'OL1M' })).toBe(true);
+    expect(ok({ action: 'isbn', isbn: '978-0-441-17271-9', work: 'OL893414W' })).toBe(true);
+    expect(ok({ action: 'add_edition', base: { id: 'OL1M' }, title: 'Dina' })).toBe(true);
+    expect(ok({ action: 'edit_edition', book: ID(1), title: 'Dina' })).toBe(true);
   });
-  it('rejects ids that do not belong to the source', () => {
-    expect(
-      requestSchema.safeParse({ action: 'import', source: 'openlibrary', id: '../authors/x' })
-        .success,
-    ).toBe(false);
-    expect(
-      requestSchema.safeParse({ action: 'import', source: 'googlebooks', id: 'a/b?c=d' }).success,
-    ).toBe(false);
-    expect(requestSchema.safeParse({ action: 'search', query: 'x' }).success).toBe(false);
+  it('rejects ids that are not Open Library ids', () => {
+    expect(ok({ action: 'import', id: '../authors/x' })).toBe(false);
+    expect(ok({ action: 'editions', work: 'OL1M' })).toBe(false);
+    expect(ok({ action: 'add_edition', base: { book: 'x' }, title: 'Dina' })).toBe(false);
+    expect(ok({ action: 'search', query: 'x' })).toBe(false);
   });
   it('accepts a page from 1 to MAX_PAGE and defaults to the first', () => {
-    const first = requestSchema.parse({ action: 'search', query: 'dune' });
-    expect(first).toMatchObject({ page: 1 });
+    expect(requestSchema.parse({ action: 'search', query: 'dune' })).toMatchObject({ page: 1 });
     for (const page of [0, MAX_PAGE + 1, 1.5, '2']) {
-      expect(requestSchema.safeParse({ action: 'search', query: 'dune', page }).success).toBe(
-        false,
-      );
+      expect(ok({ action: 'search', query: 'dune', page })).toBe(false);
+    }
+  });
+  it('cleans what a reader writes about an edition and refuses what cannot be', () => {
+    const add = { action: 'add_edition', base: { book: ID(1) }, title: ' Dina ' };
+    expect(
+      requestSchema.parse({ ...add, publisher: ' ', year: 2019, isbn: '0-441-17271-7' }),
+    ).toMatchObject({
+      title: 'Dina',
+      publisher: null,
+      year: 2019,
+      isbn: '9780441172719',
+      language: null,
+      pages: null,
+    });
+    for (const wrong of [
+      { title: '  ' },
+      { year: 1200 },
+      { year: 3000 },
+      { isbn: '9780441172710' },
+      { language: 'srpski' },
+      { pages: 0 },
+    ]) {
+      expect(ok({ ...add, ...wrong })).toBe(false);
     }
   });
 });
 
 describe('importBook', () => {
-  it('fetches an Open Library edition and stores it with a free slug', async () => {
+  it('stores an Open Library edition with its language, series and the first year', async () => {
     const { store, inserted } = memoryStore([
-      { id: 'x', slug: 'dune', isbn13: null, external_source: 'manual', external_id: null },
+      row({ id: ID(1), slug: 'dune', title: 'Dune', authors: ['Somebody Else'] }),
     ]);
-    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'OL22597282M');
     expect(book.slug).toBe('dune-herbert');
     expect(inserted[0]).toMatchObject({
       external_source: 'openlibrary',
       external_id: 'OL22597282M',
       work_id: 'OL893414W',
+      work_title: 'Dune',
+      story_id: null,
+      added_by: null,
       title: 'Dune',
       authors: ['Frank Herbert'],
       publisher: 'Ace Books',
       published_year: 1987,
+      first_year: 1965,
+      language: 'en',
+      series: 'Dune (1)',
       pages: 535,
       isbn13: '9780441172719',
       cover_url: 'https://covers.openlibrary.org/b/id/15166231-L.jpg',
@@ -160,76 +220,87 @@ describe('importBook', () => {
     const calls: string[] = [];
     const { store, inserted } = memoryStore();
     const routes = { ...OL_ROUTES, 'covers.openlibrary.org/b/id/15166231-M.jpg': jpegCover() };
-    await importBook(deps(fakeFetch(routes, calls), store), 'openlibrary', 'OL22597282M');
+    await importBook(deps(fakeFetch(routes, calls), store), 'OL22597282M');
     expect(inserted[0]).toMatchObject({ cover_c1: '#162b4d', cover_c2: '#e2783a' });
     expect(calls.at(-1)).toBe('https://covers.openlibrary.org/b/id/15166231-M.jpg');
   });
 
+  it("does not borrow the work's cover for an edition without one", async () => {
+    const { store, inserted } = memoryStore();
+    const routes = {
+      ...OL_ROUTES,
+      'openlibrary.org/books/OL22597282M.json': { ...OL_EDITION, covers: undefined },
+    };
+    await importBook(deps(fakeFetch(routes), store), 'OL22597282M');
+    expect(inserted[0]?.cover_url).toBeNull();
+  });
+
   it('returns a stored record without asking Open Library', async () => {
     const calls: string[] = [];
-    const { store } = memoryStore([
-      {
-        id: 'b1',
-        slug: 'dune',
-        isbn13: null,
-        external_source: 'openlibrary',
-        external_id: 'OL22597282M',
-      },
-    ]);
-    const book = await importBook(
-      deps(fakeFetch(OL_ROUTES, calls), store),
-      'openlibrary',
-      'OL22597282M',
-    );
-    expect(book).toEqual({ id: 'b1', slug: 'dune' });
+    const { store } = memoryStore([row({ id: ID(1), external_id: 'OL22597282M' })]);
+    const book = await importBook(deps(fakeFetch(OL_ROUTES, calls), store), 'OL22597282M');
+    expect(book).toEqual({ id: ID(1), slug: 'dune' });
     expect(calls).toEqual([]);
   });
 
-  it('returns the stored book with the same ISBN instead of a duplicate', async () => {
+  it('returns the stored edition with the same ISBN instead of a duplicate', async () => {
     const { store, inserted } = memoryStore([
-      {
-        id: 'b2',
-        slug: 'dina',
-        isbn13: '9780441172719',
-        external_source: 'manual',
-        external_id: null,
-      },
+      row({ id: ID(2), slug: 'dina', isbn13: '9780441172719', external_source: 'manual' }),
     ]);
-    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
-    expect(book).toEqual({ id: 'b2', slug: 'dina' });
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'OL22597282M');
+    expect(book).toEqual({ id: ID(2), slug: 'dina' });
     expect(inserted).toEqual([]);
   });
 
-  it('returns the stored book of the same Open Library work (another edition)', async () => {
+  it('stores another edition of a stored work as an entry of its own, in the same story', async () => {
     const { store, inserted } = memoryStore([
-      {
-        id: 'b3',
+      row({
+        id: ID(3),
         slug: 'dina',
-        isbn13: null,
-        external_source: 'openlibrary',
+        title: 'Dina',
+        authors: ['Frenk Herbert'],
+        genres: ['classics'],
+        first_year: 1963,
         external_id: 'OL1M',
         work_id: 'OL893414W',
-      },
+      }),
     ]);
-    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
-    expect(book).toEqual({ id: 'b3', slug: 'dina' });
-    expect(inserted).toEqual([]);
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'OL22597282M');
+    expect(book.slug).toBe('dune');
+    // what belongs to the book is taken from its first edition
+    expect(inserted[0]).toMatchObject({
+      story_id: ID(3),
+      title: 'Dune',
+      authors: ['Frenk Herbert'],
+      genres: ['classics'],
+      first_year: 1963,
+      publisher: 'Ace Books',
+    });
   });
 
-  it('returns the stored book with the same title and first author from another source', async () => {
-    const { store, inserted } = memoryStore([
-      {
-        id: 'b4',
-        slug: 'dune',
-        isbn13: null,
-        external_source: 'googlebooks',
-        external_id: 'abcdEFGH12',
-        match_key: 'dune|frank herbert',
-      },
-    ]);
-    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'openlibrary', 'OL22597282M');
-    expect(book).toEqual({ id: 'b4', slug: 'dune' });
-    expect(inserted).toEqual([]);
+  it('joins a stored book with the same title and first author, and tells it apart by year', async () => {
+    const { store, inserted } = memoryStore([row({ id: ID(4), external_source: 'manual' })]);
+    const book = await importBook(deps(fakeFetch(OL_ROUTES), store), 'OL22597282M');
+    expect(book.slug).toBe('dune-1987');
+    expect(inserted[0]?.story_id).toBe(ID(4));
+  });
+
+  it('stores a work without an edition once, and not when an edition is stored', async () => {
+    const fresh = memoryStore();
+    await importBook(deps(fakeFetch(OL_ROUTES), fresh.store), 'OL893414W');
+    expect(fresh.inserted[0]).toMatchObject({
+      external_id: 'OL893414W',
+      work_id: 'OL893414W',
+      published_year: null,
+      first_year: 1965,
+      cover_url: 'https://covers.openlibrary.org/b/id/11481354-L.jpg',
+    });
+    const known = memoryStore([row({ id: ID(5), work_id: 'OL893414W' })]);
+    expect(await importBook(deps(fakeFetch(OL_ROUTES), known.store), 'OL893414W')).toEqual({
+      id: ID(5),
+      slug: 'dune',
+    });
+    expect(known.inserted).toEqual([]);
   });
 
   it("takes the work's authors when the edition names only a placeholder", async () => {
@@ -246,26 +317,179 @@ describe('importBook', () => {
       },
       'openlibrary.org/authors/OL2965820A.json': { name: '[author not identified]' },
     };
-    await importBook(deps(fakeFetch(routes), store), 'openlibrary', 'OL22597282M');
+    await importBook(deps(fakeFetch(routes), store), 'OL22597282M');
     expect(inserted[0]?.authors).toEqual(['Frank Herbert']);
   });
 
   it('reports a missing record and an unavailable source', async () => {
     const { store } = memoryStore();
-    await expect(
-      importBook(deps(fakeFetch({}), store), 'openlibrary', 'OL1M'),
-    ).rejects.toMatchObject({ code: 'not_found' });
+    await expect(importBook(deps(fakeFetch({}), store), 'OL1M')).rejects.toMatchObject({
+      code: 'not_found',
+    });
     const down = fakeFetch({ 'openlibrary.org/books/': new Response('', { status: 503 }) });
-    await expect(importBook(deps(down, store), 'openlibrary', 'OL1M')).rejects.toBeInstanceOf(
-      LookupError,
-    );
+    await expect(importBook(deps(down, store), 'OL1M')).rejects.toBeInstanceOf(LookupError);
+  });
+});
+
+describe('editions', () => {
+  const entry = (id: number, more: object) => ({
+    key: `/books/OL${id}M`,
+    title: 'Dune',
+    publishers: ['Ace'],
+    ...more,
   });
 
-  it('does not use Google Books without a key', async () => {
-    const { store } = memoryStore();
+  it('lists printed editions once, those with a cover first, the newest first', async () => {
+    const routes = {
+      'openlibrary.org/works/OL893414W/editions.json': {
+        entries: [
+          entry(1, { publish_date: '1984', isbn_10: ['0441172717'] }),
+          entry(2, { publish_date: 'August 1, 1978', covers: [7], number_of_pages: 533 }),
+          entry(3, { publish_date: '2005', covers: [-1], isbn_13: ['9780441172719'] }),
+          entry(4, { publish_date: '2010', physical_format: 'Audio CD', covers: [9] }),
+          entry(5, { publish_date: '2011', publishers: ['Audible Studios'] }),
+          entry(6, { title: 'Dina', publish_date: '2019', languages: [{ key: '/languages/srp' }] }),
+          entry(7, { title: 'Dina', publish_date: '2019' }),
+          entry(8, { title: undefined }),
+        ],
+      },
+    };
+    const found = await editions(deps(fakeFetch(routes), memoryStore().store), 'OL893414W');
+    expect(found.map((e) => e.id)).toEqual(['OL2M', 'OL6M', 'OL1M']);
+    expect(found[0]).toEqual({
+      source: 'openlibrary',
+      id: 'OL2M',
+      title: 'Dune',
+      language: null,
+      publisher: 'Ace',
+      year: 1978,
+      pages: 533,
+      isbn13: null,
+      cover_url: 'https://covers.openlibrary.org/b/id/7-M.jpg',
+    });
+    expect(found[1]?.language).toBe('sr');
+  });
+
+  it('says when Open Library does not answer', async () => {
+    const down = fakeFetch({ 'openlibrary.org/works/': new Response('', { status: 500 }) });
+    await expect(editions(deps(down, memoryStore().store), 'OL1W')).rejects.toMatchObject({
+      code: 'upstream',
+    });
+  });
+});
+
+describe('editions described by a reader', () => {
+  const base = () =>
+    memoryStore([
+      row({ id: ID(1), work_id: 'OL893414W', publisher: 'Berkley', published_year: 1978 }),
+      row({ id: ID(2), slug: 'emma', title: 'Emma', authors: ['Jane'], isbn13: '9788652139699' }),
+    ]);
+  const add = (fields: object) => {
+    const request = requestSchema.parse({
+      action: 'add_edition',
+      base: { book: ID(1) },
+      title: 'Dina',
+      publisher: 'Izdavač',
+      year: 2019,
+      language: 'sr',
+      ...fields,
+    });
+    if (request.action !== 'add_edition') throw new Error('not an edition');
+    return request;
+  };
+
+  it('joins the book it was found by and takes its author, genres and first year', async () => {
+    const { store, inserted } = base();
+    const book = await addEdition(deps(fakeFetch({}), store), 'dina', add({ pages: 640 }));
+    expect(book.slug).toBe('dina');
+    expect(inserted[0]).toEqual({
+      slug: 'dina',
+      external_source: 'manual',
+      external_id: null,
+      work_id: 'OL893414W',
+      work_title: 'Dune',
+      story_id: ID(1),
+      added_by: 'dina',
+      title: 'Dina',
+      authors: ['Frank Herbert'],
+      genres: ['science_fiction'],
+      first_year: 1965,
+      publisher: 'Izdavač',
+      published_year: 2019,
+      language: 'sr',
+      pages: 640,
+      isbn13: null,
+      series: null,
+      cover_url: null,
+      cover_c1: null,
+      cover_c2: null,
+    });
+  });
+
+  it('stores a book found outside first', async () => {
+    const { store, books } = memoryStore();
+    const request = add({ base: { id: 'OL22597282M' } });
+    await addEdition(deps(fakeFetch(OL_ROUTES), store), 'dina', request);
+    expect(books.map((b) => b.title)).toEqual(['Dune', 'Dina']);
+    expect(books[1]?.story_id).toBe(books[0]?.id);
+  });
+
+  it('refuses an edition that is there already, and the ISBN of another book', async () => {
+    const { store, inserted } = base();
+    const same = add({ title: 'DUNE', publisher: 'berkley', year: 1978, language: 'en' });
+    await expect(addEdition(deps(fakeFetch({}), store), 'dina', same)).rejects.toMatchObject({
+      code: 'exists',
+      edition: { book_id: ID(1), title: 'Dune', publisher: 'Berkley', year: 1978 },
+    });
+    const other = add({ isbn: '9788652139699' });
+    await expect(addEdition(deps(fakeFetch({}), store), 'dina', other)).rejects.toMatchObject({
+      code: 'other_book',
+      edition: { title: 'Emma' },
+    });
     await expect(
-      importBook(deps(fakeFetch({}), store), 'googlebooks', 'abcdEFGH12'),
+      addEdition(deps(fakeFetch({}), store), 'dina', add({ base: { book: ID(9) } })),
     ).rejects.toMatchObject({ code: 'not_found' });
+    expect(inserted).toEqual([]);
+  });
+
+  it('is corrected only by the reader who described it', async () => {
+    const { store, books } = base();
+    const { id } = await addEdition(deps(fakeFetch({}), store), 'dina', add({}));
+    const edit = (fields: object) => {
+      const request = requestSchema.parse({ action: 'edit_edition', book: id, ...fields });
+      if (request.action !== 'edit_edition') throw new Error('not a correction');
+      return request;
+    };
+    await expect(
+      editEdition(deps(fakeFetch({}), store), 'other', edit({ title: 'X' })),
+    ).rejects.toMatchObject({ code: 'not_yours' });
+    await editEdition(deps(fakeFetch({}), store), 'dina', edit({ title: 'Dina', year: 2020 }));
+    expect(books.at(-1)).toMatchObject({ title: 'Dina', published_year: 2020, publisher: null });
+    await expect(
+      editEdition(
+        deps(fakeFetch({}), store),
+        'dina',
+        edit({ title: 'Dina', isbn: '9788652139699' }),
+      ),
+    ).rejects.toMatchObject({ code: 'other_book' });
+  });
+
+  it('knows whose an ISBN is', async () => {
+    const { store } = base();
+    const routes = { ...OL_ROUTES, 'openlibrary.org/isbn/9780441172719.json': OL_EDITION };
+    const ask = (isbn: string, book: string | null, work: string | null) =>
+      whoseIsbn(deps(fakeFetch(routes), store), isbn, book, work);
+    expect(await ask('9788652139699', ID(1), null)).toMatchObject({
+      match: 'other',
+      edition: { book_id: ID(2), title: 'Emma' },
+    });
+    expect(await ask('9780441172719', ID(1), null)).toMatchObject({
+      match: 'same',
+      edition: { id: 'OL22597282M', book_id: null, publisher: 'Ace Books', year: 1987 },
+    });
+    expect(await ask('9780441172719', null, 'OL893414W')).toMatchObject({ match: 'same' });
+    expect(await ask('9780441172719', null, 'OL5W')).toMatchObject({ match: 'other' });
+    expect(await ask('9780804429573', ID(1), null)).toEqual({ match: 'none', edition: null });
   });
 });
 
@@ -277,6 +501,9 @@ describe('search', () => {
         title: 'Dune',
         author_name: ['Frank Herbert'],
         first_publish_year: 1965,
+        edition_count: 156,
+        cover_i: 11481354,
+        language: ['pol', 'eng'],
         editions: {
           docs: [
             {
@@ -286,6 +513,7 @@ describe('search', () => {
               isbn: ['0441172717'],
               publisher: ['Ace Books'],
               publish_year: [1987],
+              language: ['eng'],
             },
           ],
         },
@@ -293,119 +521,100 @@ describe('search', () => {
       { key: '/works/OL1W', title: '', author_name: [] },
     ],
   };
+  const doc = searchDoc.docs[0]!;
+  /** The titles remembered as unknown, so that no test asks Wikidata without meaning to. */
+  const asked = () => new Map<string, KnownTitle | null>([['dune', null]]);
 
-  it('returns Open Library editions and marks the ones already stored', async () => {
-    const { store } = memoryStore([
-      {
-        id: 'b1',
-        slug: 'dune',
-        isbn13: '9780441172719',
-        external_source: 'manual',
-        external_id: null,
-      },
-    ]);
-    const { results, hasMore } = await search(
-      deps(fakeFetch({ 'openlibrary.org/search.json': searchDoc }), store),
-      'dune',
-      'sr',
+  it('returns one hit per work and marks the ones whose book is stored', async () => {
+    const { store } = memoryStore(
+      [row({ id: ID(1), slug: 'dina', title: 'Dina', isbn13: '9780441172719', story_id: ID(7) })],
+      asked(),
     );
+    const fetch = fakeFetch({ 'openlibrary.org/search.json': searchDoc });
+    const { results, hasMore } = await search(deps(fetch, store), 'dune', 'sr');
     expect(hasMore).toBe(false);
     expect(results).toEqual([
       {
         source: 'openlibrary',
         id: 'OL22597282M',
+        work: 'OL893414W',
         title: 'Dune',
+        original_title: null,
         authors: ['Frank Herbert'],
         year: 1987,
+        first_year: 1965,
         publisher: 'Ace Books',
+        language: 'en',
         isbn13: '9780441172719',
         cover_url: 'https://covers.openlibrary.org/b/id/15166231-M.jpg',
-        work: 'OL893414W',
-        slug: 'dune',
-        book_id: 'b1',
+        editions: 156,
+        exact: false,
+        in_language: false,
+        slug: 'dina',
+        book_id: ID(1),
+        story_id: ID(7),
+        known_as: null,
       },
     ]);
+  });
+
+  it('stands for a work only with an edition the reader can expect', async () => {
+    const edition = (title: string, language: string) => ({
+      docs: [
+        {
+          ...doc,
+          language: ['eng', 'srp', language],
+          editions: { docs: [{ ...doc.editions!.docs[0]!, title, language: [language] }] },
+        },
+      ],
+    });
+    const hit = async (title: string, language: string, query: string) => {
+      const { store } = memoryStore([], new Map([[query, null]]));
+      const routes = { 'openlibrary.org/search.json': edition(title, language) };
+      return (await search(deps(fakeFetch(routes), store), query, 'sr')).results[0];
+    };
+    // a Serbian edition: with its own title, and the original one beside it
+    expect(await hit('Dina', 'srp', 'frank herbert')).toMatchObject({
+      id: 'OL22597282M',
+      title: 'Dina',
+      original_title: 'Dune',
+      language: 'sr',
+      in_language: true,
+    });
+    // a Korean one the reader did not ask for: the work itself
+    expect(await hit('듄', 'kor', 'dune')).toMatchObject({
+      id: 'OL893414W',
+      title: 'Dune',
+      year: null,
+      publisher: null,
+      isbn13: null,
+      language: null,
+      cover_url: 'https://covers.openlibrary.org/b/id/11481354-M.jpg',
+    });
+    // one in a language nobody named, with a foreign title
+    expect(await hit('Les enfants de Dune', 'und', 'herbert')).toMatchObject({ title: 'Dune' });
+    // a Polish one whose title they typed
+    expect(await hit('Diuna', 'pol', 'diuna')).toMatchObject({ title: 'Diuna', language: 'pl' });
   });
 
   it('shows one hit per book: other works with the same title and author are dropped', async () => {
-    const { store } = memoryStore([
-      {
-        id: 'b5',
-        slug: 'dina',
-        isbn13: null,
-        external_source: 'openlibrary',
-        external_id: 'OL1M',
-        work_id: 'OL893414W',
-      },
-    ]);
-    const doc = searchDoc.docs[0]!;
-    const twin = {
-      ...doc,
-      key: '/works/OL9W',
-      title: 'Dune: Deluxe Edition',
-      first_publish_year: 2019,
-      editions: { docs: [{ key: '/books/OL9M', title: 'Dune: Deluxe Edition' }] },
-    };
-    const { results } = await search(
-      deps(fakeFetch({ 'openlibrary.org/search.json': { docs: [doc, twin] } }), store),
-      'dune',
-      'sr',
-    );
-    expect(results.map((r) => [r.id, r.slug, r.book_id])).toEqual([['OL22597282M', 'dina', 'b5']]);
-  });
-
-  it('asks Google Books only with a key and when Open Library finds too little', async () => {
-    const calls: string[] = [];
-    const routes = {
-      'openlibrary.org/search.json': { docs: [] },
-      'www.googleapis.com/books/v1/volumes': {
-        items: [
-          {
-            id: 'abcdEFGH12',
-            volumeInfo: {
-              title: 'Na Drini ćuprija',
-              authors: ['Ivo Andrić'],
-              publishedDate: '2011-05-01',
-              industryIdentifiers: [{ type: 'ISBN_13', identifier: '9788652128632' }],
-              imageLinks: { thumbnail: 'http://books.google.com/books/content?id=x&edge=curl' },
-            },
-          },
-        ],
-      },
-    };
-    const { store } = memoryStore();
-    expect((await search(deps(fakeFetch(routes, calls), store), 'drina', 'sr')).results).toEqual(
-      [],
-    );
-    expect(calls.some((c) => c.includes('googleapis'))).toBe(false);
-
-    const withKey = (await search(deps(fakeFetch(routes), store, 'test-key'), 'drina', 'sr'))
-      .results;
-    expect(withKey).toHaveLength(1);
-    expect(withKey[0]).toMatchObject({
-      source: 'googlebooks',
-      year: 2011,
-      cover_url: 'https://books.google.com/books/content?id=x',
-      slug: null,
-    });
+    const { store } = memoryStore([row({ id: ID(5), work_id: 'OL893414W' })], asked());
+    const twin = { ...doc, key: '/works/OL9W', title: 'Dune: Deluxe Edition', editions: undefined };
+    const routes = { 'openlibrary.org/search.json': { docs: [doc, twin], numFound: 2 } };
+    const { results } = await search(deps(fakeFetch(routes), store), 'dune', 'sr');
+    expect(results.map((r) => [r.id, r.book_id])).toEqual([['OL22597282M', ID(5)]]);
   });
 
   it('looks up an ISBN directly and skips it when the catalogue has it', async () => {
     const routes = { ...OL_ROUTES, 'openlibrary.org/isbn/9780441172719.json': OL_EDITION };
     const empty = memoryStore();
     const found = await search(deps(fakeFetch(routes), empty.store), '0-441-17271-7', 'en');
-    expect(found.results.map((r) => r.id)).toEqual(['OL22597282M']);
+    expect(found.results).toMatchObject([
+      { id: 'OL22597282M', exact: true, publisher: 'Ace Books', first_year: 1965 },
+    ]);
     expect(found.hasMore).toBe(false);
 
-    const stored = memoryStore([
-      {
-        id: 'b',
-        slug: 'dune',
-        isbn13: '9780441172719',
-        external_source: 'manual',
-        external_id: null,
-      },
-    ]);
+    const stored = memoryStore([row({ id: ID(1), isbn13: '9780441172719' })]);
     expect(await search(deps(fakeFetch(routes), stored.store), '9780441172719', 'en')).toEqual({
       results: [],
       hasMore: false,
@@ -419,8 +628,9 @@ describe('search', () => {
 
     const second = await search(deps(fakeFetch(routes, calls), store), 'dune', 'sr', 2);
     expect(second.hasMore).toBe(true);
-    expect(new URL(calls[0]).searchParams.get('page')).toBe('2');
-    expect(new URL(calls[0]).searchParams.get('limit')).toBe(String(PAGE_SIZE));
+    expect(calls).toHaveLength(1);
+    expect(new URL(calls[0]!).searchParams.get('page')).toBe('2');
+    expect(new URL(calls[0]!).searchParams.get('limit')).toBe(String(PAGE_SIZE));
 
     const third = await search(deps(fakeFetch(routes), store), 'dune', 'sr', 3);
     expect(third.hasMore).toBe(false);
@@ -431,20 +641,90 @@ describe('search', () => {
     );
   });
 
-  it('fills only the first page from Google Books', async () => {
-    const calls: string[] = [];
-    const routes = {
-      'openlibrary.org/search.json': { docs: [], numFound: 0 },
-      'www.googleapis.com/books/v1/volumes': { items: [] },
-    };
-    await search(deps(fakeFetch(routes, calls), memoryStore().store, 'key'), 'drina', 'sr', 2);
-    expect(calls.some((c) => c.includes('googleapis'))).toBe(false);
-  });
-
-  it('fails when Open Library is down and nothing else answered', async () => {
+  it('fails when Open Library is down', async () => {
     const down = fakeFetch({ 'openlibrary.org/search.json': new Response('', { status: 500 }) });
     await expect(search(deps(down, memoryStore().store), 'dune', 'sr')).rejects.toMatchObject({
       code: 'upstream',
+    });
+  });
+
+  describe('Serbian titles', () => {
+    const foundation = {
+      key: '/works/OL46125W',
+      title: 'Foundation',
+      author_name: ['Isaac Asimov'],
+      first_publish_year: 1951,
+      edition_count: 101,
+      language: ['eng'],
+    };
+    const wikidata = (url: URL) => ({
+      search:
+        url.searchParams.get('search') === 'задужбина'
+          ? [
+              { label: 'foundation', match: { text: 'задужбина' }, description: 'organization' },
+              {
+                label: 'Foundation',
+                match: { text: 'Задужбина' },
+                description: '2021 American television series',
+              },
+              {
+                label: 'Foundation',
+                match: { text: 'Задужбина' },
+                description: '1951 novel by Isaac Asimov',
+              },
+            ]
+          : [],
+    });
+    const routes = {
+      'www.wikidata.org/w/api.php': wikidata,
+      'openlibrary.org/search.json': (url: URL) => ({
+        docs: url.searchParams.get('q') === 'Foundation Isaac Asimov' ? [foundation] : [doc],
+      }),
+    };
+
+    it('finds the book first, says why it is there, and remembers the answer', async () => {
+      const calls: string[] = [];
+      const { store, titles } = memoryStore();
+      const run = () => search(deps(fakeFetch(routes, calls), store), 'zadužbina', 'sr');
+      const { results } = await run();
+      expect(results.map((r) => [r.title, r.known_as])).toEqual([
+        ['Foundation', 'Zadužbina'],
+        ['Dune', null],
+      ]);
+      expect(results[0]?.in_language).toBe(false);
+      expect(titles.get('zaduzbina')).toEqual({
+        original_title: 'Foundation',
+        author: 'Isaac Asimov',
+      });
+      const before = calls.filter((url) => url.includes('wikidata')).length;
+      await run();
+      expect(calls.filter((url) => url.includes('wikidata'))).toHaveLength(before);
+    });
+
+    it('knows a stored book that has only its Serbian title', async () => {
+      const book = { id: ID(4), slug: 'zaduzbina', title: 'Zadužbina', authors: ['Isaac Asimov'] };
+      const { store } = memoryStore([row(book)]);
+      const { results } = await search(deps(fakeFetch(routes), store), 'zadužbina', 'sr');
+      expect(results[0]).toMatchObject({ title: 'Foundation', book_id: ID(4), slug: 'zaduzbina' });
+    });
+
+    it('asks neither for the English site nor for further pages', async () => {
+      const calls: string[] = [];
+      const { store } = memoryStore();
+      await search(deps(fakeFetch(routes, calls), store), 'zadužbina', 'en');
+      await search(deps(fakeFetch(routes, calls), store), 'zadužbina', 'sr', 2);
+      expect(calls.some((url) => url.includes('wikidata'))).toBe(false);
+    });
+
+    it('does without Wikidata when it refuses, and remembers nothing', async () => {
+      const refusing = {
+        ...routes,
+        'www.wikidata.org/w/api.php': new Response('', { status: 429 }),
+      };
+      const { store, titles } = memoryStore();
+      const { results } = await search(deps(fakeFetch(refusing), store), 'zadužbina', 'sr');
+      expect(results.map((r) => r.title)).toEqual(['Dune']);
+      expect(titles.size).toBe(0);
     });
   });
 });

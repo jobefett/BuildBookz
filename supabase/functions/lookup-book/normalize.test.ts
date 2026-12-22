@@ -6,13 +6,16 @@ import { GENRE_IDS, mapGenres } from './genres.ts';
 import {
   cleanAuthors,
   cleanText,
-  httpsUrl,
+  cleanSeries,
+  languageCode,
   matchKey,
   parsePages,
   parseYear,
   slugCandidates,
   slugify,
+  toCyrillic,
   toIsbn13,
+  toLatin,
 } from './normalize.ts';
 
 describe('toIsbn13', () => {
@@ -63,10 +66,28 @@ describe('parsing', () => {
     expect(matchKey('Dune: Deluxe Edition', 'Frank  Herbert')).toBe('dune|frank herbert');
     expect(matchKey("Ender's Game", null)).toBe('ender s game|');
   });
-  it('only lets https URLs through', () => {
-    expect(httpsUrl('http://books.google.com/x?id=1')).toBe('https://books.google.com/x?id=1');
-    expect(httpsUrl('javascript:alert(1)')).toBeNull();
-    expect(httpsUrl('not a url')).toBeNull();
+  it('turns MARC language codes into ISO ones', () => {
+    expect(languageCode('/languages/eng')).toBe('en');
+    expect(languageCode('scc')).toBe('sr');
+    expect(languageCode('scr')).toBe('hr');
+    expect(languageCode('chu')).toBe('chu');
+    for (const none of ['und', 'mul', 'English', '', null]) expect(languageCode(none)).toBeNull();
+  });
+  it("reads a series, but not a publisher's line of books", () => {
+    expect(cleanSeries(['Dune (1); Sf Masterworks'])).toBe('Dune (1)');
+    expect(cleanSeries(['Dune chronicles -- bk. 1'])).toBe('Dune chronicles, bk. 1');
+    expect(cleanSeries(['The Dune Chronicles, Book 1;'])).toBe('The Dune Chronicles, Book 1');
+    expect(cleanSeries(['A Bantam spectra book', 'Hyperion Cantos'])).toBe('Hyperion Cantos');
+    for (const line of ['An Orbit book', 'Classics of Modern Literature', 'Meulenhoff SF', '']) {
+      expect(cleanSeries([line])).toBeNull();
+    }
+    expect(cleanSeries(undefined)).toBeNull();
+  });
+  it('writes Serbian in the other script', () => {
+    expect(toCyrillic('Zadužbina')).toBe('задужбина');
+    expect(toCyrillic('Džordž, Ljubav, Njutn')).toBe('џорџ, љубав, њутн');
+    expect(toLatin('Мајстор и Маргарита')).toBe('majstor i margarita');
+    expect(toLatin('Љиљана')).toBe('ljiljana');
   });
 });
 
@@ -85,7 +106,26 @@ describe('slugs', () => {
     const slugs = slugCandidates('Dune', ['Frank Herbert']);
     expect(slugs.slice(0, 3)).toEqual(['dune', 'dune-herbert', 'dune-herbert-2']);
     expect(slugCandidates('!!!', [])[0]).toBe('book');
+    expect(slugCandidates('Dune', ['Frank Herbert'], 1987).slice(0, 3)).toEqual([
+      'dune',
+      'dune-herbert',
+      'dune-herbert-1987',
+    ]);
     expect(slugs.every((s) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s))).toBe(true);
+  });
+});
+
+describe('slugs of editions', () => {
+  it('tells another edition of a stored book apart by its year', () => {
+    expect(slugCandidates('Dune', ['Frank Herbert'], 1978, true).slice(0, 4)).toEqual([
+      'dune',
+      'dune-1978',
+      'dune-herbert-1978',
+      'dune-herbert',
+    ]);
+    const undated = slugCandidates('Dina', ['Frank Herbert'], null, true);
+    expect(undated.slice(0, 3)).toEqual(['dina', 'dina-herbert', 'dina-herbert-2']);
+    expect(new Set(undated).size).toBe(undated.length);
   });
 });
 
@@ -105,7 +145,7 @@ describe('genres', () => {
     expect(mapGenres(['Fiction', 'Bosnia and Herzegovina'])).toEqual(['fiction']);
     expect(mapGenres(['History and criticism'])).toEqual([]);
   });
-  it('reads Google Books categories', () => {
+  it('reads subjects with a path', () => {
     expect(mapGenres(['Fiction / Science Fiction / General'])).toEqual(['science_fiction']);
     expect(mapGenres(['History'])).toEqual(['history']);
     expect(mapGenres(['Juvenile Fiction'])).toEqual(['children']);

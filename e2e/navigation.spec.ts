@@ -80,7 +80,8 @@ test('a book opened from the library leads back to it, and the menu stays there'
   }
 
   await openHydrated(page, '/sr/library');
-  await page.getByRole('main').locator('a[href="/sr/books/dune"]').first().click();
+  // the list, not the folded note about books without a chosen edition above it
+  await page.locator('bb-book-list a[href="/sr/books/dune"]').first().click();
   await expect(page).toHaveURL(/\/sr\/books\/dune$/);
   const back = page.getByRole('link', { name: 'Nazad: Moja biblioteka' });
   await expect(back).toBeVisible();
@@ -119,6 +120,8 @@ test('search from anywhere: results while typing, arrows and Enter', async ({ pa
   await expect(page.getByRole('group', { name: 'Najviše na policama' })).toBeVisible();
 
   await field.fill('din');
+  // Dina is also among the books most shelves have, which stand here until the results come
+  await expect(page.getByRole('group', { name: 'Najviše na policama' })).toHaveCount(0);
   await expect(page.getByRole('option', { name: /Dina/ })).toHaveAttribute('aria-selected', 'true');
   await expect(
     page.getByRole('option', { name: /^Potraži „din“ i van našeg sajta/ }),

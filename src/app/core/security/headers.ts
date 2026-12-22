@@ -47,8 +47,7 @@ export function contentSecurityPolicy({ nonce, supabaseUrl }: CspOptions): strin
     ],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com'],
-    // covers are hotlinked from Open Library and Google Books (https only); avatars come from
-    // Supabase Storage; the avatar editor previews the picked file as a blob/data URL
+    // covers are hotlinked from Open Library (https only); avatars come from Supabase Storage; the avatar editor previews the picked file as a blob/data URL
     'img-src': ["'self'", 'data:', 'blob:', 'https:', ...(supabase ? [supabase] : [])],
     'connect-src': ["'self'", ...(supabase && realtime ? [supabase, realtime] : [])],
     'object-src': ["'none'"],

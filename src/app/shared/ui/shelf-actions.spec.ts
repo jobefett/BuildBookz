@@ -1,33 +1,47 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { of } from 'rxjs';
 
 import { Auth } from '../../core/auth/auth';
 import { Shelf, type ShelfStatus } from '../../core/books/shelf';
+import type { EditionDialogData } from './open-edition-dialog';
 import { ShelfActions, type ShelfActionChange } from './shelf-actions';
 import { Toasts } from './toast';
 
-const entry = (status: ShelfStatus) => ({ status, available_for_trade: false });
+const BOOK = {
+  title: 'Dina',
+  authors: ['Frank Herbert'],
+  cover_url: null,
+  cover_c1: null,
+  cover_c2: null,
+};
+/** What the edition dialog answers. */
+const CHOSEN = { ...BOOK, id: 'b2', slug: 'dina-laguna' };
 
 function setup(opts: {
   status: ShelfStatus | null | undefined;
   id?: string | null;
   signedIn?: boolean;
+  exact?: boolean;
   resolve?: (() => Promise<string | null>) | null;
-  add?: ShelfStatus | null;
-  existing?: ShelfStatus | null;
+  /** The status after put(). */
+  put?: ShelfStatus;
+  chosen?: typeof CHOSEN | undefined;
 }) {
   const calls: string[] = [];
   const shelf = {
-    add: vi.fn(async (id: string, status: ShelfStatus) => {
-      calls.push(`add ${id} ${status}`);
-      return opts.add === null ? null : entry(opts.add ?? status);
+    put: vi.fn(async (id: string, status: ShelfStatus, chosen = false) => {
+      calls.push(`put ${id} ${status}${chosen ? ' chosen' : ''}`);
+      return opts.put ?? status;
     }),
-    update: vi.fn(async (id: string, change: { status: ShelfStatus }) => {
-      calls.push(`update ${id} ${change.status}`);
-      return entry(change.status);
-    }),
-    entry: vi.fn(async () => (opts.existing ? entry(opts.existing) : null)),
+  };
+  const dialog = {
+    openDialogs: [],
+    open: vi.fn<(component: unknown, config: { data: EditionDialogData }) => unknown>(() => ({
+      closed: of(opts.chosen),
+    })),
   };
   const toasts = { show: vi.fn() };
   const router = { url: '/books/add?q=dune', navigate: vi.fn(async () => true) };
@@ -36,15 +50,14 @@ function setup(opts: {
       { provide: Shelf, useValue: shelf },
       { provide: Toasts, useValue: toasts },
       { provide: Router, useValue: router },
+      { provide: Dialog, useValue: dialog },
       { provide: Auth, useValue: { signedIn: signal(opts.signedIn ?? true) } },
     ],
   });
   const fixture = TestBed.createComponent(ShelfActions);
-  fixture.componentRef.setInput('book', {
-    id: opts.id === undefined ? 'b1' : opts.id,
-    title: 'Dina',
-  });
+  fixture.componentRef.setInput('book', { ...BOOK, id: opts.id === undefined ? 'b1' : opts.id });
   fixture.componentRef.setInput('status', opts.status);
+  fixture.componentRef.setInput('exact', !!opts.exact);
   if (opts.resolve) fixture.componentRef.setInput('resolve', opts.resolve);
   const changes: ShelfActionChange[] = [];
   fixture.componentInstance.changed.subscribe((c) => changes.push(c));
@@ -56,7 +69,7 @@ function setup(opts: {
     button(name)!.click();
     await fixture.whenStable();
   };
-  return { el, button, click, calls, changes, toasts, router };
+  return { el, button, click, calls, changes, toasts, router, dialog };
 }
 
 describe('ShelfActions', () => {
@@ -74,45 +87,59 @@ describe('ShelfActions', () => {
     expect(owned.el.textContent).toContain('U biblioteci');
   });
 
-  it('adds the book and reports the new status', async () => {
-    const { click, calls, changes, toasts } = setup({ status: null });
+  it('wishes for the book in any edition and reports the new status', async () => {
+    const { click, calls, changes, toasts, dialog } = setup({ status: null });
     await click(/Želim/);
-    expect(calls).toEqual(['add b1 wishlist']);
+    expect(calls).toEqual(['put b1 wishlist']);
     expect(changes).toEqual([{ bookId: 'b1', status: 'wishlist' }]);
-    expect(toasts.show).toHaveBeenCalledWith('Dodato na listu želja');
+    expect(toasts.show).toHaveBeenCalledWith('„Dina“ je na listi želja, u bilo kom izdanju.');
+    expect(dialog.open).not.toHaveBeenCalled();
   });
 
-  it('moves a wished-for book to the library', async () => {
-    const { click, calls, button } = setup({ status: 'wishlist' });
+  it('asks which edition the reader has, also when a wish comes true', async () => {
+    const { click, calls, button, changes, dialog } = setup({
+      status: 'wishlist',
+      chosen: CHOSEN,
+    });
     expect(button(/Želim/)).toBeUndefined();
     await click(/U biblioteku/);
-    expect(calls).toEqual(['update b1 owned']);
+    await vi.waitFor(() => expect(changes).toHaveLength(1));
+    expect(dialog.open.mock.calls[0][1].data).toMatchObject({ mode: 'own', bookId: 'b1' });
+    // the dialog itself puts the copy on the shelf
+    expect(calls).toEqual([]);
+    expect(changes).toEqual([{ bookId: 'b2', status: 'owned', edition: CHOSEN }]);
   });
 
-  it('stores a search hit first, then shelves the stored book', async () => {
-    const order: string[] = [];
-    const resolve = vi.fn(async () => {
-      order.push('resolve');
-      return 'b9';
-    });
-    const { click, calls, changes } = setup({ status: null, id: null, resolve });
+  it('changes nothing when the dialog is closed without an answer', async () => {
+    const { click, changes, dialog } = setup({ status: null });
     await click(/U biblioteku/);
-    expect(order).toEqual(['resolve']);
-    expect(calls).toEqual(['add b9 owned']);
+    await vi.waitFor(() => expect(dialog.open).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(changes).toEqual([]);
+  });
+
+  it('does not ask when an ISBN already said which edition it is', async () => {
+    const resolve = vi.fn(async () => 'b9');
+    const opts = { status: null, id: null, exact: true, resolve };
+    const { click, calls, changes, dialog } = setup(opts);
+    await click(/U biblioteku/);
+    expect(resolve).toHaveBeenCalled();
+    expect(calls).toEqual(['put b9 owned chosen']);
     expect(changes).toEqual([{ bookId: 'b9', status: 'owned' }]);
+    expect(dialog.open).not.toHaveBeenCalled();
   });
 
   it('does not shelve when storing failed (the page already told the reader)', async () => {
     const { click, calls, toasts } = setup({ status: null, id: null, resolve: async () => null });
-    await click(/U biblioteku/);
+    await click(/Želim/);
     expect(calls).toEqual([]);
     expect(toasts.show).not.toHaveBeenCalled();
   });
 
   it('never moves an owned book back to the wishlist', async () => {
-    const { click, calls, changes } = setup({ status: null, add: null, existing: 'owned' });
+    const { click, calls, changes } = setup({ status: null, put: 'owned' });
     await click(/Želim/);
-    expect(calls).toEqual(['add b1 wishlist']);
+    expect(calls).toEqual(['put b1 wishlist']);
     expect(changes).toEqual([{ bookId: 'b1', status: 'owned' }]);
   });
 

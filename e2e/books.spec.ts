@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { openHydrated, shelve, signIn } from './support';
+import { chooseLater, openHydrated, shelve, signIn } from './support';
 
 test('a guest browses the catalogue and a book page', async ({ page }) => {
   await openHydrated(page, '/sr/books');
@@ -79,6 +79,7 @@ test('a reader adds a book, finds it in the library and removes it', async ({ pa
 
   await page.goto(`/sr/books/${slug}`);
   await page.getByRole('button', { name: 'Dodaj u biblioteku' }).click();
+  await chooseLater(page);
   await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Ko je ima 3' })).toBeVisible();
 
@@ -128,6 +129,7 @@ test('a reader shelves several books from "Add a book" without leaving the page'
     .getByRole('button', { name: /U biblioteku.*Majstor i Margarita/ })
     .first()
     .click();
+  await chooseLater(page);
   await expect(page.getByText('„Majstor i Margarita“ je na tvojoj polici')).toBeVisible();
   await expect(page.getByText(/U biblioteci.*Majstor i Margarita/)).toBeVisible();
 
@@ -136,7 +138,7 @@ test('a reader shelves several books from "Add a book" without leaving the page'
     .getByRole('button', { name: /Želim.*Mali princ/ })
     .first()
     .click();
-  await expect(page.getByText('Dodato na listu želja')).toBeVisible();
+  await expect(page.getByText('„Mali princ“ je na listi želja, u bilo kom izdanju.')).toBeVisible();
   await expect(page.getByText(/Želiš.*Mali princ/)).toBeVisible();
   // a wish can still go to the library from here
   await expect(

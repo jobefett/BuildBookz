@@ -5,8 +5,8 @@ import { Auth } from '../auth/auth';
 import { Supabase } from '../supabase/supabase';
 import { Shelf } from './shelf';
 
-/** Records the PostgREST calls the shelf makes and answers with `result`. */
-function fakeDb(result: unknown) {
+/** Records the PostgREST calls the shelf makes; each request gets the next result (or the last). */
+function fakeDb(results: unknown[]) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
   for (const name of [
@@ -19,18 +19,22 @@ function fakeDb(result: unknown) {
     'in',
     'single',
     'maybeSingle',
+    'rpc',
   ]) {
     builder[name] = (...args: unknown[]) => {
       calls.push([name, args]);
       return builder;
     };
   }
-  builder['then'] = (resolve: (value: unknown) => void) => resolve(result);
+  builder['then'] = (resolve: (value: unknown) => void) =>
+    resolve(results.length > 1 ? results.shift() : results[0]);
   return { db: builder, calls };
 }
 
-function setup(result: unknown, userId: string | null = 'u1') {
-  const { db, calls } = fakeDb(result);
+const setup = (...results: unknown[]) => setupFor('u1', ...results);
+
+function setupFor(userId: string | null, ...results: unknown[]) {
+  const { db, calls } = fakeDb(results);
   TestBed.configureTestingModule({
     providers: [
       {
@@ -43,20 +47,45 @@ function setup(result: unknown, userId: string | null = 'u1') {
   return { shelf: TestBed.inject(Shelf), calls };
 }
 
-const row = { status: 'owned', available_for_trade: false, condition: null };
+const row = {
+  status: 'owned',
+  available_for_trade: false,
+  condition: null,
+  edition_chosen: false,
+};
+const TAKEN = { error: { code: '23505' }, data: null };
 
 describe('Shelf', () => {
-  it('adds a book to the signed-in reader’s own shelf', async () => {
-    const { shelf, calls } = setup({ data: row, error: null });
-    expect(await shelf.add('b1', 'owned')).toEqual(row);
-    expect(calls).toContainEqual(['insert', [{ user_id: 'u1', book_id: 'b1', status: 'owned' }]]);
+  it('puts an edition on the signed-in reader’s own shelf, chosen or left for later', async () => {
+    const { shelf, calls } = setup({ error: null });
+    expect(await shelf.put('b1', 'owned')).toBe('owned');
+    expect(await shelf.put('b2', 'owned', true)).toBe('owned');
+    const own = { user_id: 'u1', status: 'owned' };
+    expect(calls.filter(([name]) => name === 'insert')).toEqual([
+      ['insert', [{ ...own, book_id: 'b1', edition_chosen: false }]],
+      ['insert', [{ ...own, book_id: 'b2', edition_chosen: true }]],
+    ]);
   });
 
-  it('takes a book off the trade list when it moves to the wishlist', async () => {
-    const { shelf, calls } = setup({ data: { ...row, status: 'wishlist' }, error: null });
-    await shelf.update('b1', { status: 'wishlist' });
-    expect(calls).toContainEqual(['update', [{ status: 'wishlist', available_for_trade: false }]]);
+  it('turns the wish for this very edition into a copy', async () => {
+    const { shelf, calls } = setup(TAKEN, { error: null });
+    expect(await shelf.put('b1', 'owned', true)).toBe('owned');
+    expect(calls).toContainEqual(['update', [{ status: 'owned', edition_chosen: true }]]);
     expect(calls).toContainEqual(['eq', ['user_id', 'u1']]);
+  });
+
+  it('does not wish for a book the reader has in another edition', async () => {
+    const { shelf, calls } = setup(TAKEN, { data: [{ book_id: 'b1', status: 'owned' }] });
+    expect(await shelf.put('b1', 'wishlist')).toBe('owned');
+    expect(calls.map(([name]) => name)).not.toContain('update');
+  });
+
+  it('says why a copy could not become another edition', async () => {
+    const { shelf, calls } = setup({ error: null }, TAKEN, { error: { code: '42501' } });
+    expect(await shelf.changeEdition('b1', 'b2')).toBe('changed');
+    expect(calls).toEqual([['rpc', ['change_edition', { from_book: 'b1', to_book: 'b2' }]]]);
+    expect(await shelf.changeEdition('b1', 'b2')).toBe('owned');
+    expect(await shelf.changeEdition('b1', 'b2')).toBe('failed');
   });
 
   it('offers a copy together with its condition, and knows only the three there are', async () => {
@@ -89,13 +118,14 @@ describe('Shelf', () => {
       ['b1', 'owned'],
       ['b3', 'wishlist'],
     ]);
-    expect(calls).toContainEqual(['in', ['book_id', ['b1', 'b2', 'b3']]]);
-    expect(calls.filter(([name]) => name === 'from')).toHaveLength(1);
+    expect(calls).toEqual([['rpc', ['shelf_statuses', { books: ['b1', 'b2', 'b3'] }]]]);
   });
 
   it('does nothing for guests', async () => {
-    const { shelf, calls } = setup({ data: row, error: null }, null);
-    expect(await shelf.add('b1', 'owned')).toBeNull();
+    const { shelf, calls } = setupFor(null, { data: row, error: null });
+    expect(await shelf.put('b1', 'owned')).toBeNull();
+    expect(await shelf.changeEdition('b1', 'b2')).toBe('failed');
+    expect(await shelf.copies('s1')).toEqual([]);
     expect(await shelf.entry('b1')).toBeNull();
     expect((await shelf.statusAmong(['b1'])).size).toBe(0);
     expect(calls).toEqual([]);

@@ -10,10 +10,10 @@ set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select ok((select count(*) from public.profiles) = 6, 'guest reads profiles');
-select ok((select count(*) from public.books) = 16, 'guest reads books');
-select ok((select count(*) from public.user_books) = 40, 'guest reads shelves');
+select ok((select count(*) from public.books) = 17, 'guest reads books');
+select ok((select count(*) from public.user_books) = 41, 'guest reads shelves');
 select ok((select count(*) from public.reviews) = 30, 'guest reads reviews');
-select ok((select count(*) from public.book_stats) = 16, 'guest reads book_stats');
+select ok((select count(*) from public.book_stats) = 17, 'guest reads book_stats');
 
 select throws_ok(
   $$ insert into public.user_books (user_id, book_id, status) values

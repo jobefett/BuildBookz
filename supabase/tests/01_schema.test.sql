@@ -35,7 +35,7 @@ select throws_ok(
   '23514', null, 'status is owned or wishlist');
 select throws_ok(
   $$ insert into public.user_books (user_id, book_id, status, available_for_trade) values
-     ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', 'wishlist', true) $$,
+     ('00000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000012', 'wishlist', true) $$,
   '23514', null, 'a wishlist book cannot be offered for trade');
 select throws_ok(
   $$ update public.profiles set username = 'Boban!' where id = '00000000-0000-4000-8000-000000000001' $$,

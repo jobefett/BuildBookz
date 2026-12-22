@@ -81,9 +81,6 @@
   color: var(--bb-ink);
   text-decoration: underline;
 }
-.soon {
-  color: var(--bb-muted);
-}
 .end {
   display: flex;
   grid-column: 1 / -1;

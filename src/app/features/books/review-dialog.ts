@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { LucideX } from '@lucide/angular';
 
-import { type MyReview, Reviews } from '../../core/reviews/reviews';
+import { type MyReview, type ReviewedBook, Reviews } from '../../core/reviews/reviews';
 import { REVIEW_MAX, reviewSchema } from '../../core/validation/schemas';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
 import { RatingInput } from '../../shared/ui/rating-input';
@@ -11,7 +11,7 @@ import { Toasts } from '../../shared/ui/toast';
 import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
 
 export interface ReviewDialogData {
-  book: { id: string; title: string };
+  book: ReviewedBook & { title: string };
   review: MyReview | null;
 }
 
@@ -50,7 +50,7 @@ export class ReviewDialog {
     if (!parsed.success || this.busy()) return;
 
     await this.run(async () => {
-      const saved = await this.reviews.save(this.data.book.id, parsed.data);
+      const saved = await this.reviews.save(this.data.book, parsed.data);
       if (!saved) return false;
       this.toasts.show(
         saved.body
@@ -77,7 +77,7 @@ export class ReviewDialog {
     confirm.closed.subscribe((yes) => {
       if (!yes) return;
       void this.run(async () => {
-        if (!(await this.reviews.remove(this.data.book.id))) return false;
+        if (!(await this.reviews.remove(this.data.book.story_id))) return false;
         this.toasts.show($localize`:@@review.removed:Ocena i recenzija su obrisane.`);
         this.ref.close(null);
         return true;

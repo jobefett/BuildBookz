@@ -66,7 +66,10 @@ function plain(text: string): string {
                 </span>
                 <span class="min-w-0">
                   <b>{{ book.title }}</b>
-                  <small>{{ book.authors.join(', ') }}</small>
+                  <small
+                    >{{ book.authors.join(', ')
+                    }}{{ book.edition ? ' · ' + book.edition : '' }}</small
+                  >
                 </span>
                 <span class="cond" [attr.data-condition]="book.condition ?? 'none'">
                   @if (book.condition) {

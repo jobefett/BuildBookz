@@ -20,7 +20,12 @@
           <a [routerLink]="['/books', book.slug]">{{ book.title }}</a>
         </h2>
         <p class="by">
-          {{ book.authors.join(', ') }}
+          <span
+            >{{ book.authors.join(', ') }}
+            @if (book.edition) {
+              · {{ book.edition }}
+            }
+          </span>
           @if (kind() === 'offers' && status === 'wishlist') {
             <span class="bb-pill bb-pill-accent" i18n="@@trades.youWish"
               >Na tvojoj listi želja</span

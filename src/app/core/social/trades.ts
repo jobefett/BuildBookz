@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { Auth } from '../auth/auth';
 import { type Condition, toCondition } from '../books/conditions';
+import { editionLine } from '../books/edition-name';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
 import { Supabase } from '../supabase/supabase';
 import { NONE_WAITING, type TradesWaiting, tradesWaiting } from './trades-waiting';
@@ -33,6 +34,8 @@ export interface TradeBook {
   cover_c1: string | null;
   cover_c2: string | null;
   pages: number | null;
+  /** "Berkley, 1978", where it matters which edition this is. */
+  edition?: string | null;
 }
 
 /** One copy of a trade, as it stands on its giver's shelf now. */
@@ -136,7 +139,7 @@ export interface WishedOffer {
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const NO_OPEN: OpenRequests = { asked: new Map(), offered: new Map() };
 const SHELF_COLUMNS =
-  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, available_for_trade, condition';
+  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, available_for_trade, condition, publisher, published_year, edition_count';
 
 /**
  * Trade requests (table trade_requests, view trade_cards) and the reader's own trade contact
@@ -354,7 +357,18 @@ export class Trades {
       .order('title', { ascending: true })
       .limit(500);
     return (data ?? []).flatMap(
-      ({ book_id, slug, title, authors, available_for_trade, condition, ...look }) =>
+      ({
+        book_id,
+        slug,
+        title,
+        authors,
+        available_for_trade,
+        condition,
+        publisher,
+        published_year,
+        edition_count,
+        ...look
+      }) =>
         book_id && slug && title
           ? [
               {
@@ -363,6 +377,8 @@ export class Trades {
                 title,
                 authors: authors ?? [],
                 ...look,
+                edition:
+                  (edition_count ?? 0) > 1 ? editionLine({ publisher, published_year }) : null,
                 forTrade: !!available_for_trade,
                 condition: toCondition(condition),
               },
@@ -462,6 +478,8 @@ interface CardRow {
   book_cover_c1: string | null;
   book_cover_c2: string | null;
   book_pages: number | null;
+  book_publisher: string | null;
+  book_year: number | null;
   book_kept: boolean | null;
   book_condition: string | null;
   offered_book_id: string | null;
@@ -472,6 +490,8 @@ interface CardRow {
   offered_cover_c1: string | null;
   offered_cover_c2: string | null;
   offered_pages: number | null;
+  offered_publisher: string | null;
+  offered_year: number | null;
   offered_kept: boolean | null;
   offered_condition: string | null;
   other_id: string;
@@ -510,6 +530,7 @@ function toCard(row: CardRow): TradeCard {
       cover_c1: row.book_cover_c1,
       cover_c2: row.book_cover_c2,
       pages: row.book_pages,
+      edition: editionLine({ publisher: row.book_publisher, published_year: row.book_year }),
       kept: !!row.book_kept,
       condition: toCondition(row.book_condition),
     },
@@ -524,6 +545,10 @@ function toCard(row: CardRow): TradeCard {
             cover_c1: row.offered_cover_c1,
             cover_c2: row.offered_cover_c2,
             pages: row.offered_pages,
+            edition: editionLine({
+              publisher: row.offered_publisher,
+              published_year: row.offered_year,
+            }),
             kept: !!row.offered_kept,
             condition: toCondition(row.offered_condition),
           }
