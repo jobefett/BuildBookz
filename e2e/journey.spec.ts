@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { confirmationLink, openHydrated } from './support';
+import { chooseLater, confirmationLink, openHydrated } from './support';
 
 // The whole MVP path in one run: a new reader signs up, puts a book on the shelf and rates it,
 // then a guest finds the reader and sees the book on their profile and their rating counted.
@@ -28,6 +28,7 @@ test.describe('reader journey', () => {
     await page.getByRole('link', { name: /Na Drini ćuprija/ }).click();
     await expect(page).toHaveURL(/\/sr\/books\/drina$/);
     await page.getByRole('button', { name: 'Dodaj u biblioteku' }).click();
+    await chooseLater(page);
     await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
 
     // rate it

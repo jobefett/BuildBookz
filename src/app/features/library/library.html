@@ -78,6 +78,10 @@
       </div>
     }
 
+    @if (tab() === 'owned') {
+      <app-unchosen-editions (changed)="refresh()" />
+    }
+
     <div id="library-panel" class="mt-7" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
       @if (tab() === 'reviews') {
         <bb-book-reviews [list]="reviews" />

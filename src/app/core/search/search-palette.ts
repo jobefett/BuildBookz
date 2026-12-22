@@ -97,8 +97,9 @@ export class SearchPalette {
     loader: async ({ params: term }): Promise<Found> => {
       const searchable = term.length >= MIN_QUERY && searchWords(term).length > 0;
       if (!searchable) {
-        const top = await this.books.catalogue(null, { offset: 0, limit: 4 });
-        return { term, books: top.rows, readers: [] };
+        const top = await this.books.catalogue(null, { offset: 0, limit: 8 });
+        const books = top.rows.filter(({ lead }) => lead !== false).slice(0, 4);
+        return { term, books, readers: [] };
       }
       const [books, readers] = await Promise.all([
         this.books.searchCatalogue(term, { offset: 0, limit: 6 }),

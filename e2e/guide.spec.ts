@@ -72,8 +72,7 @@ test('“Ne, hvala” closes the invitation for good and says where the guide wa
 
   // the footer still opens the guide itself, at its first step
   const footer = page.getByRole('contentinfo');
-  await expect(footer.getByText('Detaljno uputstvo (uskoro)')).toBeVisible();
-  await expect(footer.getByRole('link', { name: /Detaljno uputstvo/ })).toHaveCount(0);
+  await expect(footer.getByText('Detaljno uputstvo')).toHaveCount(0);
   await footer.getByRole('button', { name: 'Brzi vodič' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Korak 1 od 6')).toBeVisible();

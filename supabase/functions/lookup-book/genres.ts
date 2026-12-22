@@ -1,6 +1,6 @@
 /**
  * The fixed genre list (same ids as public.book_genres() and src/app/core/books/genre-ids.ts)
- * and the mapping from the free-form subjects of Open Library / Google Books onto it.
+ * and the mapping from the free-form subjects of Open Library onto it.
  * The list is deliberately general: sub-genres (dystopia, space opera, cozy mystery…) map onto
  * their parent genre instead of getting their own id.
  */
@@ -113,7 +113,7 @@ export function mapGenres(subjects: readonly string[]): GenreId[] {
     for (const [genre, names] of EXACT) {
       if (names.includes(subject)) add(genre);
     }
-    // Google Books categories look like "Fiction / Science Fiction / General"
+    // some subjects look like "Fiction / Science Fiction / General"
     if (subject.includes(' / ')) {
       for (const part of subject.split(' / ')) {
         for (const [genre, names] of EXACT) if (names.includes(part)) add(genre);

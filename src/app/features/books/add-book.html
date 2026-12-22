@@ -32,16 +32,16 @@
           <span class="ico"><svg lucideSearch aria-hidden="true"></svg></span>
           <b i18n="@@addBook.how.find">Potraži je</b>
           <p i18n="@@addBook.how.find.text">
-            Po naslovu, piscu ili ISBN-u. Prvo gledamo kod nas, pa u Open Library, sa milionima
-            knjiga.
+            Po naslovu, piscu ili ISBN-u. Srpski naslov je dovoljan i za stranu knjigu. Gledamo kod
+            nas i u Open Library, sa milionima knjiga.
           </p>
         </li>
         <li>
           <span class="ico"><svg lucideBookPlus aria-hidden="true"></svg></span>
-          <b i18n="@@addBook.how.add">Jedan klik</b>
+          <b i18n="@@addBook.how.add">Dodaj je</b>
           <p i18n="@@addBook.how.add.text">
-            „U biblioteku“ ako je imaš, „Želim“ ako je tražiš. Dodaj ih koliko hoćeš, jednu za
-            drugom.
+            „Želim“ ako je tražiš, „U biblioteku“ ako je imaš. Izdanje izaberi odmah ili ga ostavi
+            za kasnije.
           </p>
         </li>
         <li>
@@ -78,11 +78,11 @@
         <section aria-labelledby="add-ours">
           <h2 id="add-ours" class="bb-part-title" i18n="@@addBook.inCatalogue">Već u katalogu</h2>
           <p class="note" i18n="@@addBook.inCatalogue.note">
-            Ove knjige su već ovde. Dodaj ih na svoju policu.
+            Jedan red je jedna knjiga. Izdanja su unutra.
           </p>
           <ul
             class="rows bb-busy"
-            [bbShines]="catalogue.items()"
+            [bbShines]="localBooks()"
             [attr.aria-busy]="(catalogue.loading() && !catalogue.loadingMore()) || waiting()"
           >
             @for (row of local(); track row.key) {
@@ -99,14 +99,20 @@
             <span class="globe"><bb-globe-icon /></span>
             <div>
               <h2 id="add-outside" i18n="@@addBook.outside">Izvan našeg sajta</h2>
-              <p i18n="@@addBook.outside.note">
-                Ove knjige još niko ovde nema. Dodaj jednu i ona staje na tvoju policu i u katalog
-                svih polica.
-              </p>
+              @if (exact()) {
+                <p i18n="@@addBook.outside.exact">Tačno ovo izdanje, po ISBN-u.</p>
+              } @else if (local().length) {
+                <p i18n="@@addBook.outside.others">
+                  Ostale knjige koje odgovaraju pretrazi. Još ih niko ovde nema.
+                </p>
+              } @else {
+                <p i18n="@@addBook.outside.note">
+                  Ove knjige još niko ovde nema. Dodaj jednu i ona staje na tvoju policu i u katalog
+                  svih polica.
+                </p>
+              }
             </div>
-            @if (sources()) {
-              <small class="source" i18n="@@addBook.outside.source">Izvor: {{ sources() }}</small>
-            }
+            <small class="source" i18n="@@addBook.outside.source">Izvor: Open Library</small>
           </div>
           @if (outer().length) {
             <ul class="cards">
@@ -192,12 +198,42 @@
           <span class="text-accent-text" i18n="@@addBook.adding">Dodajem…</span>
         }
       </small>
+      @if (row.more) {
+        <small>{{ row.more }}</small>
+      }
+      <button type="button" class="editions text-accent-text" (click)="browse(row)">
+        @if (row.hit?.editions; as count) {
+          <ng-container i18n="@@addBook.editions.count">Sva izdanja ({{ count }})</ng-container>
+        } @else {
+          <ng-container i18n="@@edition.title.look">Sva izdanja</ng-container>
+        }
+        <span class="sr-only">: {{ row.book.title }}</span>
+      </button>
     </div>
     <bb-shelf-actions
       [book]="row.book"
       [status]="row.book.id ? shelf.of(row.book.id) : null"
+      [hit]="row.hit"
+      [exact]="row.exact"
       [resolve]="row.resolve"
       (changed)="shelved($event, row)"
     />
+    @if (row.hit?.known_as; as title) {
+      @if (!row.hit?.in_language) {
+        <p class="bb-notice col-span-full mt-0!">
+          <ng-container i18n="@@addBook.knownAs"
+            >„{{ title }}“ je srpski naslov ove knjige. Srpsko izdanje nismo našli: izaberi strano
+            ili</ng-container
+          >&ngsp;<button
+            type="button"
+            class="bb-link"
+            (click)="browse(row, true)"
+            i18n="@@addBook.knownAs.own"
+          >
+            dodaj svoje</button
+          >.
+        </p>
+      }
+    }
   </li>
 </ng-template>

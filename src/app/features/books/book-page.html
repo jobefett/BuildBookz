@@ -63,8 +63,50 @@
         }
         @if (page(); as page) {
           @let book = page.book;
-          @if (meta(book); as meta) {
-            <p class="quiet mt-1.5">{{ meta }}</p>
+          <div class="facts mt-3 grid gap-[3px] text-[15px] text-ink-2">
+            @if (book.first_year; as year) {
+              <p>
+                <ng-container i18n="@@book.firstPublished"
+                  >Prvi put objavljeno <b>{{ year }}</b></ng-container
+                >
+                @if (otherTitle(book); as title) {
+                  <ng-container i18n="@@book.alsoKnownAs">, poznato i kao {{ title }}</ng-container>
+                }
+              </p>
+            } @else if (otherTitle(book); as title) {
+              <p i18n="@@book.alsoKnownAs.only">Poznato i kao {{ title }}</p>
+            }
+            @if (book.publisher || book.published_year || editionDetails(book)) {
+              <p>
+                <ng-container i18n="@@book.thisEdition"
+                  >Ovo izdanje: <b>{{ editionName(book) }}</b></ng-container
+                >{{ editionDetails(book) }}
+              </p>
+            }
+            @if (book.series) {
+              <p i18n="@@book.series">Serijal: {{ book.series }}</p>
+            }
+          </div>
+          @if (auth.signedIn() || book.external_source === 'manual') {
+            <div class="quiet mt-2 flex flex-wrap gap-x-4.5 gap-y-1">
+              @if (auth.signedIn()) {
+                <button type="button" class="bb-link" (click)="withEditions(book, 'look')">
+                  <ng-container i18n="@@edition.title.look">Sva izdanja</ng-container>
+                </button>
+              }
+              @if (mayCorrect(book, page.stats.owner_count)) {
+                <button
+                  type="button"
+                  class="bb-link"
+                  (click)="withEditions(book, 'correct')"
+                  i18n="@@book.correctEdition"
+                >
+                  Ispravi podatke
+                </button>
+              } @else if (book.external_source === 'manual') {
+                <span i18n="@@book.editionByReader">Podatke o ovom izdanju uneo je čitalac.</span>
+              }
+            </div>
           }
 
           <div class="score">
@@ -73,10 +115,19 @@
                 <b>{{ page.stats.avg_rating | number: '1.1-1' }}</b>
                 <span class="grid gap-1">
                   <bb-stars class="text-base" [value]="page.stats.avg_rating" />
-                  <small i18n="@@book.ratings"
-                    >{{ page.stats.review_count }}
-                    {page.stats.review_count, plural, one {ocena} few {ocene} other {ocena}}</small
-                  >
+                  <small
+                    ><ng-container i18n="@@book.ratings"
+                      >{{ page.stats.review_count }}
+                      {page.stats.review_count, plural,
+                        one {ocena}
+                        few {ocene}
+                        other {ocena}
+                      }</ng-container
+                    >
+                    @if (otherEditions().length) {
+                      <ng-container i18n="@@book.ratings.shared">, za sva izdanja</ng-container>
+                    }
+                  </small>
                 </span>
               } @else {
                 <span class="quiet" i18n="@@book.noRatings">Još nema ocena.</span>
@@ -148,7 +199,7 @@
                   type="button"
                   class="bb-btn book-btn"
                   [disabled]="busy()"
-                  (click)="own(book)"
+                  (click)="addOwned(book)"
                   i18n="@@book.haveIt"
                 >
                   Imam je
@@ -169,31 +220,71 @@
                     <ng-container i18n="@@book.tradeOn">Ponudi za razmenu</ng-container>
                   }
                 </button>
+                <button
+                  type="button"
+                  class="bb-btn"
+                  [class.bb-btn-ghost]="entry.edition_chosen"
+                  [disabled]="busy()"
+                  (click)="withEditions(book, 'change')"
+                >
+                  @if (entry.edition_chosen) {
+                    <ng-container i18n="@@book.changeEdition">Promeni izdanje</ng-container>
+                  } @else {
+                    <ng-container i18n="@@book.chooseEdition">Izaberi izdanje</ng-container>
+                  }
+                </button>
               }
               <button
                 type="button"
                 class="bb-btn bb-btn-ghost"
                 [disabled]="busy()"
-                (click)="remove(book)"
+                (click)="remove(book, entry)"
                 i18n="@@book.remove"
               >
                 Ukloni
+              </button>
+            } @else if (otherCopy(); as copy) {
+              <span class="state">
+                <svg lucideCheck class="size-4.5" aria-hidden="true"></svg>
+                @if (copy.edition_chosen) {
+                  <span i18n="@@book.haveOther"
+                    >Imaš drugo izdanje:
+                    <a [routerLink]="['/books', copy.edition.slug]">{{
+                      editionName(copy.edition)
+                    }}</a></span
+                  >
+                } @else {
+                  <span i18n="@@book.haveUnsaid"
+                    >Na tvojoj polici stoji:
+                    <a [routerLink]="['/books', copy.edition.slug]">{{
+                      editionName(copy.edition)
+                    }}</a></span
+                  >
+                }
+              </span>
+              <button
+                type="button"
+                class="bb-btn"
+                [disabled]="busy()"
+                (click)="addThis(book, copy)"
+              >
+                <svg lucideBookPlus class="size-4.5" aria-hidden="true"></svg>
+                @if (copy.edition_chosen) {
+                  <ng-container i18n="@@book.addThis">Dodaj i ovo izdanje</ng-container>
+                } @else {
+                  <ng-container i18n="@@book.thisIsMine">Ovo je moje izdanje</ng-container>
+                }
               </button>
             } @else {
               <button
                 type="button"
                 class="bb-btn book-btn"
                 [disabled]="busy()"
-                (click)="add(book, 'owned')"
+                (click)="addOwned(book)"
               >
                 <svg lucideBookPlus class="size-4.5" aria-hidden="true"></svg>{{ addOwnedLabel }}
               </button>
-              <button
-                type="button"
-                class="bb-btn"
-                [disabled]="busy()"
-                (click)="add(book, 'wishlist')"
-              >
+              <button type="button" class="bb-btn" [disabled]="busy()" (click)="wish(book)">
                 <svg lucideHeart class="size-4.5" aria-hidden="true"></svg>{{ addWishLabel }}
               </button>
             }
@@ -207,12 +298,35 @@
                     <bb-avatar [person]="owner.reader" [size]="30" />
                   }
                 </span>
-                <span i18n="@@book.owners.count"
-                  >{{ owners.total() }}
-                  {owners.total(), plural,
-                    one {čitalac je ima.}
-                    few {čitaoca je imaju.}
-                    other {čitalaca je ima.}
+                @if (otherOwners.total(); as others) {
+                  <span i18n="@@book.owners.andOthers"
+                    >{{ owners.total() }}
+                    {owners.total(), plural,
+                      one {čitalac ima}
+                      few {čitaoca imaju}
+                      other {čitalaca ima}
+                    }
+                    ovo izdanje, još {{ others }}
+                    {others, plural, one {ima drugo.} few {imaju druga.} other {ima druga.}}</span
+                  >
+                } @else {
+                  <span i18n="@@book.owners.count"
+                    >{{ owners.total() }}
+                    {owners.total(), plural,
+                      one {čitalac je ima.}
+                      few {čitaoca je imaju.}
+                      other {čitalaca je ima.}
+                    }</span
+                  >
+                }
+              } @else if (otherOwners.total(); as others) {
+                <span i18n="@@book.owners.onlyOthers"
+                  >Ovo izdanje još niko nema.
+                  {{ others }}
+                  {others, plural,
+                    one {čitalac ima drugo.}
+                    few {čitaoca imaju druga.}
+                    other {čitalaca ima druga.}
                   }</span
                 >
               } @else {
@@ -220,9 +334,25 @@
               }
               @if (offering(); as offering) {
                 <button type="button" class="bb-link" (click)="showOwners()">
-                  @if (offering.name; as name) {
+                  @if (offering.other) {
+                    @if (offering.name; as name) {
+                      <ng-container i18n="@@book.offering.otherOne"
+                        >{{ name }} nudi drugo izdanje za razmenu</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@book.offering.otherMany"
+                        >{{ offering.count }}
+                        {offering.count, plural,
+                          one {čitalac nudi}
+                          few {čitaoca nude}
+                          other {čitalaca nudi}
+                        }
+                        druga izdanja za razmenu</ng-container
+                      >
+                    }
+                  } @else if (offering.name) {
                     <ng-container i18n="@@book.offering.one"
-                      >{{ name }} je nudi za razmenu</ng-container
+                      >{{ offering.name }} je nudi za razmenu</ng-container
                     >
                   } @else {
                     <ng-container i18n="@@book.offering.many"
@@ -286,7 +416,7 @@
         (click)="tab.set('owners')"
       >
         <ng-container i18n="@@book.part.owners">Ko je ima</ng-container>&ngsp;
-        <small>{{ owners.total() ?? 0 }}</small>
+        <small>{{ ownerCount() }}</small>
       </button>
       <button
         type="button"
@@ -347,44 +477,100 @@
         <bb-load-more [list]="reviewList" skeleton="text" />
       } @else if (tab() === 'owners') {
         @if (owners.items().length) {
-          <ul
-            class="bb-people bb-busy"
-            [attr.aria-busy]="owners.loading() && !owners.loadingMore()"
-          >
-            @for (owner of owners.items(); track owner.reader.id) {
-              <li>
-                <bb-person [person]="owner.reader" />
-                @if (owner.available_for_trade) {
-                  <span class="bb-pill bb-pill-accent" i18n="@@book.offersTrade"
-                    >nudi za razmenu</span
-                  >
-                  <bb-condition
-                    [value]="owner.condition"
-                    [mine]="isMine(owner.reader.id) ? book : null"
-                    (changed)="copyChanged($event)"
-                  />
-                  @if (!isMine(owner.reader.id)) {
-                    <bb-ask-trade
-                      [book]="book"
-                      [owner]="owner.reader"
-                      [asked]="askedOf(book, owner.reader.id)"
-                      (sent)="markAsked(book, owner.reader.id)"
-                    />
-                  }
-                }
-              </li>
+          <div [class]="otherOwners.items().length ? 'group mt-7' : ''">
+            @if (otherOwners.items().length) {
+              <h3 class="font-voice text-lg font-semibold" i18n="@@book.owners.this">
+                Ovo izdanje
+              </h3>
             }
-          </ul>
-          <bb-load-more [list]="owners" skeleton="reader" />
-        } @else if (owners.ready()) {
+            <ul
+              class="bb-people bb-busy"
+              [attr.aria-busy]="owners.loading() && !owners.loadingMore()"
+            >
+              @for (owner of owners.items(); track owner.reader.id) {
+                <li>
+                  <bb-person [person]="owner.reader" />
+                  @if (owner.available_for_trade) {
+                    <span class="bb-pill bb-pill-accent" i18n="@@book.offersTrade"
+                      >nudi za razmenu</span
+                    >
+                    <bb-condition
+                      [value]="owner.condition"
+                      [mine]="isMine(owner.reader.id) ? book : null"
+                      (changed)="copyChanged($event)"
+                    />
+                    @if (!owner.edition_chosen) {
+                      <span class="quiet" i18n="@@book.editionUnsaid">izdanje nije potvrđeno</span>
+                    }
+                    @if (!isMine(owner.reader.id)) {
+                      <bb-ask-trade
+                        [book]="book"
+                        [owner]="owner.reader"
+                        [asked]="askedOf(book, owner.reader.id)"
+                        (sent)="markAsked(book, owner.reader.id)"
+                      />
+                    }
+                  }
+                </li>
+              }
+            </ul>
+            <bb-load-more [list]="owners" skeleton="reader" />
+          </div>
+        } @else if (owners.ready() && otherOwners.ready() && !otherOwners.items().length) {
           <p class="mt-8 max-w-[460px] text-muted" i18n="@@book.noOwners">
             Još niko nema ovu knjigu.
           </p>
         } @else if (owners.pending()) {
           <bb-skeleton class="mt-7.5" kind="reader" [rows]="3" />
         }
+        @if (otherOwners.items().length) {
+          <div class="group mt-7">
+            <h3 class="font-voice text-lg font-semibold" i18n="@@book.owners.others">
+              Druga izdanja
+            </h3>
+            <ul
+              class="bb-people bb-busy"
+              [attr.aria-busy]="otherOwners.loading() && !otherOwners.loadingMore()"
+            >
+              @for (owner of otherOwners.items(); track owner.reader.id + owner.edition.id) {
+                <li>
+                  <bb-person [person]="owner.reader" />
+                  <a class="quiet" [routerLink]="['/books', owner.edition.slug]">
+                    @if (owner.edition.title !== book.title) {
+                      {{ owner.edition.title }},
+                    }
+                    {{ editionText(owner.edition) }}</a
+                  >
+                  @if (owner.available_for_trade) {
+                    <span class="bb-pill bb-pill-accent" i18n="@@book.offersTrade"
+                      >nudi za razmenu</span
+                    >
+                    <bb-condition [value]="owner.condition" />
+                    @if (!owner.edition_chosen) {
+                      <span class="quiet" i18n="@@book.editionUnsaid">izdanje nije potvrđeno</span>
+                    }
+                    @if (!isMine(owner.reader.id)) {
+                      <bb-ask-trade
+                        [book]="owner.edition"
+                        [owner]="owner.reader"
+                        [asked]="askedOf(owner.edition, owner.reader.id)"
+                        (sent)="markAsked(owner.edition, owner.reader.id)"
+                      />
+                    }
+                  }
+                </li>
+              }
+            </ul>
+            <bb-load-more [list]="otherOwners" skeleton="reader" />
+          </div>
+        }
       } @else {
         @if (wishers.items().length) {
+          @if (otherEditions().length) {
+            <p class="quiet mt-6" i18n="@@book.wishers.any">
+              Želja važi za knjigu, u bilo kom izdanju.
+            </p>
+          }
           <ul
             class="bb-people bb-busy"
             [attr.aria-busy]="wishers.loading() && !wishers.loadingMore()"
@@ -413,6 +599,33 @@
         }
       }
     </div>
+
+    @if (otherEditions().length) {
+      <section class="mt-16" aria-labelledby="book-editions">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 id="book-editions" class="bb-part-title">
+            <ng-container i18n="@@book.editions">Druga izdanja na sajtu</ng-container>
+          </h2>
+          @if (auth.signedIn()) {
+            <button
+              type="button"
+              class="bb-link text-sm"
+              (click)="withEditions(book, 'look')"
+              i18n="@@book.editions.other"
+            >
+              Imaš drugo izdanje?
+            </button>
+          }
+        </div>
+        <bb-book-gallery
+          strip
+          sameBook
+          [items]="otherEditions()"
+          i18n-label="@@book.editions"
+          label="Druga izdanja na sajtu"
+        />
+      </section>
+    }
 
     @if (similar().length) {
       <section class="mt-16" aria-labelledby="book-similar" [bbShines]="similarBooks()">

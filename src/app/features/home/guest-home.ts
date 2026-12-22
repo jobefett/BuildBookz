@@ -49,7 +49,7 @@ export class GuestHome {
   protected readonly wall = computed(() => this.popular.value()?.rows ?? []);
   protected readonly strip = computed(() =>
     this.wall()
-      .filter((book) => book.owner_count > 0)
+      .filter((book) => book.owner_count > 0 && book.lead !== false)
       .slice(0, STRIP)
       .map((book) => ({ book })),
   );

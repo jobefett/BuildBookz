@@ -236,7 +236,7 @@ export class Readers {
       const { data } = await this.supabase.db
         .from('reviews')
         .select(
-          'rating, body, created_at, book:books!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres)',
+          'rating, body, created_at, book:books!reviews_book_id_fkey!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres)',
         )
         .eq('user_id', readerId)
         .not('body', 'is', null)

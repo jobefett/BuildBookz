@@ -25,8 +25,8 @@ The project `D:\Practice\Claude Code Projects\Bookz` is empty (no code, not a gi
 | State / data | Services + **signals**; caching in the service | No extra libraries; enough for this scope |
 | i18n | **`@angular/localize`** (official), language in the URL: `/sr/...`, `/en/...` | Each language has its own build; SSR and SEO work for both languages |
 | Database + auth + storage | **Supabase** (PostgreSQL, Auth, Storage, RLS) | Relational database for "who owns X" and "similar taste"; RLS rules in the database |
-| Server-side logic | **Supabase Edge Functions** (Deno) | Calls with the Google Books key and caching, without exposing the key in the browser |
-| Book metadata | **Open Library API** (primary, no key), **Google Books API** (fallback) | Title, author, publisher, year, covers by ISBN |
+| Server-side logic | **Supabase Edge Functions** (Deno) | Calls to Open Library and Wikidata, writing to the catalogue, which clients cannot do |
+| Book metadata | **Open Library API** (no key); Wikidata for Serbian titles of foreign books | Title, author, editions with publisher, year, language and cover. Google Books was dropped on 2026-12-22 (group 5) |
 | Search | PostgreSQL `tsvector` + `pg_trgm` | Enough for this scope, no extra service |
 | Tests | **Vitest** (unit, or the default Angular test runner if Vitest is built into your version), **Playwright** (e2e) | Fast and reliable |
 | Code quality | **angular-eslint**, Prettier, Husky + lint-staged, Commitlint (optional) | Consistent code across Claude Code sessions |
@@ -43,7 +43,7 @@ The project `D:\Practice\Claude Code Projects\Bookz` is empty (no code, not a gi
 ### Free services (as found by search, verify before starting)
 - **Supabase Free:** 2 active projects, 0.5 GB database, 1 GB storage, 5 GB egress, 50k MAU, no card. Paused after 7 days of inactivity. No PITR or backups (manual `pg_dump`).
 - **Vercel Hobby:** free, non-commercial; old unused deployments are deleted above 10 GB.
-- **Open Library / Google Books:** free APIs (Google requires a key and has a daily quota).
+- **Open Library, Wikidata:** free APIs without a key.
 - **GitHub Free**, **Figma Free** (design), **Sentry Developer** (free plan).
 - **Domain:** ~10–15 €/year (the only real cost, optional).
 - **Not planned:** Render Free (sleeps, ephemeral disk) and Firebase (NoSQL is not a good fit for relational queries).
@@ -84,9 +84,9 @@ bookz/
 ## Data model
 
 - `profiles` — id (= auth.users.id), username (unique, lowercase), display_name, bio, avatar_url, created_at
-- `books` — id, isbn13 (unique, nullable), title, authors text[], publisher, published_year, pages, cover_url, genres text[] (ids from a fixed, general list of 21, at most 3; sub-genres map onto their parent), external_source, external_id, search_vector; **canonical catalogue**, shared between users
-- `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (`like_new` | `used` | `damaged`, required while the copy is offered), notes, available_for_trade (bool); unique(user_id, book_id)
-- `reviews` — user_id, book_id, rating (1–5, check constraint), body, created_at, updated_at; unique(user_id, book_id)
+- `books` — **one row per edition**: id, story_id (the first stored edition of the same book), isbn13 (unique, nullable), title, work_title, authors text[], publisher, published_year (of this edition), first_year (of the book), language, series, pages, cover_url, genres text[] (ids from a fixed, general list of 21, at most 3; sub-genres map onto their parent), external_source, external_id, work_id, added_by (the reader who described it), search_vector; **canonical catalogue**, shared between users
+- `user_books` — user_id, book_id, status (`owned` | `wishlist`), condition (`like_new` | `used` | `damaged`, required while the copy is offered), notes, available_for_trade (bool), story_id (written by a trigger), edition_chosen (the reader said which edition it is); unique(user_id, book_id), one wish per story
+- `reviews` — user_id, book_id, story_id (written by a trigger), rating (1–5, check constraint), body, created_at, updated_at; one per reader and book, whichever the edition
 - `friendships` (phase 10a) — requester_id, addressee_id, status (`pending` | `accepted`), created_at, accepted_at; one row per pair; only the two readers see it; declining, withdrawing and unfriending delete the row (blocking is the separate table `blocks`)
 - `trade_requests` (phase 10a) — requester_id, owner_id, book_id (a book the owner offers for trade), offered_book_id (one of the requester's trade books, optional), note (≤ 500), status (`pending` | `accepted` | `declined` | `cancelled`), responded_at; one pending request per reader, owner and book; never deleted
 - `trade_contacts` (phase 10a) — user_id, contact (≤ 200): readable only by the reader and their accepted trade partners (a separate table because `profiles` is public)
@@ -102,7 +102,7 @@ bookz/
 ## Key flows
 
 1. **Registration/sign-in:** email + password, optionally Google OAuth. A trigger creates a row in `profiles`; the user chooses a username.
-2. **Adding a book:** search by title/author or enter an ISBN → Edge Function `lookup-book` (checks `books`, then Open Library, then Google Books, caches the result) → link in `user_books`. Manual entry as a fallback later (not in phase 5, needs moderation).
+2. **Adding a book:** search by title/author or enter an ISBN → Edge Function `lookup-book` (checks `books`, then Open Library, caches the result) → link in `user_books`. Manual entry as a fallback later (not in phase 5, needs moderation).
 3. **Profile page:** avatar, bio, tabs "Owns" / "Wants", reviews, most common genres.
 4. **Review:** 1–5 stars + text, one per book per user.
 5. **Search:** books (title, author, ISBN), users (username), "who owns book X".
@@ -136,7 +136,7 @@ bookz/
 - Guards (`CanActivateFn`) for protected routes; guest mode for public ones.
 
 **Phase 5 — Catalogue and collection**
-- Edge Function `lookup-book` (Open Library → Google Books fallback, caching in `books`, protecting the key).
+- Edge Function `lookup-book` (Open Library, caching in `books`; the Google Books fallback planned here was removed in group 5).
 - Book detail, adding/removing from the collection, owned/wishlist status.
 - Also delivered: catalogue `/books` with genre tabs, "My library" `/library`, the "Add a book" page `/books/add`.
 
@@ -309,7 +309,7 @@ The user tried the site with several people and wrote down twelve items. Items m
 9. *Prototype.* **Sign-in with social accounts** (several providers).
 10. *Prototype.* **Every edition its own entry again.** Some readers care about the edition and printing of their copy; reverses "one catalogue book per story" (2026-12-18) in some form.
 11. *Prototype.* **Books in other languages.** "Točak vremena" finds nothing today; Serbian editions cannot be added. Complexity, risks, data sources, covers and alternatives (e.g. the reader's own photo, or a Serbian edition with the rest from the global data). Related: improvements 18 and 19.
-12. *Prototype.* **Series** ("Dina", "Zadužbina", "Točak vremena") recognisable on the shelf: similar colours, the same height, or another mark.
+12. *Dropped by the user on 2026-12-22.* **Series** ("Dina", "Zadužbina", "Točak vremena") recognisable on the shelf: similar colours, the same height, or another mark. What stays: when the source names a series, the book page shows it in one line (part of group 5).
 
 **Order agreed 2026-12-21**, one group at a time, one branch and PR each. Before each group Claude asks every open question and lists what the user must do outside the code (accounts, dashboards).
 
@@ -320,6 +320,8 @@ The user tried the site with several people and wrote down twelve items. Items m
 | 3. Guide | 4 | After group 2, because the guide describes the menu and pages that group 2 changes. |
 | 4. Social sign-in | 9 | Independent; each provider needs an app the user creates in its console, which can be prepared during the earlier groups. |
 | 5. Catalogue: editions, languages, series | 10, 11, 12 | The decision on 10 decides 11 and 12 (a Serbian edition is an edition of the same story; a series belongs to the story). Largest change (data model, `lookup-book`, production books); research first, so its discussion may start earlier. |
+
+**Changed by the user on 2026-12-22:** after group 3 comes group 5, then group 4.
 
 Group 1: **done**, PR #34 (merged 2026-12-21; no new migration). With it, at the user's request: the title on a **drawn cover** starts under the shelf buttons (a list with buttons sets `--bb-drawn-top: 48px`), because the always visible buttons covered it.
 
@@ -364,6 +366,49 @@ The user's answers to Claude's questions: the guide explains the site step by st
 **What the user does outside the code:** review the prototype. No accounts, dashboards or migrations are needed.
 
 Group 3: **done**, PR #36 (merged 2026-12-21; details in CLAUDE.md): the guide in six steps, the strip for guests and for readers with an empty shelf, "Brzi vodič" in the settings and in the footer, the footer with the basics. No migration.
+
+#### Group 5 — catalogue: editions and languages (items 10, 11): built and approved 2026-12-22, not live yet
+
+**Decided 2026-12-22:** every edition is its own entry (own cover, publisher, year); item 12 is dropped; a series is only one line of text on the book page, when the source has it.
+
+**The user's answers, 2026-12-22:** points 1–5 of the proposal below are accepted for the prototype: ratings, reviews, wishes and similar taste stay shared by all editions; an edition may be entered by hand, but only for a book that was found; the photo of a cover (point 6) comes later.
+
+**Prototype** (`design/editions/`, local; real editions from Open Library, invented readers): "Dodaj knjigu" with four searches, the list of editions, "Dodaj svoje izdanje", the book page, the catalogue. Chosen by the user on 2026-12-22:
+- "U biblioteku": **A**, it asks for the edition first, plus a button to choose it later ("Izaberi izdanje kasnije"), for a reader in a hurry.
+- Years on the book page: **A**, two sentences.
+- No Google Books.
+- Also: on tablets the cover on the book page starts level with the title, and the quick guide says what is new.
+
+**Built** (branch `group-5-editions-languages`, migration `editions`, decisions of 2026-12-22 in CLAUDE.md): the edition dialog and the form for one's own edition, the book page with both years, the other editions and their owners, one line per book on "Dodaj knjigu", Serbian titles through Wikidata, the list of copies without a chosen edition in "Moja biblioteka", editions named in trades and lists, steps 2 and 3 of the quick guide.
+
+**Going live** (each step only after the user approves): `npx supabase db push --remote` first; the present app and the present `lookup-book` keep working on the new schema (checked locally: the one embed of `books` they use still answers, views and functions only gain columns). Then the merge, and `npx supabase functions deploy lookup-book` right after Vercel has deployed, because the new answers of the function do not fit the old "Dodaj knjigu". Every copy already on a shelf keeps its edition and is listed as not chosen yet.
+
+Details that were not in the talks: audio and electronic books are left out and an ISBN is shown once ("Dune": 156 → 128); "Promeni izdanje" moves the reader's copy with its condition and offer (needed for today's shelves, whose editions the site picked); the publisher and year stand under a book in lists only when it has several editions on the site; "Ko je ima" shows this edition first, then the others; an edition entered by a reader may be corrected while only they have it.
+
+**What the history says:** the merge was asked for on 2026-12-14 (improvement 2) and built on 2026-12-18 (PR #27, migration `book_works`). Before it, search already showed one hit per Open Library work, through its best edition; several editions appeared only because Open Library keeps some books as several works. So going back needs something new: a way to choose the edition. The 36 production books each already hold one edition (record, publisher, year), so none has to be split.
+
+**Measured 2026-12-22:**
+- Open Library has 156 editions of "Dune" (108 English, 70 of them with a cover, ISBN and date), 319 of "The Fellowship of the Ring", 26 of "Hyperion". One request returns them all.
+- Books in Serbian: 48,515 works, 2,499 with a cover (5 %). Laguna: 397 works, 140 with a cover. German for comparison: 489,336 works with a cover.
+- A sample of 24 titles: all 9 Serbian novels were found, almost none with a cover; of 15 translated novels, 8 had no Serbian or Croatian edition at all ("Zadužbina", "Dina", "Zenica sveta", "Majstor i Margarita", "Lovac u žitu", "Ubiti pticu rugalicu", "Alhemičar", "Ime ruže").
+- Wikidata knows the Serbian names of foreign books (5 of 5 tried, among them "Točak vremena" and "Zadužbina"), but limits quick requests, so its answers must be stored.
+- The first year of a book is in the Open Library search (`first_publish_year`); mostly right, sometimes wrong ("Legacy" by Greg Bear says 1960 instead of 1995).
+- The series is free text on some editions (48 of 156 for "Dune", written in many ways).
+- **Google Books in Serbian**, measured without a key through its lookup by ISBN: of 177 Serbian ISBNs taken from Serbian Wikipedia (Laguna, Vulkan, Čarobna knjiga, Dereta, Geopoetika) Google knows 130 (73 %), Open Library 43 (24 %); a cover: Google 2, Open Library 14. The sample leans towards books cited in articles.
+- **Google's terms:** the general API terms forbid building databases or permanent copies from what the API returns; the Books branding rules ask for "Powered by Google" and a link next to every result, and results must not be reordered. Our catalogue stores books, so Google Books does not fit as a source of the catalogue. The fallback in `lookup-book` never ran (no key; production has no Google rows).
+- COBISS: no public API or licence for the records and covers was found.
+
+**Claude's proposal (accepted, except point 6, which comes later):**
+1. A search result is one line per book; "Izaberi izdanje" opens its editions (cover, publisher, year, language, ISBN); an ISBN leads straight to its edition.
+2. What belongs to the story is shared by its editions (rating, reviews, similar taste, wishes, "Druga izdanja"); what belongs to the copy is separate (cover, publisher, year, owners, trades). Editions are connected by `books.work_id`, which stops being unique.
+3. Both years on the book page: "Prvi put objavljeno 1965" and "Ovo izdanje: Berkley, 1978"; one line when they are the same.
+4. Search by the Serbian title finds the book through Wikidata's names even when no Serbian edition exists; results show editions of every language, the one matching the typed title first, each with its language.
+5. "Mog izdanja nema na listi": the reader adds title, publisher, year and language to a book that was found; authors, genres and first year come from the book. This changes "no manual book entry" (2026-12-10). No other country needs code of its own.
+6. A reader's photo of the cover (improvement 19) as a later step; it is the only realistic source of covers for most Serbian editions.
+
+**Claude's recommendation on Google Books (accepted):** no key. Take the unused fallback out of `lookup-book` and "Google Books" out of the footer's "Podaci o knjigama".
+
+**What the user does outside the code:** nothing required. Optional: ask publishers (Laguna, Vulkan, …) for permission to show their covers.
 
 ### How to work with Claude Code
 - One phase = one or more tasks; for each phase first plan mode, then implementation.

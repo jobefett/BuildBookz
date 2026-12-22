@@ -1,0 +1,70 @@
+.shared {
+  margin: 0 26px 18px;
+  padding: 11px 14px;
+  border-radius: var(--bb-radius);
+  background: var(--bb-surface-2);
+  color: var(--bb-ink-2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  gap: 0 30px;
+  padding: 0 26px 26px;
+}
+.fields {
+  min-width: 0;
+}
+.fields > .bb-field:first-child {
+  margin-top: 0;
+}
+.bb-field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.bb-notice {
+  margin-top: 12px;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.preview {
+  align-self: start;
+  margin-top: 24px;
+}
+.preview p {
+  margin-top: 12px;
+  color: var(--bb-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .shared {
+    margin: 0 16px 14px;
+  }
+  form {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 16px 20px;
+  }
+  .preview {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    order: -1;
+    margin: 0 0 16px;
+  }
+  .preview p {
+    margin: 0 0 4px;
+  }
+}

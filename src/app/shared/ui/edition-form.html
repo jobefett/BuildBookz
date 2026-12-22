@@ -1,0 +1,160 @@
+<p class="shared">
+  @if (genreNames(); as genres) {
+    @if (firstYear(); as year) {
+      <ng-container i18n="@@edition.form.shared"
+        >Pisac, žanr ({{ genres }}) i godina prvog objavljivanja ({{ year }}) dolaze od knjige.
+        Upiši samo ono što piše na tvom primerku.</ng-container
+      >
+    } @else {
+      <ng-container i18n="@@edition.form.sharedNoYear"
+        >Pisac i žanr ({{ genres }}) dolaze od knjige. Upiši samo ono što piše na tvom
+        primerku.</ng-container
+      >
+    }
+  } @else {
+    <ng-container i18n="@@edition.form.sharedAuthor"
+      >Pisac dolazi od knjige. Upiši samo ono što piše na tvom primerku.</ng-container
+    >
+  }
+</p>
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="fields">
+    <label class="bb-field">
+      <span i18n="@@edition.field.isbn">ISBN, ako ga ima</span>
+      <input
+        id="edition-isbn"
+        formControlName="isbn"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="20"
+        placeholder="978…"
+        aria-describedby="edition-isbn-hint"
+        [attr.aria-invalid]="form.controls.isbn.touched && !!errorOf(form.controls.isbn)"
+      />
+      <small id="edition-isbn-hint" i18n="@@edition.field.isbn.hint"
+        >Cifre sa poleđine. Prvo proveravamo da li to izdanje već postoji.</small
+      >
+      @if (form.controls.isbn.touched && errorOf(form.controls.isbn); as message) {
+        <small class="bb-error">{{ message }}</small>
+      }
+    </label>
+    <div aria-live="polite">
+      @if (found(); as found) {
+        @switch (found.kind) {
+          @case ('new') {
+            <p class="bb-notice" i18n="@@edition.isbn.new">
+              Ovaj ISBN još niko ne zna. Popuni ostalo sa svog primerka.
+            </p>
+          }
+          @case ('same') {
+            <p class="bb-notice">
+              <ng-container i18n="@@edition.isbn.same"
+                >Ovo izdanje već postoji: {{ name(found.edition) }}.</ng-container
+              >&ngsp;<button
+                type="button"
+                class="bb-link"
+                (click)="known.emit(found.edition)"
+                i18n="@@edition.isbn.mine"
+              >
+                To je moje
+              </button>
+            </p>
+          }
+          @default {
+            <p class="bb-notice" data-tone="error" i18n="@@edition.isbn.other">
+              Ovaj ISBN pripada drugoj knjizi: {{ name(found.edition) }}. Proveri cifre.
+            </p>
+          }
+        }
+      }
+    </div>
+    <label class="bb-field">
+      <span i18n="@@edition.field.title">Naslov na koricama</span>
+      <input
+        id="edition-title-field"
+        formControlName="title"
+        autocomplete="off"
+        maxlength="300"
+        [attr.aria-invalid]="!!errorOf(form.controls.title)"
+      />
+      @if (errorOf(form.controls.title); as message) {
+        <small class="bb-error">{{ message }}</small>
+      }
+    </label>
+    <div class="two">
+      <label class="bb-field">
+        <span i18n="@@edition.field.publisher">Izdavač</span>
+        <input
+          formControlName="publisher"
+          autocomplete="off"
+          maxlength="200"
+          [attr.aria-invalid]="!!errorOf(form.controls.publisher)"
+        />
+      </label>
+      <label class="bb-field">
+        <span i18n="@@edition.field.year">Godina izdanja</span>
+        <input
+          formControlName="year"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="4"
+          [attr.aria-invalid]="form.controls.year.touched && !!errorOf(form.controls.year)"
+        />
+        @if (form.controls.year.touched && errorOf(form.controls.year); as message) {
+          <small class="bb-error">{{ message }}</small>
+        }
+      </label>
+    </div>
+    <div class="two">
+      <label class="bb-field">
+        <span i18n="@@edition.field.language">Jezik</span>
+        <select formControlName="language">
+          @for (item of languages(); track item.code) {
+            <option [value]="item.code">{{ item.name }}</option>
+          }
+          <option value="" i18n="@@edition.field.language.other">drugi jezik</option>
+        </select>
+      </label>
+      <label class="bb-field">
+        <span i18n="@@edition.field.pages">Broj strana (opciono)</span>
+        <input
+          formControlName="pages"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="5"
+          [attr.aria-invalid]="!!errorOf(form.controls.pages)"
+        />
+        @if (errorOf(form.controls.pages); as message) {
+          <small class="bb-error">{{ message }}</small>
+        }
+      </label>
+    </div>
+    @if (failure() ?? error(); as message) {
+      <p class="bb-notice" data-tone="error" role="alert">{{ message }}</p>
+    }
+    <div class="acts">
+      <button
+        type="submit"
+        class="bb-btn bb-btn-primary"
+        [disabled]="busy()"
+        [attr.aria-busy]="busy()"
+      >
+        @if (edited()) {
+          <ng-container i18n="@@profile.save">Sačuvaj</ng-container>
+        } @else {
+          <ng-container i18n="@@edition.form.add">Dodaj na moju policu</ng-container>
+        }
+      </button>
+      <ng-content />
+    </div>
+  </div>
+  <div class="preview">
+    <bb-book-cover [book]="cover()" decorative />
+    <div>
+      @if (!cover().cover_url) {
+        <p i18n="@@edition.form.cover">Dok nema slike, crtamo koricu sa tvojim naslovom.</p>
+      }
+      <p i18n="@@edition.form.correctable">Podatke možeš da ispraviš dok izdanje imaš samo ti.</p>
+    </div>
+  </div>
+</form>

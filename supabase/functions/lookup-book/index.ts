@@ -1,10 +1,15 @@
 /**
- * lookup-book: finds books in Open Library / Google Books and stores the chosen one in the
- * shared catalogue. Only signed-in readers may call it; it writes with the service role,
- * which is the only role allowed to write `books`. The Google Books key never leaves here.
+ * lookup-book: finds books in Open Library, lists their editions and stores the chosen one in the
+ * shared catalogue. Only signed-in readers may call it; it writes with the service role, which is
+ * the only role allowed to write `books`.
  *
- * POST { action: 'search', query, lang, page? } → { results: SearchHit[], hasMore }
- * POST { action: 'import', source, id }   → { book: { id, slug } }
+ * POST { action: 'search', query, lang, page? }    → { results: SearchHit[], hasMore }
+ * POST { action: 'editions', work }                → { editions: Edition[] }
+ * POST { action: 'import', id }                    → { book: { id, slug } }
+ * POST { action: 'isbn', isbn, book?, work? }      → { match, edition }
+ * POST { action: 'add_edition', base, title, … }   → { book: { id, slug } }
+ * POST { action: 'edit_edition', book, title, … }  → { book: { id, slug } }
+ * An error answers { error: code, edition? }.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import jpeg from 'npm:jpeg-js@0.4.4';
@@ -12,18 +17,24 @@ import jpeg from 'npm:jpeg-js@0.4.4';
 import {
   type BookStore,
   type LookupDeps,
+  type LookupErrorCode,
   type SearchPage,
   type StoredBook,
+  type StoredEdition,
   LookupError,
+  addEdition,
+  editEdition,
+  editions,
   importBook,
   markStored,
   requestSchema,
   search,
+  whoseIsbn,
 } from './lookup.ts';
+import type { Edition } from './sources.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SECRET_KEY = secretKey();
-const GOOGLE_BOOKS_API_KEY = Deno.env.get('GOOGLE_BOOKS_API_KEY') || null;
 
 /** The browser calls this function from the app's own origin (local dev, Vercel). */
 const CORS = {
@@ -36,15 +47,19 @@ const admin = createClient(SUPABASE_URL, SECRET_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-const STORED_COLUMNS = 'id, slug, isbn13, external_source, external_id, work_id, match_key';
+const STORED_COLUMNS =
+  'id, slug, isbn13, external_source, external_id, work_id, match_key, story_id';
+const EDITION_COLUMNS = `${STORED_COLUMNS}, title, work_title, authors, genres, first_year, publisher, published_year, language`;
+/** A title Wikidata did not know is asked again after a month. */
+const ASK_AGAIN_MS = 30 * 24 * 60 * 60 * 1000;
 
 const store: BookStore = {
-  async findByExternal(source, ids) {
+  async findByExternal(ids) {
     if (!ids.length) return [];
     const { data, error } = await admin
       .from('books')
       .select(STORED_COLUMNS)
-      .eq('external_source', source)
+      .eq('external_source', 'openlibrary')
       .in('external_id', ids);
     if (error) throw error;
     return (data ?? []) as StoredBook[];
@@ -57,7 +72,12 @@ const store: BookStore = {
   },
   async findByWork(works) {
     if (!works.length) return [];
-    const { data, error } = await admin.from('books').select(STORED_COLUMNS).in('work_id', works);
+    const { data, error } = await admin
+      .from('books')
+      .select(STORED_COLUMNS)
+      .in('work_id', works)
+      .order('created_at')
+      .order('id');
     if (error) throw error;
     return (data ?? []) as StoredBook[];
   },
@@ -66,6 +86,20 @@ const store: BookStore = {
     const { data, error } = await admin.rpc('match_books', { items });
     if (error) throw error;
     return (data ?? []) as StoredBook[];
+  },
+  async byId(id) {
+    const { data, error } = await admin
+      .from('books')
+      .select(EDITION_COLUMNS)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw error;
+    return data as unknown as StoredEdition | null;
+  },
+  async editionsOf(story) {
+    const { data, error } = await admin.from('books').select(EDITION_COLUMNS).eq('story_id', story);
+    if (error) throw error;
+    return (data ?? []) as unknown as StoredEdition[];
   },
   async takenSlugs(slugs) {
     const { data, error } = await admin.from('books').select('slug').in('slug', slugs);
@@ -77,6 +111,39 @@ const store: BookStore = {
     if (error?.code === '23505') return null;
     if (error) throw error;
     return data as StoredBook;
+  },
+  async update(id, change) {
+    const { error } = await admin.from('books').update(change).eq('id', id);
+    if (error?.code === '23505') return false;
+    if (error) throw error;
+    return true;
+  },
+  async mayCorrect(book, reader) {
+    const { data, error } = await admin.rpc('may_correct_edition', { book, reader });
+    if (error) throw error;
+    return data === true;
+  },
+  async knownTitle(key) {
+    const { data, error } = await admin
+      .from('title_lookups')
+      .select('original_title, author, checked_at')
+      .eq('title', key)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return undefined;
+    if (data.original_title && data.author) {
+      return { original_title: data.original_title, author: data.author };
+    }
+    return Date.now() - Date.parse(data.checked_at) < ASK_AGAIN_MS ? null : undefined;
+  },
+  async rememberTitle(key, known) {
+    const { error } = await admin.from('title_lookups').upsert({
+      title: key,
+      original_title: known?.original_title ?? null,
+      author: known?.author ?? null,
+      checked_at: new Date().toISOString(),
+    });
+    if (error) throw error;
   },
 };
 
@@ -93,12 +160,26 @@ const decodeJpeg: LookupDeps['decodeJpeg'] = (bytes) =>
 const searchCache = new Map<string, { at: number; found: SearchPage }>();
 const SEARCH_TTL_MS = 10 * 60 * 1000;
 const SEARCH_CACHE_SIZE = 200;
+/** Lists of editions, the same way: a classic's list is large and slow to get. */
+const editionsCache = new Map<string, { at: number; found: Edition[] }>();
+const EDITIONS_TTL_MS = 60 * 60 * 1000;
+const EDITIONS_CACHE_SIZE = 30;
+
+const STATUS: Record<LookupErrorCode, number> = {
+  upstream: 502,
+  not_found: 404,
+  not_yours: 403,
+  conflict: 409,
+  exists: 409,
+  other_book: 409,
+};
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
-  if (!(await signedIn(request))) return json({ error: 'unauthorized' }, 401);
+  const reader = await readerOf(request);
+  if (!reader) return json({ error: 'unauthorized' }, 401);
 
   let body: unknown;
   try {
@@ -109,58 +190,86 @@ Deno.serve(async (request) => {
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json({ error: 'invalid_request' }, 400);
 
-  const deps: LookupDeps = { fetch, store, googleKey: GOOGLE_BOOKS_API_KEY, decodeJpeg };
+  const deps: LookupDeps = { fetch, store, decodeJpeg };
+  const asked = parsed.data;
   try {
-    if (parsed.data.action === 'search') {
-      const { query, lang, page } = parsed.data;
-      const key = `${lang}:${page}:${query.toLowerCase()}`;
-      const cached = searchCache.get(key);
-      // stored books may have appeared since, so only external results come from the cache
-      const found =
-        cached && Date.now() - cached.at < SEARCH_TTL_MS
-          ? { ...cached.found, results: await refreshSlugs(cached.found.results) }
+    switch (asked.action) {
+      case 'search': {
+        const { query, lang, page } = asked;
+        const key = `${lang}:${page}:${query.toLowerCase()}`;
+        const cached = fresh(searchCache, key, SEARCH_TTL_MS);
+        // stored books may have appeared since, so only external results come from the cache
+        const found = cached
+          ? { ...cached, results: await refreshStored(cached.results) }
           : await search(deps, query, lang, page);
-      remember(key, found);
-      return json(found);
+        remember(searchCache, key, found, SEARCH_CACHE_SIZE);
+        return json(found);
+      }
+      case 'editions': {
+        const found =
+          fresh(editionsCache, asked.work, EDITIONS_TTL_MS) ?? (await editions(deps, asked.work));
+        remember(editionsCache, asked.work, found, EDITIONS_CACHE_SIZE);
+        return json({ editions: found });
+      }
+      case 'import':
+        return json({ book: await importBook(deps, asked.id) });
+      case 'isbn':
+        return json(await whoseIsbn(deps, asked.isbn, asked.book, asked.work));
+      case 'add_edition':
+        return json({ book: await addEdition(deps, reader, asked) });
+      case 'edit_edition':
+        return json({ book: await editEdition(deps, reader, asked) });
     }
-    const book = await importBook(deps, parsed.data.source, parsed.data.id);
-    return json({ book });
   } catch (error) {
     if (error instanceof LookupError) {
-      const status = error.code === 'not_found' ? 404 : error.code === 'conflict' ? 409 : 502;
-      return json({ error: error.code }, status);
+      return json({ error: error.code, edition: error.edition }, STATUS[error.code]);
     }
     console.error('lookup-book failed', error);
     return json({ error: 'internal' }, 500);
   }
 });
 
-/** Verifies the caller's access token (signature and expiry) with Supabase Auth. */
-async function signedIn(request: Request): Promise<boolean> {
+/** The caller's id, when their access token is valid (signature and expiry, Supabase Auth). */
+async function readerOf(request: Request): Promise<string | null> {
   const token = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
-  if (!token) return false;
+  if (!token) return null;
   const { data, error } = await admin.auth.getClaims(token);
-  return !error && !!data?.claims?.sub && data.claims.role === 'authenticated';
+  return !error && data?.claims?.role === 'authenticated' ? (data.claims.sub ?? null) : null;
 }
 
 /** Cached results: books stored since then (by anyone) get their slug. */
-async function refreshSlugs(results: SearchPage['results']): Promise<SearchPage['results']> {
-  if (results.every((r) => r.slug)) return results;
-  const marked = await markStored(
-    store,
-    results.filter((r) => !r.slug),
-  );
-  return results.map((r) =>
-    r.slug ? r : (marked.find((m) => m.source === r.source && m.id === r.id) ?? r),
-  );
+async function refreshStored(results: SearchPage['results']): Promise<SearchPage['results']> {
+  const open = results.filter((hit) => !hit.slug);
+  if (!open.length) return results;
+  const marked = new Map((await markStored(store, open)).map((hit) => [hit.id, hit]));
+  return results.map((hit) => {
+    const now = marked.get(hit.id);
+    return now ? { ...now, known_as: hit.known_as } : hit;
+  });
 }
 
-function remember(key: string, found: SearchPage): void {
-  searchCache.delete(key);
-  searchCache.set(key, { at: Date.now(), found });
-  while (searchCache.size > SEARCH_CACHE_SIZE) {
-    searchCache.delete(searchCache.keys().next().value as string);
-  }
+function fresh<T>(
+  cache: Map<string, { at: number; found: T }>,
+  key: string,
+  ttl: number,
+): T | null {
+  const entry = cache.get(key);
+  if (entry && Date.now() - entry.at < ttl) return entry.found;
+  cache.delete(key);
+  return null;
+}
+
+/** Keeps the newest answers; one read again keeps the time it was fetched. */
+function remember<T>(
+  cache: Map<string, { at: number; found: T }>,
+  key: string,
+  found: T,
+  size: number,
+): void {
+  const at = cache.get(key)?.at ?? Date.now();
+  cache.delete(key);
+  cache.set(key, { at, found });
+  while (cache.size > size) cache.delete(cache.keys().next().value as string);
 }
 
 function json(body: unknown, status = 200): Response {

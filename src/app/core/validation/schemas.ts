@@ -1,6 +1,8 @@
 // `import { z }` would bring the messages of every language Zod knows (about 300 kB)
 import * as z from 'zod';
 
+import { toIsbn13 } from '../books/isbn';
+
 // Our Content-Security-Policy forbids eval; without this Zod probes `new Function` on first
 // use (caught, but reported as a CSP violation) before falling back to the same code path.
 z.config({ jitless: true });
@@ -75,6 +77,41 @@ export const reviewSchema = z.object({
     .trim()
     .max(REVIEW_MAX, {
       error: $localize`:@@validation.reviewMax:Najviše ${REVIEW_MAX}:max: znakova.`,
+    }),
+});
+
+/** An edition a reader describes; mirrors the request schema of lookup-book. */
+const yearRange = (value: string) =>
+  /^\d{4}$/.test(value) && Number(value) >= 1450 && Number(value) <= new Date().getFullYear() + 1;
+
+export const editionSchema = z.object({
+  isbn: z
+    .string()
+    .trim()
+    .refine((value) => !value || toIsbn13(value) !== null, {
+      error: $localize`:@@validation.isbn:Ovo nije ispravan ISBN. Proveri cifre.`,
+    }),
+  title: z
+    .string()
+    .trim()
+    .min(1, { error: $localize`:@@validation.editionTitle:Upiši naslov kako piše na koricama.` })
+    .max(300, { error: $localize`:@@validation.max300:Najviše 300 znakova.` }),
+  publisher: z
+    .string()
+    .trim()
+    .max(200, { error: $localize`:@@validation.max200:Najviše 200 znakova.` }),
+  year: z
+    .string()
+    .trim()
+    .refine((value) => !value || yearRange(value), {
+      error: $localize`:@@validation.editionYear:Proveri godinu izdanja.`,
+    }),
+  language: z.string(),
+  pages: z
+    .string()
+    .trim()
+    .refine((value) => !value || (/^\d{1,5}$/.test(value) && Number(value) > 0), {
+      error: $localize`:@@validation.pages:Proveri broj strana.`,
     }),
 });
 

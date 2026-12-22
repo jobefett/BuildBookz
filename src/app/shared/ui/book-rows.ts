@@ -36,6 +36,9 @@ import { ShelfActions } from './shelf-actions';
             <a class="title" [routerLink]="['/books', book.slug]">{{ book.title }}</a>
             <span class="sub"
               >{{ book.authors.join(', ') }}
+              @if (book.edition) {
+                <span class="edition">{{ book.edition }}</span>
+              }
               @if (!side() && note(); as template) {
                 <span class="note"
                   ><ng-container *ngTemplateOutlet="template; context: { $implicit: item }"
@@ -70,7 +73,7 @@ import { ShelfActions } from './shelf-actions';
               look="row"
               [book]="book"
               [status]="shelf.of(book.id)"
-              (changed)="shelf.set($event.bookId, $event.status)"
+              (changed)="shelf.set(book.id, $event.status)"
             />
           }
         </li>

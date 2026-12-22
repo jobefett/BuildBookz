@@ -1,5 +1,5 @@
--- Improvements group 3: one catalogue book per Open Library work or per title + first author
--- (book_works), and a catalogue that lists only books someone keeps (catalogue_listed).
+-- Improvements group 3: the match key of a story (title + first author, book_works), and a
+-- catalogue that lists only books someone keeps (catalogue_listed). Editions: 16_editions.
 -- Every seeded book is on a shelf; the tests add their own unused book.
 begin;
 select plan(17);
@@ -29,8 +29,10 @@ select throws_ok(
 insert into public.books (slug, title, authors, genres, work_id)
   values ('unused-poems', 'Unused poems', array['Nobody'], array['poetry'], 'OL424242W');
 select throws_ok(
-  $$ insert into public.books (slug, title, work_id) values ('same-work', 'Same work', 'OL424242W') $$,
-  '23505', null, 'one catalogue row per work');
+  $$ insert into public.books (slug, title, external_source, external_id)
+     select 'same-record', 'Same record', external_source, 'OL1M' from public.books
+     where slug in ('dune', 'drina') $$,
+  '23505', null, 'one catalogue row per outside record');
 
 -- ---------------------------------------------------------------------------
 -- match_books(): service role only
@@ -70,7 +72,7 @@ select is((select listed from public.book_cards where slug = 'unused-poems'), tr
 
 -- clients read the new column
 set local role anon;
-select is((select count(*)::int from public.book_cards where listed), 17,
+select is((select count(*)::int from public.book_cards where listed), 18,
   'guests can read listed');
 reset role;
 

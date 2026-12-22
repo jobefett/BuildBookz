@@ -29,7 +29,10 @@ import { ShelfMoves } from './shelf-moves';
             [style.--w.px]="spine.look.width"
             [style.--h.px]="spine.look.height"
           >
-            <span class="sr-only">{{ spine.book.title }}, {{ spine.book.authors.join(', ') }}</span>
+            <span class="sr-only"
+              >{{ spine.book.title }}, {{ spine.book.authors.join(', ')
+              }}{{ spine.book.edition ? ', ' + spine.book.edition : '' }}</span
+            >
             <span class="title" [class.two]="spine.look.width >= 38" aria-hidden="true">{{
               spine.book.title
             }}</span>

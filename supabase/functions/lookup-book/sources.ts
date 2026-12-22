@@ -1,46 +1,70 @@
 /**
- * Open Library (primary, no key) and Google Books (fallback, only with an API key).
- * Search returns light candidates; `details` fetches the full record for one candidate.
- * Every function takes `fetch` so tests can replace the network.
+ * Open Library: search returns light candidates (one per work), `editions` every printed edition
+ * of a work, `details` the full record of one edition. Every function takes `fetch` so tests can
+ * replace the network.
  */
 import { mapGenres, type GenreId } from './genres.ts';
 import {
   cleanAuthors,
+  cleanSeries,
   cleanText,
   firstIsbn13,
-  httpsUrl,
+  languageCode,
   matchKey,
   parsePages,
   parseYear,
+  plain,
 } from './normalize.ts';
 
-export type Source = 'openlibrary' | 'googlebooks';
 export type Fetch = typeof fetch;
 
-/** One search hit, shown to the reader before anything is stored. */
-export interface Candidate {
-  source: Source;
+/** One printed edition of a work, as the reader chooses it from a list. */
+export interface Edition {
+  source: 'openlibrary';
+  /** The Open Library edition (M). */
   id: string;
-  /** The Open Library work the hit belongs to (null for Google Books). */
-  work: string | null;
   title: string;
-  authors: string[];
-  year: number | null;
+  /** ISO 639 code, or null when the source does not say. */
+  language: string | null;
   publisher: string | null;
+  year: number | null;
+  pages: number | null;
   isbn13: string | null;
   cover_url: string | null;
 }
 
-/** Everything the books table needs, except the slug. */
+/** One search hit, shown to the reader before anything is stored. */
+export interface Candidate extends Omit<Edition, 'pages'> {
+  /** The Open Library work the hit belongs to. */
+  work: string | null;
+  authors: string[];
+  /** The year the work was first published. */
+  first_year: number | null;
+  /** The work's own title, when this edition is called differently. */
+  original_title: string | null;
+  /** How many editions Open Library knows (audio and electronic ones too). */
+  editions: number | null;
+  /** The reader searched by ISBN: this is exactly the edition they mean. */
+  exact: boolean;
+  /** Some edition is in the reader's language. */
+  in_language: boolean;
+}
+
+/** What the books table needs to know about an edition, except its slug and story. */
 export interface BookRecord {
-  external_source: Source;
-  external_id: string;
-  /** The Open Library work (one catalogue row per work). */
+  external_source: 'openlibrary' | 'manual';
+  external_id: string | null;
+  /** The Open Library work. */
   work_id: string | null;
   title: string;
+  /** The title Open Library gives the work, in whatever language that is. */
+  work_title: string | null;
   authors: string[];
   publisher: string | null;
   published_year: number | null;
+  first_year: number | null;
+  language: string | null;
+  series: string | null;
   pages: number | null;
   isbn13: string | null;
   cover_url: string | null;
@@ -49,23 +73,29 @@ export interface BookRecord {
 
 export const OPEN_LIBRARY = 'https://openlibrary.org';
 const OL_COVERS = 'https://covers.openlibrary.org/b/id';
-const GOOGLE_BOOKS = 'https://www.googleapis.com/books/v1/volumes';
 const TIMEOUT_MS = 6000;
+/** A classic has a thousand editions in one answer. */
+const EDITIONS_TIMEOUT_MS = 15_000;
+const EDITIONS_ASKED = 1000;
+/** Editions handed to the browser, those with a cover first. */
+const EDITIONS_KEPT = 600;
 
-/** Valid external ids, so nothing else ever reaches a URL we build. */
-export const ID_PATTERNS: Record<Source, RegExp> = {
-  openlibrary: /^OL\d{1,12}[MW]$/,
-  googlebooks: /^[A-Za-z0-9_-]{8,20}$/,
-};
+/** Valid Open Library ids (edition or work), so nothing else ever reaches a URL we build. */
+export const OL_ID = /^OL\d{1,12}[MW]$/;
+export const WORK_ID = /^OL\d{1,12}W$/;
 
 /** The lookup-book function identifies itself, as Open Library asks API clients to do. */
 const HEADERS = { 'User-Agent': 'BuildBookz/1.0 (lookup-book)', Accept: 'application/json' };
 
-async function getJson<T>(fetchFn: Fetch, url: string): Promise<T | null> {
+export async function getJson<T>(
+  fetchFn: Fetch,
+  url: string,
+  timeout = TIMEOUT_MS,
+): Promise<T | null> {
   const response = await fetchFn(url, {
     headers: HEADERS,
     redirect: 'follow',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeout),
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`${new URL(url).host} answered ${response.status}`);
@@ -80,18 +110,14 @@ const olCover = (id: number | undefined, size: 'M' | 'L' = 'L') =>
 export const mediumCover = (url: string) =>
   url.startsWith(`${OL_COVERS}/`) ? url.replace(/-L\.jpg$/, '-M.jpg') : url;
 
-// ---------------------------------------------------------------------------
-// Open Library
-// ---------------------------------------------------------------------------
-
 interface OlSearchDoc {
   key: string;
   title?: string;
   author_name?: string[];
   first_publish_year?: number;
   cover_i?: number;
-  isbn?: string[];
-  publisher?: string[];
+  edition_count?: number;
+  language?: string[];
   editions?: {
     docs?: {
       key: string;
@@ -100,6 +126,7 @@ interface OlSearchDoc {
       isbn?: string[];
       publisher?: string[];
       publish_year?: number[];
+      language?: string[];
     }[];
   };
 }
@@ -110,6 +137,8 @@ const OL_FIELDS = [
   'author_name',
   'first_publish_year',
   'cover_i',
+  'edition_count',
+  'language',
   'editions',
   'editions.key',
   'editions.title',
@@ -117,6 +146,7 @@ const OL_FIELDS = [
   'editions.isbn',
   'editions.publisher',
   'editions.publish_year',
+  'editions.language',
 ].join(',');
 
 /** One page of an Open Library search and how many works match in total. */
@@ -145,25 +175,50 @@ export async function searchOpenLibrary(
   const data = await getJson<{ docs?: OlSearchDoc[]; numFound?: number }>(fetchFn, url.toString());
   const docs = data?.docs ?? [];
   const total = typeof data?.numFound === 'number' ? data.numFound : docs.length;
-  return { candidates: docs.flatMap(olCandidate), total };
+  return { candidates: docs.flatMap((doc) => olCandidate(doc, query, lang)), total };
 }
 
-function olCandidate(doc: OlSearchDoc): Candidate[] {
-  const edition = doc.editions?.docs?.[0];
-  const key = (edition?.key ?? doc.key).split('/').pop() ?? '';
+/**
+ * Open Library names some edition for every work, for a book without a Serbian one perhaps a
+ * Korean one. An edition stands for its work only when the reader can expect it: it is in their
+ * language or in English (or in one nobody named, called like the work), or it is the one whose
+ * title they typed. Otherwise the hit is the work itself: its title and cover, no publisher and
+ * year.
+ */
+function olCandidate(doc: OlSearchDoc, query: string, lang: string): Candidate[] {
+  const found = doc.editions?.docs?.[0];
+  const spoken = languageCode(found?.language?.[0]);
+  const words = plain(query).split(' ');
+  const typed =
+    words.every((word) => plain(found?.title ?? '').includes(word)) &&
+    !words.every((word) => plain(doc.title ?? '').includes(word));
+  const expected = spoken
+    ? spoken === lang || spoken === 'en'
+    : plain(found?.title ?? '').startsWith(plain(doc.title ?? ''));
+  const fits = expected || typed || doc.edition_count === 1;
+  const edition = found && fits ? found : null;
+
+  const id = (edition?.key ?? doc.key).split('/').pop() ?? '';
   const title = cleanText(edition?.title ?? doc.title, 300);
-  if (!title || !ID_PATTERNS.openlibrary.test(key)) return [];
+  const workTitle = cleanText(doc.title, 300);
+  if (!title || !OL_ID.test(id)) return [];
   return [
     {
       source: 'openlibrary',
-      id: key,
+      id,
       work: workId(doc.key),
       title,
       authors: cleanAuthors(doc.author_name),
-      year: parseYear(edition?.publish_year?.[0] ?? doc.first_publish_year),
+      year: parseYear(edition?.publish_year?.[0]),
       publisher: cleanText(edition?.publisher?.[0], 200),
       isbn13: firstIsbn13(edition?.isbn),
+      language: edition ? spoken : null,
       cover_url: olCover(edition?.cover_i ?? doc.cover_i, 'M'),
+      first_year: parseYear(doc.first_publish_year),
+      original_title: workTitle && plain(workTitle) !== plain(title) ? workTitle : null,
+      editions: doc.edition_count && doc.edition_count > 0 ? doc.edition_count : null,
+      exact: false,
+      in_language: (doc.language ?? []).some((code) => languageCode(code) === lang),
     },
   ];
 }
@@ -181,6 +236,9 @@ interface OlEdition {
   isbn_10?: string[];
   covers?: number[];
   subjects?: string[];
+  languages?: { key: string }[];
+  series?: string[];
+  physical_format?: string;
 }
 
 interface OlWork {
@@ -192,9 +250,70 @@ interface OlWork {
   first_publish_date?: string;
 }
 
-/** The edition (M) or work (W) with author names and subjects resolved. */
+/** Recordings and electronic books: nothing that stands on a shelf. */
+const NOT_PAPER =
+  /audio|mp3|\bcds?\b|e-?books?\b|epub|kindle|electronic|digital|cassette|microform|sound recording/i;
+const AUDIO_PUBLISHER = /audible|blackstone audio|brilliance|recorded books|books on tape/i;
+
+/**
+ * Every printed edition of a work, one per ISBN (without one: per publisher, year and title),
+ * those with a cover first, the newest first.
+ */
+export async function openLibraryEditions(fetchFn: Fetch, work: string): Promise<Edition[]> {
+  if (!WORK_ID.test(work)) return [];
+  const url = `${OPEN_LIBRARY}/works/${work}/editions.json?limit=${EDITIONS_ASKED}`;
+  const data = await getJson<{ entries?: OlEdition[] }>(fetchFn, url, EDITIONS_TIMEOUT_MS);
+  const seen = new Set<string>();
+  return (data?.entries ?? [])
+    .flatMap((entry): Edition[] => {
+      const id = entry.key?.split('/').pop() ?? '';
+      const title = cleanText(entry.title, 300);
+      const publisher = cleanText(entry.publishers?.[0], 200);
+      if (!title || !OL_ID.test(id)) return [];
+      if (NOT_PAPER.test(`${entry.physical_format ?? ''} ${title} ${entry.subtitle ?? ''}`)) {
+        return [];
+      }
+      if (AUDIO_PUBLISHER.test(publisher ?? '')) return [];
+      const year = parseYear(entry.publish_date);
+      const isbn13 = firstIsbn13([...(entry.isbn_13 ?? []), ...(entry.isbn_10 ?? [])]);
+      const key = isbn13 ?? `${plain(publisher ?? '')}|${year ?? ''}|${plain(title)}`;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [
+        {
+          source: 'openlibrary',
+          id,
+          title,
+          language: languageCode(entry.languages?.[0]?.key),
+          publisher,
+          year,
+          pages: parsePages(entry.number_of_pages),
+          isbn13,
+          cover_url: olCover(entry.covers?.[0], 'M'),
+        },
+      ];
+    })
+    .sort((a, b) => Number(!!b.cover_url) - Number(!!a.cover_url) || (b.year ?? 0) - (a.year ?? 0))
+    .slice(0, EDITIONS_KEPT);
+}
+
+/** The year a work was first published, from the search index (the work itself seldom has it). */
+async function firstYear(fetchFn: Fetch, work: string | null): Promise<number | null> {
+  if (!work) return null;
+  const url = new URL(`${OPEN_LIBRARY}/search.json`);
+  url.searchParams.set('q', `key:/works/${work}`);
+  url.searchParams.set('fields', 'first_publish_year');
+  url.searchParams.set('limit', '1');
+  const data = await getJson<{ docs?: OlSearchDoc[] }>(fetchFn, url.toString()).catch(() => null);
+  return parseYear(data?.docs?.[0]?.first_publish_year);
+}
+
+/**
+ * The edition (M) or work (W) with author names and subjects resolved. An edition without a
+ * cover of its own gets none: the work's cover would be a picture of another edition.
+ */
 export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<BookRecord | null> {
-  if (!ID_PATTERNS.openlibrary.test(id)) return null;
+  if (!OL_ID.test(id)) return null;
   const isWork = id.endsWith('W');
   const edition = isWork
     ? null
@@ -202,7 +321,10 @@ export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<Bo
   if (!isWork && !edition) return null;
 
   const workKey = isWork ? `/works/${id}` : edition?.works?.[0]?.key;
-  const work = workKey ? await getJson<OlWork>(fetchFn, `${OPEN_LIBRARY}${workKey}.json`) : null;
+  const [work, first] = await Promise.all([
+    workKey ? getJson<OlWork>(fetchFn, `${OPEN_LIBRARY}${workKey}.json`) : null,
+    firstYear(fetchFn, workId(workKey)),
+  ]);
   if (isWork && !work) return null;
 
   // the edition's authors, or the work's when the edition names none (or only a placeholder
@@ -225,12 +347,16 @@ export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<Bo
     external_id: id,
     work_id: workId(workKey),
     title,
+    work_title: cleanText(work?.title, 300),
     authors,
     publisher: cleanText(edition?.publishers?.[0], 200),
-    published_year: parseYear(edition?.publish_date ?? work?.first_publish_date),
+    published_year: parseYear(edition?.publish_date),
+    first_year: first ?? parseYear(work?.first_publish_date),
+    language: languageCode(edition?.languages?.[0]?.key),
+    series: cleanSeries(edition?.series),
     pages: parsePages(edition?.number_of_pages),
     isbn13: firstIsbn13([...(edition?.isbn_13 ?? []), ...(edition?.isbn_10 ?? [])]),
-    cover_url: olCover(edition?.covers?.[0] ?? work?.covers?.[0]),
+    cover_url: olCover((edition ?? work)?.covers?.[0]),
     genres: mapGenres([...(work?.subjects ?? []), ...(edition?.subjects ?? [])]),
   };
 }
@@ -250,125 +376,32 @@ async function authorNames(fetchFn: Fetch, keys: readonly string[] | undefined):
 /** "/works/OL893414W" → "OL893414W"; anything else → null. */
 function workId(key: string | null | undefined): string | null {
   const id = key?.split('/').pop() ?? '';
-  return /^OL\d{1,12}W$/.test(id) ? id : null;
+  return WORK_ID.test(id) ? id : null;
 }
 
 /** ISBN lookup: Open Library redirects /isbn/{isbn} to the edition. */
 export async function openLibraryByIsbn(fetchFn: Fetch, isbn13: string): Promise<Candidate | null> {
   const edition = await getJson<OlEdition>(fetchFn, `${OPEN_LIBRARY}/isbn/${isbn13}.json`);
   const id = edition?.key?.split('/').pop() ?? '';
-  if (!edition || !ID_PATTERNS.openlibrary.test(id)) return null;
+  if (!edition || !OL_ID.test(id)) return null;
   const record = await openLibraryDetails(fetchFn, id);
-  return record ? toCandidate(record) : null;
-}
-
-// ---------------------------------------------------------------------------
-// Google Books
-// ---------------------------------------------------------------------------
-
-interface GoogleVolume {
-  id: string;
-  volumeInfo?: {
-    title?: string;
-    subtitle?: string;
-    authors?: string[];
-    publisher?: string;
-    publishedDate?: string;
-    pageCount?: number;
-    categories?: string[];
-    industryIdentifiers?: { type: string; identifier: string }[];
-    imageLinks?: { thumbnail?: string; smallThumbnail?: string };
-  };
-}
-
-function googleUrl(path: string, params: Record<string, string>, key: string): string {
-  const url = new URL(`${GOOGLE_BOOKS}${path}`);
-  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
-  url.searchParams.set('key', key);
-  return url.toString();
-}
-
-function googleCover(info: GoogleVolume['volumeInfo']): string | null {
-  const link = info?.imageLinks?.thumbnail ?? info?.imageLinks?.smallThumbnail;
-  return httpsUrl(link?.replace('&edge=curl', ''));
-}
-
-function googleRecord(volume: GoogleVolume): BookRecord | null {
-  const info = volume.volumeInfo;
-  const title = cleanText(info?.title, 300);
-  if (!title || !ID_PATTERNS.googlebooks.test(volume.id)) return null;
+  if (!record) return null;
   return {
-    external_source: 'googlebooks',
-    external_id: volume.id,
-    work_id: null,
-    title,
-    authors: cleanAuthors(info?.authors),
-    publisher: cleanText(info?.publisher, 200),
-    published_year: parseYear(info?.publishedDate),
-    pages: parsePages(info?.pageCount),
-    isbn13: firstIsbn13(
-      ['ISBN_13', 'ISBN_10'].flatMap((type) =>
-        (info?.industryIdentifiers ?? []).filter((i) => i.type === type).map((i) => i.identifier),
-      ),
-    ),
-    cover_url: googleCover(info),
-    genres: mapGenres(info?.categories ?? []),
-  };
-}
-
-export async function searchGoogleBooks(
-  fetchFn: Fetch,
-  query: string,
-  lang: string,
-  key: string,
-  limit = 10,
-): Promise<Candidate[]> {
-  const url = googleUrl(
-    '',
-    { q: query, maxResults: String(limit), langRestrict: lang, printType: 'books' },
-    key,
-  );
-  const data = await getJson<{ items?: GoogleVolume[] }>(fetchFn, url);
-  return (data?.items ?? []).flatMap((volume) => {
-    const record = googleRecord(volume);
-    return record ? [toCandidate(record)] : [];
-  });
-}
-
-export async function googleBooksByIsbn(
-  fetchFn: Fetch,
-  isbn13: string,
-  key: string,
-): Promise<Candidate | null> {
-  const url = googleUrl('', { q: `isbn:${isbn13}`, maxResults: '1' }, key);
-  const data = await getJson<{ items?: GoogleVolume[] }>(fetchFn, url);
-  const record = data?.items?.[0] ? googleRecord(data.items[0]) : null;
-  return record ? toCandidate(record) : null;
-}
-
-export async function googleBooksDetails(
-  fetchFn: Fetch,
-  id: string,
-  key: string,
-): Promise<BookRecord | null> {
-  if (!ID_PATTERNS.googlebooks.test(id)) return null;
-  const volume = await getJson<GoogleVolume>(fetchFn, googleUrl(`/${id}`, {}, key));
-  return volume ? googleRecord(volume) : null;
-}
-
-// ---------------------------------------------------------------------------
-
-export function toCandidate(record: BookRecord): Candidate {
-  return {
-    source: record.external_source,
-    id: record.external_id,
+    source: 'openlibrary',
+    id,
     work: record.work_id,
     title: record.title,
     authors: record.authors,
     year: record.published_year,
     publisher: record.publisher,
-    isbn13: record.isbn13,
+    isbn13: record.isbn13 ?? isbn13,
+    language: record.language,
     cover_url: record.cover_url,
+    first_year: record.first_year,
+    original_title: null,
+    editions: null,
+    exact: true,
+    in_language: true,
   };
 }
 

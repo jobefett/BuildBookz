@@ -3,6 +3,7 @@ import {
   Component,
   DOCUMENT,
   DestroyRef,
+  LOCALE_ID,
   RESPONSE_INIT,
   computed,
   effect,
@@ -26,13 +27,16 @@ import {
 import { Auth } from '../../core/auth/auth';
 import { type Book, Books } from '../../core/books/books';
 import { conditionLabel } from '../../core/books/condition-labels';
+import { type EditionFacts, editionName, languageName } from '../../core/books/edition-name';
+import { Editions } from '../../core/books/editions';
 import { genreLabel } from '../../core/books/genres';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { NavHistory } from '../../core/layout/nav-history';
 import { AppSettled } from '../../core/data/settled';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
-import { type MyEntry, Shelf, type ShelfChange, type ShelfStatus } from '../../core/books/shelf';
+import { type MyCopy, type MyEntry, Shelf } from '../../core/books/shelf';
+import { plainText } from '../../core/search/words';
 import { type MyReview, Reviews } from '../../core/reviews/reviews';
 import { type OpenRequests, type TradeRole, Trades, pairKey } from '../../core/social/trades';
 import { Look } from '../../core/theme/look';
@@ -52,6 +56,7 @@ import { openConditionDialog } from '../../shared/ui/condition-dialog';
 import { ConditionTag } from '../../shared/ui/condition-tag';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
 import { OfferTrade } from '../../shared/ui/offer-trade';
+import { type EditionDialogData, openEditionDialog } from '../../shared/ui/open-edition-dialog';
 import { Person } from '../../shared/ui/person';
 import { RatingInput } from '../../shared/ui/rating-input';
 import { ReviewQuote } from '../../shared/ui/review-quote';
@@ -68,10 +73,11 @@ const SIMILAR = 10;
 const ARRIVED_MS = 1000;
 
 /**
- * One book, in the light of its cover: what it is, how readers rate it, what they wrote, who
- * owns it and who wants it (an owner may offer them their copy), similar books, the signed-in
- * reader's own copy (add as owned or wished, offer for trade, remove) and their
- * own rating and review (stars save at once; the text is written in a dialog).
+ * One edition of a book, in the light of its cover: what it is, how readers rate the book, what
+ * they wrote, who owns this edition or another one and who wants the book (an owner may offer
+ * them their copy), its other editions here, similar books, the signed-in reader's own copy (add
+ * as owned or wished, say which edition it is, offer for trade, remove) and their own rating and
+ * review (stars save at once; the text is written in a dialog).
  */
 @Component({
   selector: 'app-book-page',
@@ -110,6 +116,8 @@ export class BookPage {
   protected readonly settled = inject(AppSettled).settled;
 
   private readonly books = inject(Books);
+  private readonly editions = inject(Editions);
+  private readonly locale = inject(LOCALE_ID);
   private readonly shelf = inject(Shelf);
   private readonly reviews = inject(Reviews);
   private readonly trades = inject(Trades);
@@ -150,17 +158,18 @@ export class BookPage {
   });
 
   /**
-   * Book and reader as one string key: the reader's own copy and review load again only
-   * when it changes, so refreshing the page data after an action does not reload them.
+   * The book (whatever the edition) and the reader as one string key: the reader's own copies
+   * and review load again only when it changes, so refreshing the page data after an action does
+   * not reload them.
    */
   private readonly mineKey = computed(() => {
-    const bookId = this.page()?.book.id;
-    return bookId ? `${bookId}|${this.auth.user()?.id ?? ''}` : undefined;
+    const story = this.page()?.book.story_id;
+    return story ? `${story}|${this.auth.user()?.id ?? ''}` : undefined;
   });
 
   private readonly mine = resource({
     params: () => this.mineKey(),
-    loader: ({ params }) => this.shelf.entry(params.split('|')[0]),
+    loader: ({ params }) => this.shelf.copies(params.split('|')[0]),
   });
 
   private readonly myReview = resource({
@@ -168,10 +177,10 @@ export class BookPage {
     loader: ({ params }) => this.reviews.mine(params.split('|')[0]),
   });
 
-  /** The reader's open requests and offers about this book (pending). */
+  /** The reader's open requests and offers (pending), about any edition. */
   private readonly openOf = resource({
-    params: () => (this.auth.user() ? this.mineKey() : undefined),
-    loader: ({ params }) => this.trades.open(params.split('|')[0]),
+    params: () => this.auth.user()?.id,
+    loader: () => this.trades.open(),
   });
   protected readonly open = linkedSignal<OpenRequests>(() =>
     this.openOf.hasValue() ? this.openOf.value() : { asked: new Map(), offered: new Map() },
@@ -185,16 +194,44 @@ export class BookPage {
   protected readonly notFound = computed(
     () => this.loaded.hasValue() && this.loaded.value() === null,
   );
-  protected readonly entry = linkedSignal<MyEntry | null>(() => this.mine.value() ?? null);
+  private readonly copies = linkedSignal<MyCopy[]>(() => this.mine.value() ?? []);
+  /** The reader's copy of this edition, or their wish for the book. */
+  protected readonly entry = computed<MyCopy | null>(() => {
+    const id = this.page()?.book.id;
+    const copies = this.copies();
+    return (
+      copies.find((copy) => copy.status === 'owned' && copy.edition.id === id) ??
+      copies.find((copy) => copy.status === 'wishlist') ??
+      null
+    );
+  });
+  /** The reader has the book, but not this edition. */
+  protected readonly otherCopy = computed(() =>
+    this.entry() ? null : (this.copies().find((copy) => copy.status === 'owned') ?? null),
+  );
   protected readonly review = linkedSignal<MyReview | null>(() => this.myReview.value() ?? null);
 
   private readonly bookId = computed(() => this.page()?.book.id);
+  private readonly storyId = computed(() => this.page()?.book.story_id);
+
+  private readonly storyOf = resource({
+    params: () => this.storyId(),
+    loader: ({ params }) => this.editions.story(params),
+  });
+  /** The book's other editions that readers here have. */
+  protected readonly otherEditions = computed(() =>
+    (this.storyOf.value()?.editions ?? [])
+      .filter((edition) => edition.id !== this.bookId() && edition.owner_count > 0)
+      .map((edition) => ({
+        book: { ...edition, edition: this.editionText(edition), avg_rating: null },
+      })),
+  );
 
   /** Written reviews, newest first; the reader's own is shown above them (ownReview). */
   protected readonly reviewList = pagedResource({
-    params: () => this.bookId(),
+    params: () => this.storyId(),
     pageSize: PAGE,
-    load: (bookId, page) => this.books.writtenReviews(bookId, page),
+    load: (story, page) => this.books.writtenReviews(story, page),
   });
 
   protected readonly owners = pagedResource({
@@ -203,10 +240,24 @@ export class BookPage {
     load: (bookId, page) => this.books.owners(bookId, page),
   });
 
-  protected readonly wishers = pagedResource({
-    params: () => this.bookId(),
+  /** Owners of the book's other editions. */
+  protected readonly otherOwners = pagedResource({
+    params: () => {
+      const [story, book] = [this.storyId(), this.bookId()];
+      return story && book ? { story, book } : undefined;
+    },
     pageSize: PAGE,
-    load: (bookId, page) => this.books.wishers(bookId, page),
+    load: ({ story, book }, page) => this.books.otherOwners(story, book, page),
+  });
+  protected readonly ownerCount = computed(
+    () => (this.owners.total() ?? 0) + (this.otherOwners.total() ?? 0),
+  );
+
+  /** A wish is for the book, in any edition. */
+  protected readonly wishers = pagedResource({
+    params: () => this.storyId(),
+    pageSize: PAGE,
+    load: (story, page) => this.books.wishers(story, page),
   });
 
   /** Whether the signed-in reader owns this book, so they may offer it to readers who want it. */
@@ -225,16 +276,24 @@ export class BookPage {
     this.myReview.hasValue() && !this.review()?.body ? this.auth.profile() : null,
   );
 
-  /** Others who offer the book for trade: one by name, several as a number. */
+  /**
+   * Others who offer this edition for trade, or, when nobody does, another one: one reader by
+   * name, several as a number.
+   */
   protected readonly offering = computed(() => {
-    const own = this.entry()?.available_for_trade ? 1 : 0;
-    const count = (this.page()?.stats.for_trade_count ?? 0) - own;
+    const stats = this.page()?.stats;
+    if (!stats) return null;
+    const own = this.copies().filter((copy) => copy.available_for_trade);
+    const ownHere = own.filter((copy) => copy.edition.id === this.bookId()).length;
+    const here = stats.for_trade_count - ownHere;
+    const others = stats.story_for_trade_count - stats.for_trade_count - (own.length - ownHere);
+    const count = here > 0 ? here : others;
     if (count < 1) return null;
-    const reader = this.owners
+    const reader = (here > 0 ? this.owners : this.otherOwners)
       .items()
       .find((owner) => owner.available_for_trade && !this.isMine(owner.reader.id))?.reader;
     const name = reader?.display_name.split(' ')[0] || reader?.username || null;
-    return { count, name: count === 1 ? name : null };
+    return { count, name: count === 1 ? name : null, other: here < 1 };
   });
 
   private readonly similarOf = resource({
@@ -308,12 +367,12 @@ export class BookPage {
   }
 
   /** Who started the open request with this owner (the reader would receive the book). */
-  protected askedOf(book: Book, ownerId: string): TradeRole | null {
+  protected askedOf(book: { id: string }, ownerId: string): TradeRole | null {
     return this.open().asked.get(pairKey(ownerId, book.id)) ?? null;
   }
 
   /** The reader just asked this owner for the book. */
-  protected markAsked(book: Book, ownerId: string): void {
+  protected markAsked(book: { id: string }, ownerId: string): void {
     this.open.update(({ asked, offered }) => ({
       asked: new Map(asked).set(pairKey(ownerId, book.id), 'requester'),
       offered,
@@ -361,7 +420,7 @@ export class BookPage {
     try {
       while (saved?.rating !== this.wantedRating) {
         const result = await this.reviews
-          .save(book.id, { rating: this.wantedRating })
+          .save(book, { rating: this.wantedRating })
           .catch(() => null);
         if (!result) {
           this.review.set(saved);
@@ -388,7 +447,7 @@ export class BookPage {
     const { ReviewDialog } = await import('./review-dialog');
     if (this.destroyRef.destroyed || this.dialog.openDialogs.length) return;
     const data: ReviewDialogData = {
-      book: { id: book.id, title: book.title },
+      book: { id: book.id, story_id: book.story_id, title: book.title },
       review: this.review(),
     };
     const ref = this.dialog.open<ReviewDialogResult, ReviewDialogData>(ReviewDialog, {
@@ -439,7 +498,7 @@ export class BookPage {
     if (this.rating()) return;
     this.rating.set(true);
     try {
-      if (!(await this.reviews.remove(book.id).catch(() => false))) {
+      if (!(await this.reviews.remove(book.story_id).catch(() => false))) {
         this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
         return;
       }
@@ -456,22 +515,85 @@ export class BookPage {
     }
   }
 
-  protected meta(book: Book): string {
-    const pages = book.pages ? $localize`:@@book.pages:${book.pages}:count: str.` : null;
-    const isbn = book.isbn13 ? `ISBN ${book.isbn13}` : null;
-    return [book.published_year, book.publisher, pages, isbn].filter(Boolean).join(', ');
+  /** "Berkley, 1978, engleski" */
+  protected editionText(edition: EditionFacts & { language: string | null }): string {
+    const language = languageName(edition.language, this.locale);
+    return [editionName(edition), language].filter(Boolean).join(', ');
   }
 
-  protected async add(book: Book, status: ShelfStatus): Promise<void> {
+  protected readonly editionName = editionName;
+
+  /** What follows publisher and year: ", engleski, 533 str., ISBN 978…". */
+  protected editionDetails(book: Book): string {
+    return [
+      languageName(book.language, this.locale),
+      book.pages ? $localize`:@@book.pages:${book.pages}:count: str.` : null,
+      book.isbn13 ? `ISBN ${book.isbn13}` : null,
+    ]
+      .filter(Boolean)
+      .map((part) => `, ${part}`)
+      .join('');
+  }
+
+  /** The title Open Library knows the book by, when this edition has another one. */
+  protected otherTitle(book: Book): string | null {
+    const title = book.work_title;
+    return title && plainText(title) !== plainText(book.title) ? title : null;
+  }
+
+  /** The reader entered this edition, and nobody else has it: they may correct it. */
+  protected mayCorrect(book: Book, owners: number): boolean {
+    const me = this.auth.user()?.id;
+    return !!me && book.added_by === me && owners <= (this.entry()?.status === 'owned' ? 1 : 0);
+  }
+
+  /** "Dodaj u biblioteku" and "Imam je": the dialog asks which edition the reader has. */
+  protected addOwned(book: Book): Promise<void> {
+    return this.withEditions(book, 'own');
+  }
+
+  /**
+   * Opens the book's editions. When the reader's copy is another edition afterwards, its page
+   * opens, because their copy is there.
+   */
+  protected async withEditions(book: Book, mode: EditionDialogData['mode']): Promise<void> {
+    const edition = await openEditionDialog(this.dialog, this.destroyRef, {
+      mode,
+      book,
+      bookId: book.id,
+    }).catch(() => null);
+    if (!edition) return;
+    if (edition.id !== book.id) {
+      // the page changes only its book: everything about the reader is asked for again
+      this.mine.reload();
+      await this.router.navigate(['/books', edition.slug]);
+      return;
+    }
+    if (mode === 'own') this.celebrate();
+    this.refresh();
+  }
+
+  /**
+   * The reader has another edition of the book, and this one too; or their copy is this edition,
+   * when they never said which one it is.
+   */
+  protected async addThis(book: Book, other: MyCopy): Promise<void> {
     await this.run(async () => {
-      const entry = await this.shelf.add(book.id, status);
-      if (!entry) return false;
-      this.entry.set(entry);
-      if (status === 'owned') this.celebrate();
+      const done = other.edition_chosen
+        ? await this.shelf.put(book.id, 'owned', true)
+        : (await this.shelf.changeEdition(other.edition.id, book.id)) === 'changed';
+      if (!done) return false;
+      this.celebrate();
+      this.toasts.show($localize`:@@book.toast.owned:„${book.title}:title:“ je na tvojoj polici`);
+      return true;
+    });
+  }
+
+  protected async wish(book: Book): Promise<void> {
+    await this.run(async () => {
+      if (!(await this.shelf.put(book.id, 'wishlist'))) return false;
       this.toasts.show(
-        status === 'owned'
-          ? $localize`:@@book.toast.owned:„${book.title}:title:“ je na tvojoj polici`
-          : $localize`:@@book.toast.wished:Dodato na listu želja`,
+        $localize`:@@book.toast.wished:„${book.title}:title:“ je na listi želja, u bilo kom izdanju.`,
       );
       return true;
     });
@@ -481,16 +603,6 @@ export class BookPage {
     clearTimeout(this.timer);
     this.arrived.set(true);
     this.timer = setTimeout(() => this.arrived.set(false), ARRIVED_MS);
-  }
-
-  protected async change(book: Book, change: ShelfChange, message: string): Promise<void> {
-    await this.run(async () => {
-      const entry = await this.shelf.update(book.id, change);
-      if (!entry) return false;
-      this.entry.set(entry);
-      this.toasts.show(message);
-      return true;
-    });
   }
 
   /**
@@ -508,7 +620,10 @@ export class BookPage {
   }
 
   protected copyChanged(entry: MyEntry): void {
-    this.entry.set(entry);
+    const id = this.bookId();
+    this.copies.update((copies) =>
+      copies.map((copy) => (copy.edition.id === id ? { ...copy, ...entry } : copy)),
+    );
     this.loaded.reload();
     this.owners.reload();
   }
@@ -520,15 +635,7 @@ export class BookPage {
       : $localize`:@@book.tradeIsUnsaid:Nudiš je za razmenu, navedi stanje`;
   }
 
-  protected own(book: Book): Promise<void> {
-    return this.change(
-      book,
-      { status: 'owned' },
-      $localize`:@@book.toast.owned:„${book.title}:title:“ je na tvojoj polici`,
-    );
-  }
-
-  protected remove(book: Book): void {
+  protected remove(book: Book, entry: MyCopy): void {
     const data: ConfirmData = {
       title: $localize`:@@book.remove.title:Ukloniti knjigu sa police?`,
       message: $localize`:@@book.remove.message:„${book.title}:title:“ više neće biti u tvojoj biblioteci. Tvoja recenzija ostaje.`,
@@ -543,12 +650,21 @@ export class BookPage {
     ref.closed.subscribe((yes) => {
       if (!yes) return;
       void this.run(async () => {
-        if (!(await this.shelf.remove(book.id))) return false;
-        this.entry.set(null);
+        if (!(await this.shelf.remove(entry.edition.id))) return false;
         this.toasts.show($localize`:@@book.toast.removed:Uklonjeno sa police`);
         return true;
       });
     });
+  }
+
+  /** After a change to the reader's shelf: their copies, the counts and who has the book. */
+  private refresh(): void {
+    this.mine.reload();
+    this.loaded.reload();
+    this.storyOf.reload();
+    this.owners.reload();
+    this.otherOwners.reload();
+    this.wishers.reload();
   }
 
   /** One shelf action at a time; refreshes the counts and owners afterwards. */
@@ -561,11 +677,8 @@ export class BookPage {
     this.busy.set(true);
     try {
       const ok = await action().catch(() => false);
-      if (ok) {
-        this.loaded.reload();
-        this.owners.reload();
-        this.wishers.reload();
-      } else this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
+      if (ok) this.refresh();
+      else this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
     } finally {
       this.busy.set(false);
     }

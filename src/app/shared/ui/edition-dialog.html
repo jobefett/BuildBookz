@@ -1,0 +1,276 @@
+<button
+  type="button"
+  class="bb-icon-btn close"
+  (click)="ref.close()"
+  [disabled]="busy() !== null"
+  i18n-aria-label="@@dialog.close"
+  aria-label="Zatvori"
+>
+  <svg lucideX class="size-5" aria-hidden="true"></svg>
+</button>
+
+<bb-dialog-book class="head" [book]="data.book">
+  <h2 id="edition-title">
+    @if (correcting) {
+      <ng-container i18n="@@edition.title.correct">Ispravi podatke o izdanju</ng-container>
+    } @else if (describing()) {
+      <ng-container i18n="@@edition.describe">Dodaj svoje izdanje</ng-container>
+    } @else {
+      @switch (data.mode) {
+        @case ('change') {
+          <ng-container i18n="@@edition.title.change">Koje izdanje je tvoje?</ng-container>
+        }
+        @case ('look') {
+          <ng-container i18n="@@edition.title.look">Sva izdanja</ng-container>
+        }
+        @default {
+          <ng-container i18n="@@edition.title.own">Koje izdanje imaš?</ng-container>
+        }
+      }
+    }
+  </h2>
+  <p>
+    {{ data.book.title }}, {{ authors.join(', ') }}.
+    @if (firstYear(); as year) {
+      <ng-container i18n="@@edition.firstPublished">Prvi put objavljeno {{ year }}.</ng-container>
+    }
+  </p>
+</bb-dialog-book>
+
+@if (describing()) {
+  @if (!correcting || edited()) {
+    <bb-edition-form
+      class="scroll"
+      [authors]="authors"
+      [genres]="story()?.genres ?? []"
+      [firstYear]="firstYear()"
+      [suggested]="data.hit?.known_as ?? ''"
+      [base]="data.hit && !data.bookId ? { id: data.hit.id } : { book: data.bookId ?? '' }"
+      [work]="work()"
+      [edited]="correcting ? edited() : null"
+      [error]="error()"
+      (saved)="described($event)"
+      (known)="known($event)"
+    >
+      @if (correcting) {
+        <button
+          type="button"
+          class="bb-btn bb-btn-ghost"
+          (click)="ref.close()"
+          i18n="@@dialog.cancel"
+        >
+          Otkaži
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="bb-btn bb-btn-ghost"
+          (click)="describe(false)"
+          i18n="@@edition.backToList"
+        >
+          Nazad na listu
+        </button>
+      }
+    </bb-edition-form>
+  } @else {
+    <bb-skeleton class="body" [rows]="3" />
+  }
+} @else {
+  <div class="tools">
+    <label class="bb-search">
+      <svg lucideSearch aria-hidden="true"></svg>
+      <span class="sr-only" i18n="@@edition.search">Traži među izdanjima</span>
+      <input
+        type="search"
+        autocomplete="off"
+        i18n-placeholder="@@edition.search.placeholder"
+        placeholder="Izdavač, godina ili ISBN"
+        [value]="text()"
+        (input)="filter($any($event.target).value)"
+      />
+    </label>
+    @if (languages().length > 1) {
+      <div
+        class="langs"
+        role="group"
+        i18n-aria-label="@@edition.languages"
+        aria-label="Jezik izdanja"
+      >
+        <button type="button" [attr.aria-pressed]="language() === null" (click)="speak(null)">
+          <ng-container i18n="@@edition.anyLanguage">svi jezici</ng-container>&ngsp;
+          <small>{{ total() }}</small>
+        </button>
+        @for (item of languages(); track item.code) {
+          <button
+            type="button"
+            [attr.aria-pressed]="language() === item.code"
+            (click)="speak(item.code)"
+          >
+            {{ languageOf(item.code) ?? item.code }} <small>{{ item.count }}</small>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- scrolls, so it can be reached and moved with the keyboard -->
+  <div class="body" tabindex="0" role="region" aria-labelledby="edition-title">
+    @if (siteHits().length) {
+      <h3 i18n="@@edition.onSite">Već na sajtu</h3>
+      <ul>
+        @for (row of siteHits(); track row.key) {
+          <li>
+            <bb-book-cover [book]="row.cover" decorative />
+            <div class="what">
+              <b>{{ name(row) }}</b>
+              <small>{{ about(row) }}</small>
+              <small class="here">
+                @if (row.owners) {
+                  <ng-container i18n="@@edition.onSite.owners"
+                    >Na sajtu, {{ row.owners }}
+                    {row.owners, plural,
+                      one {čitalac je ima}
+                      few {čitaoca je imaju}
+                      other {čitalaca je ima}
+                    }</ng-container
+                  >
+                } @else {
+                  <ng-container i18n="@@edition.onSite.none">Na sajtu</ng-container>
+                }
+                @if (row.byReader) {
+                  · <ng-container i18n="@@edition.byReader">uneo čitalac</ng-container>
+                }
+              </small>
+            </div>
+            @if (isMine(row)) {
+              <span class="mine" i18n="@@edition.mine">Imaš ga</span>
+            } @else {
+              <button
+                type="button"
+                class="bb-btn bb-btn-sm"
+                [disabled]="busy() !== null"
+                [attr.aria-busy]="busy() === row.key"
+                (click)="choose(row)"
+              >
+                @if (data.mode === 'change') {
+                  <ng-container i18n="@@edition.isMine">Ovo je moje</ng-container>
+                } @else {
+                  <ng-container i18n="@@edition.have">Ovo imam</ng-container>
+                }
+                <span class="sr-only">: {{ name(row) }}</span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (outsideHits().length) {
+      <h3>
+        @if (siteHits().length) {
+          <ng-container i18n="@@edition.others">Ostala izdanja iz Open Library</ng-container>
+        } @else {
+          <ng-container i18n="@@edition.printed">Izdanja iz Open Library</ng-container>
+        }
+      </h3>
+      <ul>
+        @for (row of outsideHits().slice(0, shown()); track row.key) {
+          <li>
+            <bb-book-cover [book]="row.cover" decorative />
+            <div class="what">
+              <b>{{ name(row) }}</b>
+              <small>{{ about(row) }}</small>
+            </div>
+            <button
+              type="button"
+              class="bb-btn bb-btn-sm"
+              [disabled]="busy() !== null"
+              [attr.aria-busy]="busy() === row.key"
+              (click)="choose(row)"
+            >
+              @if (data.mode === 'change') {
+                <ng-container i18n="@@edition.isMine">Ovo je moje</ng-container>
+              } @else {
+                <ng-container i18n="@@edition.have">Ovo imam</ng-container>
+              }
+              <span class="sr-only">: {{ name(row) }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (outsideHits().length > shown()) {
+        <button
+          type="button"
+          class="bb-btn mt-4"
+          (click)="shown.set(shown() + 12)"
+          i18n="@@edition.more"
+        >
+          Prikaži još ({{ outsideHits().length - shown() }})
+        </button>
+      }
+    }
+
+    @if (loading()) {
+      <bb-skeleton class="mt-4 block" [rows]="4" />
+    } @else if (unavailable()) {
+      <p class="bb-notice" data-tone="error">
+        <ng-container i18n="@@edition.unavailable"
+          >Open Library trenutno ne odgovara, pa ostala izdanja ne vidiš.</ng-container
+        >&ngsp;<button
+          type="button"
+          class="bb-link"
+          (click)="printedOf.reload()"
+          i18n="@@list.retry"
+        >
+          Pokušaj ponovo
+        </button>
+      </p>
+    } @else if (!siteHits().length && !outsideHits().length) {
+      <p class="none" i18n="@@edition.noMatch">
+        Nijedno izdanje ne odgovara. Probaj drugačije ili dodaj svoje.
+      </p>
+    }
+    <p class="sr-only" role="status">
+      @if (!loading()) {
+        <ng-container i18n="@@edition.count"
+          >{{ siteHits().length + outsideHits().length }}
+          {siteHits().length + outsideHits().length, plural,
+            one {izdanje}
+            few {izdanja}
+            other {izdanja}
+          }</ng-container
+        >
+      }
+    </p>
+  </div>
+
+  <div class="foot">
+    @if (error(); as message) {
+      <p class="bb-notice" data-tone="error" role="alert">{{ message }}</p>
+    }
+    @if (data.mode === 'own') {
+      <button
+        type="button"
+        class="bb-btn bb-btn-primary"
+        [disabled]="busy() !== null || (loading() && !data.hit && !total())"
+        [attr.aria-busy]="busy() === 'later'"
+        (click)="later()"
+        i18n="@@edition.later"
+      >
+        Izaberi izdanje kasnije
+      </button>
+    } @else {
+      <p i18n="@@edition.notListed">Nema tvog izdanja na listi?</p>
+    }
+    <button
+      #describeButton
+      type="button"
+      class="bb-btn"
+      [disabled]="busy() !== null"
+      (click)="describe(true)"
+    >
+      <svg lucidePlus class="size-[17px]" aria-hidden="true"></svg>
+      <ng-container i18n="@@edition.describe">Dodaj svoje izdanje</ng-container>
+    </button>
+  </div>
+}

@@ -81,15 +81,90 @@ export function cleanAuthors(values: readonly (string | null | undefined)[] | un
   return out;
 }
 
-/** Only https covers reach the database (Google still hands out http thumbnails). */
-export function httpsUrl(value: string | null | undefined): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value.replace(/^http:\/\//, 'https://'));
-    return url.protocol === 'https:' ? url.toString() : null;
-  } catch {
-    return null;
+/** MARC codes (Open Library) to ISO 639-1; `scc` and `scr` are old names of Serbian and Croatian. */
+const LANGUAGES: Record<string, string> = {
+  alb: 'sq',
+  ara: 'ar',
+  arm: 'hy',
+  baq: 'eu',
+  bel: 'be',
+  ben: 'bn',
+  bos: 'bs',
+  bul: 'bg',
+  cat: 'ca',
+  chi: 'zh',
+  cze: 'cs',
+  dan: 'da',
+  dut: 'nl',
+  eng: 'en',
+  epo: 'eo',
+  est: 'et',
+  fin: 'fi',
+  fre: 'fr',
+  geo: 'ka',
+  ger: 'de',
+  gle: 'ga',
+  glg: 'gl',
+  gre: 'el',
+  heb: 'he',
+  hin: 'hi',
+  hrv: 'hr',
+  hun: 'hu',
+  ice: 'is',
+  ind: 'id',
+  ita: 'it',
+  jpn: 'ja',
+  kor: 'ko',
+  lat: 'la',
+  lav: 'lv',
+  lit: 'lt',
+  mac: 'mk',
+  mal: 'ml',
+  may: 'ms',
+  nor: 'no',
+  per: 'fa',
+  pol: 'pl',
+  por: 'pt',
+  rum: 'ro',
+  rus: 'ru',
+  scc: 'sr',
+  scr: 'hr',
+  slo: 'sk',
+  slv: 'sl',
+  spa: 'es',
+  srp: 'sr',
+  swe: 'sv',
+  tam: 'ta',
+  tel: 'te',
+  tha: 'th',
+  tur: 'tr',
+  ukr: 'uk',
+  urd: 'ur',
+  vie: 'vi',
+  wel: 'cy',
+};
+
+/** "eng" or "/languages/eng" → "en"; a rarer language keeps its code; undetermined → null. */
+export function languageCode(value: string | null | undefined): string | null {
+  const code = value?.split('/').pop()?.toLowerCase() ?? '';
+  if (!/^[a-z]{3}$/.test(code) || ['und', 'mul', 'zxx', 'mis'].includes(code)) return null;
+  return LANGUAGES[code] ?? code;
+}
+
+/** What publishers call their lines of books; not a series a reader would recognise. */
+const IMPRINT =
+  /\b(an?|the)\b.*\bbooks?$|\b(spectra|classics?|masterworks|library|editions?|paperbacks?|press|publish\w*|collection|science fiction|fantasy|sf|penguin|vintage|signet|bantam|orbit)\b/i;
+
+/**
+ * The series of an edition as its source writes it ("Dune (1)", "Hyperion Cantos"): the first
+ * one that is not a publisher's line; null when there is none.
+ */
+export function cleanSeries(values: readonly (string | null | undefined)[] | undefined) {
+  for (const part of (values ?? []).flatMap((value) => value?.split(';') ?? [])) {
+    const text = cleanText(part.replace(/\s*--\s*/g, ', ').replace(/[\s,.:]+$/, ''), 200);
+    if (text && !IMPRINT.test(text)) return text;
   }
+  return null;
 }
 
 const CYRILLIC: Record<string, string> = {
@@ -158,22 +233,55 @@ export function slugify(value: string): string {
 }
 
 /**
- * Slugs to try in order: the title, the title with the first author's surname, then numbered.
- * The caller picks the first one that is still free.
+ * Slugs to try in order: the title, the title with the first author's surname, both with the
+ * year, then numbered. Another edition of a stored book is told apart by its year first
+ * ("dune-1978"). The caller picks the first one that is still free.
  */
-export function slugCandidates(title: string, authors: readonly string[]): string[] {
+export function slugCandidates(
+  title: string,
+  authors: readonly string[],
+  year: number | null = null,
+  edition = false,
+): string[] {
   const base = slugify(title) || 'book';
   const surname = slugify(authors[0]?.split(' ').at(-1) ?? '');
-  const withAuthor = surname ? `${base}-${surname}` : null;
-  const out = [base];
-  if (withAuthor && withAuthor !== base) out.push(withAuthor);
-  const numbered = withAuthor ?? base;
-  for (let n = 2; n <= 20; n++) out.push(`${numbered}-${n}`);
-  return out;
+  const withAuthor = surname && surname !== base ? `${base}-${surname}` : base;
+  const dated = year ? [`${base}-${year}`, `${withAuthor}-${year}`] : [];
+  const numbered = Array.from({ length: 19 }, (_, n) => `${withAuthor}-${n + 2}`);
+  return [
+    ...new Set(
+      edition
+        ? [base, ...dated, withAuthor, ...numbered]
+        : [base, withAuthor, ...dated.slice(1), ...numbered],
+    ),
+  ];
+}
+
+const SERBIAN_CYRILLIC: Record<string, string> = Object.fromEntries([
+  ...[...'abvgdđežzijklmnoprstćufhcčš'].map((latin, i) => [
+    latin,
+    [...'абвгдђежзијклмнопрстћуфхцчш'][i],
+  ]),
+  ['lj', 'љ'],
+  ['nj', 'њ'],
+  ['dž', 'џ'],
+]);
+const SERBIAN_LATIN = Object.fromEntries(
+  Object.entries(SERBIAN_CYRILLIC).map(([latin, cyrillic]) => [cyrillic, latin]),
+);
+
+/** "Zadužbina" → "задужбина": Serbian titles are mostly written in Cyrillic on Wikidata. */
+export function toCyrillic(value: string): string {
+  return value.toLowerCase().replace(/lj|nj|dž|./gu, (ch) => SERBIAN_CYRILLIC[ch] ?? ch);
+}
+
+/** "Задужбина" → "zadužbina" (lower case). */
+export function toLatin(value: string): string {
+  return value.toLowerCase().replace(/./gu, (ch) => SERBIAN_LATIN[ch] ?? ch);
 }
 
 /** Lower case without accents (đ → d as well) and without punctuation, spaces collapsed. */
-function plain(value: string): string {
+export function plain(value: string): string {
   return value
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')
@@ -186,7 +294,7 @@ function plain(value: string): string {
 /**
  * "Title|first author" without the subtitle, accents, punctuation or case: the same book from
  * another edition or source has the same key. Mirrors public.book_match_key() in the database,
- * which decides for stored books; this one only merges search results.
+ * which decides for stored books; this one only merges search results and compares editions.
  */
 export function matchKey(title: string, author: string | null | undefined): string {
   return `${plain(title.split(':')[0] ?? '')}|${plain(author ?? '')}`;

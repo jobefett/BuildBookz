@@ -309,6 +309,9 @@
       <div class="min-w-0">
         <small>{{ label }}</small>
         <a class="title" [routerLink]="['/books', copy.slug]">{{ copy.title }}</a>
+        @if (copy.edition) {
+          <small>{{ copy.edition }}</small>
+        }
         @if (copy.kept) {
           <bb-condition
             class="mt-1.5"

@@ -151,9 +151,8 @@ describe('Guide', () => {
       'Poruke',
     ]);
     expect(g.text('.later')).toContain('Bez naloga vidiš Istraži i Sve razmene');
-    expect(g.text('.note')).toContain(
-      'Ovo je bio samo brzi pregled. Detaljno uputstvo stiže uskoro.',
-    );
+    expect(g.text('.note')).toContain('Ovo je bio samo brzi pregled.');
+    expect(g.text('.note')).not.toContain('Detaljno uputstvo');
     expect(g.button(/^Dalje/)).toBeNull();
     expect(g.button('Preskoči')).toBeNull();
     expect(g.button('Napravi nalog')?.getAttribute('href')).toBe('/register');

@@ -43,6 +43,31 @@ export async function confirmationLink(to: string): Promise<string> {
   throw new Error(`No confirmation email for ${to}`);
 }
 
+/** "Dodaj u biblioteku" asks which edition the reader has; they leave that for later. */
+export async function chooseLater(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: 'Koje izdanje imaš?' });
+  await dialog.getByRole('button', { name: 'Izaberi izdanje kasnije' }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
+/**
+ * Answers the Edge Function lookup-book, which runs neither in CI nor on every machine; by
+ * default it knows no books and no editions.
+ */
+export async function stubLookup(
+  page: Page,
+  answers: Record<string, (body: Record<string, unknown>) => unknown> = {},
+): Promise<void> {
+  await page.route('**/functions/v1/lookup-book', async (route) => {
+    const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+    const answer = answers[String(body['action'])]?.(body) ?? {
+      ...{ results: [], hasMore: false, editions: [] },
+      ...{ match: 'none', edition: null },
+    };
+    await route.fulfill({ json: answer, headers: { 'access-control-allow-origin': '*' } });
+  });
+}
+
 /** Puts a book on the signed-in reader's shelf (or takes it off), whatever an earlier run left. */
 export async function shelve(page: Page, slug: string, state: 'owned' | 'wishlist' | 'none') {
   await openHydrated(page, `/sr/books/${slug}`);
@@ -55,6 +80,7 @@ export async function shelve(page: Page, slug: string, state: 'owned' | 'wishlis
     await expect(page.getByRole('button', { name: 'Dodaj u biblioteku' })).toBeVisible();
   } else if (state === 'owned') {
     await page.getByRole('button', { name: 'Dodaj u biblioteku' }).click();
+    await chooseLater(page);
     await expect(page.getByText('U tvojoj biblioteci', { exact: true })).toBeVisible();
   } else {
     await page.getByRole('button', { name: 'Želim je' }).click();

@@ -145,7 +145,9 @@ export class ReaderHome {
       const { rows } = await this.readers.recommended(page);
       if (rows.length) return rows.map((book) => ({ book, likedBy: book.recommender_count }));
       const popular = await this.books.catalogue(null, page);
-      return popular.rows.map((book) => ({ book, likedBy: 0 }));
+      return popular.rows
+        .filter(({ lead }) => lead !== false)
+        .map((book) => ({ book, likedBy: 0 }));
     },
   });
   protected readonly suggestions = computed(() => this.suggestionsOf.value() ?? []);

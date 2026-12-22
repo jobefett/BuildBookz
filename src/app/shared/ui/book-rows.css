@@ -57,8 +57,12 @@ li.lit {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.note {
+.note,
+.edition {
   margin-left: 10px;
+}
+.edition {
+  color: var(--bb-ink-2);
 }
 .rating {
   font-size: 14px;
@@ -124,7 +128,8 @@ li.lit {
     grid-column: 3;
     grid-row: 1 / span 2;
   }
-  .note {
+  .note,
+  .edition {
     display: block;
     margin: 0;
   }

@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   Directive,
+  LOCALE_ID,
   PLATFORM_ID,
   computed,
   effect,
@@ -14,21 +15,30 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { Dialog } from '@angular/cdk/dialog';
 import { LucideBookPlus, LucideLibrary, LucideSearch } from '@lucide/angular';
 
-import { Books, LOOKUP_PAGE_SIZE, type LookupHit } from '../../core/books/books';
+import { Books, type FoundBook, LOOKUP_PAGE_SIZE, type LookupHit } from '../../core/books/books';
+import { editionLine, languageName } from '../../core/books/edition-name';
+import { toIsbn13 } from '../../core/books/isbn';
 import type { ShelfStatus } from '../../core/books/shelf';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
 import { onReturn } from '../../core/layout/kept-pages';
 import { injectLang } from '../../core/i18n/locale';
+import { plainText } from '../../core/search/words';
 import { InputValue } from '../../shared/forms/input-value';
 import { BookCover } from '../../shared/ui/book-cover';
 import { BookGallery } from '../../shared/ui/book-gallery';
 import { GlobeIcon } from '../../shared/ui/globe-icon';
 import { LoadMore } from '../../shared/ui/load-more';
 import { type MiniBook, MiniShelf } from '../../shared/ui/mini-shelf';
-import { ShelfActions, type ShelfActionChange } from '../../shared/ui/shelf-actions';
+import { type ShelvedEdition, openEditionDialog } from '../../shared/ui/open-edition-dialog';
+import {
+  type ShelfActionBook,
+  type ShelfActionChange,
+  ShelfActions,
+} from '../../shared/ui/shelf-actions';
 import { Shines } from '../../shared/ui/shines';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Toasts } from '../../shared/ui/toast';
@@ -39,23 +49,22 @@ const CATALOGUE_PAGE = 8;
 /** The newest books of the catalogue, shown before the reader searches. */
 const NEWEST = 10;
 
-const SOURCES: Record<LookupHit['source'], string> = {
-  openlibrary: 'Open Library',
-  googlebooks: 'Google Books',
-};
-
-/** A found book, from our catalogue or from outside. */
+/** A found book, whichever its editions, from our catalogue or from outside. */
 interface FoundRow {
   key: string;
-  /** Its id once it is in our catalogue. */
-  book: { id: string | null; title: string };
+  /** The edition that stands for it; its id once it is in our catalogue. */
+  book: ShelfActionBook;
   slug: string | null;
-  /** Author, year, publisher. */
+  /** Its author, then when it was first published or which edition this is. */
   about: string;
+  /** How many editions are on the site, or the name Open Library knows the book by. */
+  more: string | null;
   cover: Omit<MiniBook, 'slug'>;
-  /** The outside record, when it is not from our catalogue. */
+  /** Found by its ISBN: this very edition. */
+  exact: boolean;
+  /** The outside record it was found by. */
   hit: LookupHit | null;
-  /** "U biblioteku" / "Želim" on a hit not in the catalogue yet stores it first. */
+  /** "Želim" on a hit not in the catalogue yet stores it first. */
   resolve: (() => Promise<string | null>) | null;
 }
 
@@ -73,11 +82,12 @@ export class Row {
 
 /**
  * "Add a book", the one place where books come into the catalogue: search our catalogue and
- * Open Library / Google Books by title, author or ISBN. Books from outside have a part of their
- * own, because adding one also puts it into the catalogue of all shelves. Every result has
- * "U biblioteku" / "Želim", so several books go on the shelf without leaving the page (an
- * outside hit is stored in the catalogue first, through lookup-book); those books line up on
- * the shelf "Dodato sada" next to the results. Choosing a result's title opens its book page.
+ * Open Library by title (also a Serbian one Open Library does not know), author or ISBN. A
+ * result is a book, whatever its editions; "U biblioteku" asks which one the reader has. Books
+ * nobody has here yet have a part of their own, because adding one also puts it into the
+ * catalogue of all shelves. Several books go on the shelf without leaving the page; they line up
+ * on the shelf "Dodato sada" next to the results. Choosing a result's title opens its book page
+ * (an outside hit is stored in the catalogue first, through lookup-book).
  * Before a search the page says how adding works and shows the newest books of the catalogue.
  */
 @Component({
@@ -108,7 +118,10 @@ export class AddBook {
   private readonly books = inject(Books);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
+  private readonly dialog = inject(Dialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly lang = injectLang();
+  private readonly locale = inject(LOCALE_ID);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   /** `?q=` from the address, so going back returns to the same results. */
@@ -150,62 +163,35 @@ export class AddBook {
   );
   protected readonly newestShelf = shelfLookup(() => this.newest().map(({ book }) => book.id));
 
-  /** Outside hits that are not already listed from our catalogue (each one once). */
-  protected readonly hits = computed<LookupHit[]>(() => {
-    const local = new Set(this.catalogue.items().map((b) => b.slug));
+  /** Outside hits, each one once. */
+  private readonly hits = computed<LookupHit[]>(() => {
     const seen = new Set<string>();
-    return this.outside.items().filter((hit) => {
-      const key = hitKey(hit);
-      if (seen.has(key) || (hit.slug && local.has(hit.slug))) return false;
-      seen.add(key);
-      return true;
-    });
+    return this.outside.items().filter(({ id }) => !seen.has(id) && !!seen.add(id));
   });
-  protected readonly local = computed<FoundRow[]>(() =>
-    this.catalogue.items().map((book) => ({
-      key: book.id,
-      book,
-      slug: book.slug,
-      about: about(book.authors),
-      cover: book,
-      hit: null,
-      resolve: null,
-    })),
-  );
-  /** Outside hits with the catalogue book they are (already, or stored on this page). */
+  /** Books somebody has here, or had: found in our catalogue, or outside by another title. */
+  protected readonly local = computed<FoundRow[]>(() => {
+    const books = onePerStory(this.catalogue.items(), this.term());
+    const stories = new Set(books.map((book) => book.story_id));
+    const known = this.hits().filter((hit) => hit.story_id && !stories.has(hit.story_id));
+    return [
+      ...books.map((book) => this.bookRow(book)),
+      ...known.map((hit) => this.hitRow(hit, null)),
+    ];
+  });
+  /** Outside hits nobody has here, with the catalogue book they became on this page. */
   protected readonly outer = computed<FoundRow[]>(() => {
     const stored = this.stored();
-    return this.hits().map((hit) => {
-      const key = hitKey(hit);
-      const book = stored.get(key);
-      const id = hit.book_id ?? book?.id ?? null;
-      return {
-        key,
-        book: { id, title: hit.title },
-        slug: hit.slug ?? book?.slug ?? null,
-        about: about(hit.authors, hit.year, hit.publisher),
-        cover: {
-          id: id ?? key,
-          title: hit.title,
-          authors: hit.authors,
-          cover_url: hit.cover_url,
-          cover_c1: null,
-          cover_c2: null,
-        },
-        hit,
-        resolve: async () => (await this.store(hit))?.id ?? null,
-      };
-    });
+    return this.hits()
+      .filter((hit) => !hit.story_id)
+      .map((hit) => this.hitRow(hit, stored.get(hit.id) ?? null));
   });
-
-  /** Where the outside books come from ("Open Library", or both sources). */
-  protected readonly sources = computed(() =>
-    [...new Set(this.hits().map((hit) => SOURCES[hit.source]))].join(', '),
-  );
+  /** For the light of the book under the pointer. */
+  protected readonly localBooks = computed(() => this.local().map((row) => row.cover));
+  protected readonly exact = computed(() => this.outer().some((row) => row.exact));
 
   protected readonly shelf = shelfLookup(() => [
-    ...this.catalogue.items().map((b) => b.id),
-    ...this.outer().flatMap((r) => (r.book.id ? [r.book.id] : [])),
+    ...this.local().flatMap(({ book }) => (book.id ? [book.id] : [])),
+    ...this.outer().flatMap(({ book }) => (book.id ? [book.id] : [])),
   ]);
 
   /** The books put on the shelf or the wishlist since the page was opened, the last one first. */
@@ -222,8 +208,8 @@ export class AddBook {
       !this.waiting() &&
       !this.searching() &&
       this.outside.ready() &&
-      !this.catalogue.items().length &&
-      !this.hits().length,
+      !this.local().length &&
+      !this.outer().length,
   );
 
   constructor() {
@@ -237,7 +223,7 @@ export class AddBook {
         }
       });
     });
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    this.destroyRef.onDestroy(() => clearTimeout(this.timer));
     onReturn(() => this.newestOf.reload());
   }
 
@@ -280,14 +266,80 @@ export class AddBook {
     if (slug) await this.router.navigate(['/books', slug]);
   }
 
-  protected shelved({ bookId, status }: ShelfActionChange, row: FoundRow): void {
-    this.shelf.set(bookId, status);
-    const slug = row.slug ?? this.stored().get(row.key)?.slug;
+  protected shelved({ bookId, status, edition }: ShelfActionChange, row: FoundRow): void {
+    const slug = edition?.slug ?? row.slug ?? this.stored().get(row.key)?.slug;
     if (!slug) return;
+    if (!row.book.id) {
+      // the edition the reader chose stands for the hit from now on
+      this.stored.update((map) => new Map(map).set(row.key, { id: bookId, slug }));
+    }
+    this.shelf.set(row.book.id ?? bookId, status);
     this.added.update((books) => [
-      { ...row.cover, id: bookId, slug, status },
+      { ...row.cover, ...edition, id: bookId, slug, status },
       ...books.filter((book) => book.id !== bookId),
     ]);
+  }
+
+  /** "Sva izdanja", or straight to "Dodaj svoje izdanje". */
+  protected async browse(row: FoundRow, describe = false): Promise<void> {
+    const edition: ShelvedEdition | null = await openEditionDialog(this.dialog, this.destroyRef, {
+      mode: 'look',
+      book: row.cover,
+      bookId: row.book.id,
+      hit: row.hit,
+      describe,
+    }).catch(() => null);
+    if (edition) this.shelved({ bookId: edition.id, status: 'owned', edition }, row);
+  }
+
+  private bookRow(book: FoundBook): FoundRow {
+    const exact = !!toIsbn13(this.term());
+    return {
+      key: book.id,
+      book,
+      slug: book.slug,
+      about: exact
+        ? about(book.authors, editionLine(book))
+        : about(book.authors, firstPublished(book.first_year)),
+      more:
+        book.edition_count > 1
+          ? $localize`:@@addBook.editionsHere:Na sajtu: ${book.edition_count}:count: izdanja`
+          : null,
+      cover: book,
+      exact,
+      hit: null,
+      resolve: null,
+    };
+  }
+
+  /** `stored`: the catalogue entry it became on this page. */
+  private hitRow(hit: LookupHit, stored: { id: string; slug: string } | null): FoundRow {
+    const id = hit.book_id ?? stored?.id ?? null;
+    const { title, authors, cover_url, original_title, first_year } = hit;
+    const first = firstPublished(first_year);
+    const cover = { title, authors, cover_url, cover_c1: null, cover_c2: null };
+    // an edition with a name of its own, or the one the ISBN names
+    const named = hit.exact || !!original_title;
+    return {
+      key: hit.id,
+      book: { ...cover, id },
+      slug: hit.slug ?? stored?.slug ?? null,
+      about: named
+        ? about(
+            authors,
+            editionLine({ publisher: hit.publisher, published_year: hit.year }),
+            languageName(hit.language, this.locale),
+          )
+        : about(authors, first),
+      more: original_title
+        ? $localize`:@@addBook.alsoKnownAs:Poznato i kao ${original_title}:title:` +
+          (first ? `, ${first}` : '')
+        : null,
+      cover: { ...cover, id: id ?? hit.id },
+      exact: hit.exact,
+      hit,
+      resolve: async () => (await this.store(hit))?.id ?? null,
+    };
   }
 
   private countAdded(status: ShelfStatus): number {
@@ -296,14 +348,13 @@ export class AddBook {
 
   /** Stores an outside hit in the catalogue (lookup-book); null after telling the reader why not. */
   private async store(hit: LookupHit): Promise<{ id: string; slug: string } | null> {
-    const key = hitKey(hit);
-    const known = this.stored().get(key);
+    const known = this.stored().get(hit.id);
     if (known) return known;
     this.importing.set(hit.id);
     try {
-      const result = await this.books.import(hit);
+      const result = await this.books.import(hit.id);
       if (result.ok) {
-        this.stored.update((map) => new Map(map).set(key, result.value));
+        this.stored.update((map) => new Map(map).set(hit.id, result.value));
         return result.value;
       }
       this.toasts.show(
@@ -322,4 +373,17 @@ function about(authors: string[], ...more: (string | number | null | undefined)[
   return [authors.join(', '), ...more].filter(Boolean).join(' · ');
 }
 
-const hitKey = (hit: LookupHit): string => `${hit.source}:${hit.id}`;
+const firstPublished = (year: number | null): string | null =>
+  year ? $localize`:@@addBook.firstPublished:prvi put objavljeno ${year}:year:` : null;
+
+/** One edition for each book: the one with the typed title, otherwise the most owned. */
+function onePerStory(books: readonly FoundBook[], typed: string): FoundBook[] {
+  const text = plainText(typed);
+  const shown = new Map<string, FoundBook>();
+  for (const book of books) {
+    const first = shown.get(book.story_id);
+    const better = first && !plainText(first.title).includes(text);
+    if (!first || (better && plainText(book.title).includes(text))) shown.set(book.story_id, book);
+  }
+  return [...shown.values()];
+}
