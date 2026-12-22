@@ -199,8 +199,10 @@ function olCandidate(doc: OlSearchDoc, query: string, lang: string): Candidate[]
   const typed =
     words.every((word) => plain(found?.title ?? '').includes(word)) &&
     !words.every((word) => plain(doc.title ?? '').includes(word));
+  // some Chinese editions say they are English
+  const legible = /[\p{Script=Latin}\p{Script=Cyrillic}\d]/u.test(found?.title ?? '');
   const expected = spoken
-    ? spoken === lang || spoken === 'en'
+    ? legible && (spoken === lang || spoken === 'en')
     : plain(found?.title ?? '').startsWith(plain(doc.title ?? ''));
   const fits = expected || typed || doc.edition_count === 1;
   const edition = found && fits ? found : null;

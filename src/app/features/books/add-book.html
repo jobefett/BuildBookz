@@ -108,7 +108,7 @@
             <span class="globe"><bb-globe-icon /></span>
             <div>
               <h2 id="add-outside" i18n="@@addBook.outside">Izvan našeg sajta</h2>
-              @if (nothingOutside() || outsideFailed()) {
+              @if ((nothingOutside() && !guesses().length) || outsideFailed()) {
                 <p i18n="@@addBook.outside.looked">Tražili smo i u Open Library.</p>
               } @else if (exact()) {
                 <p i18n="@@addBook.outside.exact">Tačno ovo izdanje, po ISBN-u.</p>
@@ -125,6 +125,21 @@
             </div>
             <small class="source" i18n="@@addBook.outside.source">Izvor: Open Library</small>
           </div>
+          @if (guesses().length) {
+            <p class="mt-4 max-w-[62ch]" i18n="@@addBook.maybe">
+              Naslov „{{ term() }}“ ne umemo da spojimo sa knjigom, ali se pominje uz ime
+              {{ guessedAuthor() }}. Ako je to neka od ovih knjiga, izaberi „U biblioteku“, pa
+              „Dodaj svoje izdanje“: tvoj naslov te tamo čeka već upisan.
+            </p>
+            <ul class="cards">
+              @for (row of guesses(); track row.key) {
+                <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
+              }
+            </ul>
+            @if (outer().length) {
+              <p class="mt-6" i18n="@@addBook.maybe.others">Ostalo što liči na tvoju pretragu:</p>
+            }
+          }
           @if (outer().length) {
             <ul class="cards">
               @for (row of outer(); track row.key) {
@@ -145,6 +160,8 @@
                 Pokušaj ponovo
               </button>
             </p>
+          } @else if (guesses().length) {
+            <!-- said above -->
           } @else if (nothingFound()) {
             <p class="mt-4 max-w-[62ch]" i18n="@@addBook.nothing">
               Nismo našli ništa za „{{ term() }}“. Probaj originalni naslov, samo prezime pisca ili

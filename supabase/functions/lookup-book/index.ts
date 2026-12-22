@@ -3,7 +3,7 @@
  * shared catalogue. Only signed-in readers may call it; it writes with the service role, which is
  * the only role allowed to write `books`.
  *
- * POST { action: 'search', query, lang, page? }    → { results: SearchHit[], hasMore }
+ * POST { action: 'search', query, lang, page? }    → { results, maybe: SearchHit[], hasMore }
  * POST { action: 'editions', work }                → { editions: Edition[] }
  * POST { action: 'preview', id }                   → { book: BookPreview }  (stores nothing)
  * POST { action: 'import', id }                    → { book: { id, slug } }
@@ -137,13 +137,13 @@ const store: BookStore = {
   async knownTitle(key) {
     const { data, error } = await admin
       .from('title_lookups')
-      .select('original_title, author, checked_at')
+      .select('original_title, author, work_id, checked_at')
       .eq('title', key)
       .maybeSingle();
     if (error) throw error;
     if (!data) return undefined;
-    if (data.original_title && data.author) {
-      return { original_title: data.original_title, author: data.author };
+    if (data.author) {
+      return { original_title: data.original_title, author: data.author, work: data.work_id };
     }
     return Date.now() - Date.parse(data.checked_at) < ASK_AGAIN_MS ? null : undefined;
   },
@@ -152,6 +152,7 @@ const store: BookStore = {
       title: key,
       original_title: known?.original_title ?? null,
       author: known?.author ?? null,
+      work_id: known?.work ?? null,
       checked_at: new Date().toISOString(),
     });
     if (error) throw error;

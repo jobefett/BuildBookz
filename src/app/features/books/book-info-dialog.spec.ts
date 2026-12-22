@@ -42,7 +42,11 @@ describe('BookInfoDialog', () => {
     expect(text).toContain('Prvi put objavljeno 1992.');
     expect(text).toContain('37 izdanja u Open Library.');
     expect(text).toContain('Naučna fantastika');
-    expect(text).toContain('Mars, the red planet.');
+    // the description is in another language than the page: folded, and named so
+    const description = el.querySelector('details')!;
+    expect(description.open).toBe(false);
+    expect(description.querySelector('summary')?.textContent).toBe('Originalni opis');
+    expect(description.textContent).toContain('Mars, the red planet.');
     expect(el.querySelector('img:not(.other)')?.getAttribute('src')).toContain('/5-M.jpg');
     expect(el.querySelector('a')?.href).toBe('https://openlibrary.org/works/OL2W');
     press('Želim');

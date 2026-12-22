@@ -38,9 +38,12 @@ import {
   type AskWikimedia,
   type KnownTitle,
   type Mention,
-  askWikidata,
+  amongWorksBy,
   askWikipedia,
+  namedAlike,
+  namedSo,
   titleKey,
+  writerAmong,
 } from './titles.ts';
 
 /** Open Library pages are slow and get less relevant; ten pages are a hundred works. */
@@ -240,6 +243,11 @@ export type SearchHit = Candidate & {
 /** One page of search results; `hasMore` when the next page has more. */
 export interface SearchPage {
   results: SearchHit[];
+  /**
+   * Nobody says which book the typed title is, but articles about their author name it: that
+   * author's books, for the reader to recognise theirs. Only on the first page.
+   */
+  maybe: SearchHit[];
   hasMore: boolean;
 }
 
@@ -254,27 +262,36 @@ export async function search(
   const isbn = toIsbn13(query);
   if (isbn) {
     const found = page === 1 ? await searchIsbn(deps, isbn) : [];
-    return { results: await markStored(deps.store, found), hasMore: false };
+    return { results: await markStored(deps.store, found), maybe: [], hasMore: false };
   }
   const asked = searchOpenLibrary(deps.fetch, query, lang, page, PAGE_SIZE).catch(() => null);
-  const [found, known] = await Promise.all([
+  const [found, answer] = await Promise.all([
     asked,
     page === 1
       ? bookKnownAs(deps, query, lang, asked).catch((error) => {
           console.warn('lookup-book could not look up a title', error);
-          return null;
+          return NOTHING;
         })
-      : null,
+      : NOTHING,
   ]);
+  const { book: known, maybe } = answer;
   if (!found && !known) throw new LookupError('upstream');
-  const candidates = dedupeCandidates([...(known ? [known] : []), ...(found?.candidates ?? [])]);
+  // a book called exactly as typed comes before those that only have the words
+  const ours = [...(found?.candidates ?? [])].sort(
+    (a, b) => Number(isCalled(b, query)) - Number(isCalled(a, query)),
+  );
+  const candidates = dedupeCandidates([...(known ? [known] : []), ...ours]);
   // the reader typed a title the hit does not carry: say why it is there
   const typed = plain(query);
   const knownAs =
     known && ![known.title, known.original_title].some((title) => plain(title ?? '') === typed)
       ? query.trim().replace(/^./u, (first) => first.toUpperCase())
       : null;
-  const hits = await markStored(deps.store, candidates);
+  const other = maybe.filter(({ id }) => !candidates.some((c) => c.id === id));
+  const [hits, guesses] = await Promise.all([
+    markStored(deps.store, candidates),
+    markStored(deps.store, dedupeCandidates(other)),
+  ]);
   const first = knownAs ? hits.find((hit) => hit.id === known?.id) : undefined;
   if (first) {
     first.known_as = knownAs;
@@ -289,6 +306,7 @@ export async function search(
   }
   return {
     results: hits,
+    maybe: guesses,
     hasMore: page < MAX_PAGE && page * PAGE_SIZE < (found?.total ?? 0),
   };
 }
@@ -300,63 +318,173 @@ async function searchIsbn(deps: LookupDeps, isbn: string): Promise<Candidate[]> 
   return found ? [found] : [];
 }
 
+/** What the other sources say about a typed title. */
+interface Answer {
+  /** The book it belongs to, as Open Library has it. */
+  book: Candidate | null;
+  /** Books by an author whose articles name the title, when nobody says which one it is. */
+  maybe: Candidate[];
+}
+const NOTHING: Answer = { book: null, maybe: [] };
+
 /**
- * The book a title in another language belongs to, as Open Library has it. Wikidata is asked
- * first; Wikipedia only when Open Library found nothing that carries the typed words either.
- * Null also for a title Open Library knows itself.
+ * The book a title in another language belongs to. Wikidata is asked for exactly that name; the
+ * looser ways only when Open Library found nothing the reader can mean either. Nothing for a
+ * title Open Library knows itself.
  */
 async function bookKnownAs(
   deps: LookupDeps,
   query: string,
   lang: string,
   asked: Promise<{ candidates: Candidate[] } | null>,
-): Promise<Candidate | null> {
+): Promise<Answer> {
   const { store } = deps;
   const key = titleKey(query);
-  if (key.length < 3) return null;
+  if (key.length < 3) return NOTHING;
   let known = await store.knownTitle(key);
   if (known === undefined) {
-    known = await askWikidata(deps.wikimedia, query);
+    known = await namedSo(deps.wikimedia, query);
     if (!known) {
       const found = await asked;
       // it does not answer: the title is looked up again next time
-      if (!found) return null;
-      const book = found.candidates.some((c) => carries(c, query))
-        ? null
-        : await mentionedBook(deps, query, lang);
-      const author = book?.authors[0];
-      const title = book?.original_title ?? book?.title;
-      await store.rememberTitle(key, title && author ? { original_title: title, author } : null);
-      return book;
+      if (!found) return NOTHING;
+      if (!found.candidates.some((c) => isMeant(c, query))) {
+        const answer = await looselyKnown(deps, query, lang);
+        if (answer && 'id' in answer) {
+          const title = answer.original_title ?? answer.title;
+          const author = answer.authors[0];
+          await store.rememberTitle(key, { original_title: title, author, work: answer.work });
+          return { book: answer, maybe: [] };
+        }
+        known = answer;
+      }
     }
     await store.rememberTitle(key, known);
   }
-  if (!known || plain(known.original_title) === plain(query)) return null;
+  if (!known) return NOTHING;
+  if (!known.original_title) return { book: null, maybe: await booksBy(deps, known.author, lang) };
+  if (plain(known.original_title) === plain(query)) return NOTHING;
+  const book = await inOpenLibrary(deps, known, lang);
+  if (!book) return { book, maybe: await booksBy(deps, known.author, lang) };
+  // "Ostatnie życzenie": the reader may know it better as "The Last Wish"
+  const other = isCalled(book, known.original_title) ? book.original_title : known.original_title;
+  return { book: { ...book, original_title: other }, maybe: [] };
+}
 
-  const { original_title, author } = known;
-  const text = `${original_title} ${author}`;
-  const { candidates } = await searchOpenLibrary(deps.fetch, text, lang, 1, 5);
+/** A title nobody has under exactly that name: the book, or what is known about it. */
+async function looselyKnown(
+  deps: LookupDeps,
+  query: string,
+  lang: string,
+): Promise<KnownTitle | Candidate | null> {
+  const ask = deps.wikimedia;
+  // one of them may be busy while the other knows
+  const [alike, articles] = await Promise.allSettled([
+    namedAlike(ask, query),
+    askWikipedia(ask, query),
+  ]);
+  if (alike.status === 'fulfilled' && alike.value) return alike.value;
+  if (articles.status === 'rejected') throw articles.reason;
+  const { mentions, about } = articles.value;
+  const authors = about.slice(0, MOST_ARTICLES);
+  const [mentioned, theirs] = await Promise.all([
+    mentionedBook(deps, mentions, query, lang),
+    amongWorksBy(ask, authors, query),
+  ]);
+  if (mentioned ?? theirs) return mentioned ?? theirs;
+  if (alike.status === 'rejected') throw alike.reason;
+  // one word is named in too many articles to say anything about their authors
+  const writer = tellingWords(query).length > 1 ? await writerAmong(ask, authors) : null;
+  return writer ? { original_title: null, author: writer, work: null } : null;
+}
+/** Articles whose subjects may be the author. */
+const MOST_ARTICLES = 16;
+const tellingWords = (query: string) =>
+  titleKey(query)
+    .split(' ')
+    .filter((word) => word.length > 2);
+
+/** The work a source knows by its title and author, or by its id, in Open Library. */
+async function inOpenLibrary(
+  deps: LookupDeps,
+  { original_title, author, work }: KnownTitle,
+  lang: string,
+): Promise<Candidate | null> {
+  const title = original_title ?? '';
+  const named = work ? await workOf(deps, work, lang) : null;
+  if (named && agrees(named, title, author)) return named;
+  const { candidates } = await searchOpenLibrary(deps.fetch, `${title} ${author}`, lang, 1, 5);
   const byAuthor = candidates.filter((c) =>
     c.authors.some((name) => plain(name) === plain(author)),
   );
-  return (
-    byAuthor.find((c) => isCalled(c, original_title)) ??
+  const book =
+    byAuthor.find((c) => isCalled(c, title)) ??
     byAuthor[0] ??
     // a name in another script ("Михаил Булгаков"): only a work many publishers printed
-    candidates.find((c) => (c.editions ?? 0) >= 20) ??
+    candidates.find(isWidelyPrinted);
+  if (!book) return null;
+  const readable = book.language === lang || book.language === 'en' || !book.work;
+  return readable ? book : ((await workOf(deps, book.work as string, lang)) ?? book);
+}
+
+/** Links between the sites are sometimes wrong: the title or the author has to be the same. */
+function agrees(book: Candidate, title: string, author: string): boolean {
+  const names = plain(author)
+    .split(' ')
+    .filter((name) => name.length > 2);
+  return (
+    isCalled(book, title) ||
+    book.authors.some((name) => names.some((each) => plain(name).split(' ').includes(each))) ||
+    // "村上春樹" cannot be compared
+    !book.authors.some((name) => /\p{Script=Latin}/u.test(name))
+  );
+}
+
+/** A work by its id, shown by an edition in the reader's language, otherwise by an English one. */
+async function workOf(deps: LookupDeps, work: string, lang: string): Promise<Candidate | null> {
+  const languages = [...new Set([lang, 'en'])];
+  const pages = await Promise.all(
+    languages.map((each) =>
+      searchOpenLibrary(deps.fetch, `key:/works/${work}`, each, 1, 1).catch(() => null),
+    ),
+  );
+  const books = pages.map((page) => page?.candidates[0]);
+  return (
+    books.find((book, index) => book && book.language === languages[index]) ??
+    books.find((book) => !!book) ??
     null
   );
 }
 
+/** How many books of an author are offered when the title itself is not known. */
+const MAYBE = 9;
+
+async function booksBy(deps: LookupDeps, author: string, lang: string): Promise<Candidate[]> {
+  const text = `author:"${author.replace(/["\\]/g, ' ')}"`;
+  const { candidates } = await searchOpenLibrary(deps.fetch, text, lang, 1, 20);
+  return candidates.sort(mostPrinted).slice(0, MAYBE);
+}
+
 const titlesOf = (c: Candidate) => [c.title, c.original_title ?? ''].map(plain);
 const isCalled = (c: Candidate, title: string) => titlesOf(c).includes(plain(title));
-/** Every typed word is in the hit's titles or authors. */
-const carries = (c: Candidate, query: string) => {
-  const words = [...titlesOf(c), ...c.authors.map(plain)].join(' ').split(' ');
-  return plain(query)
-    .split(' ')
-    .every((word) => words.includes(word));
+/**
+ * Whether the reader can mean this hit: it is called so (or begins so, while they type), or it
+ * has all the words they typed in its titles and authors. Without the author's name that says too
+ * little ("Životinjska farma" is not "Srpska životinjska farma"), except for several words of a
+ * work many publishers printed ("potter stone").
+ */
+const isMeant = (c: Candidate, query: string) => {
+  const typed = plain(query);
+  const bare = (title: string) => title.replace(/^(the|an?) /, '');
+  if (titlesOf(c).some((title) => title && bare(title).startsWith(bare(typed)))) return true;
+  const words = typed.split(' ');
+  const names = c.authors.flatMap((name) => plain(name).split(' '));
+  const all = [...names, ...titlesOf(c).join(' ').split(' ')];
+  const telling =
+    words.some((word) => names.includes(word)) || (words.length > 1 && isWidelyPrinted(c));
+  return telling && words.every((word) => all.includes(word));
 };
+const isWidelyPrinted = (c: Candidate) => (c.editions ?? 0) >= 20;
 const mostPrinted = (a: Candidate, b: Candidate) => (b.editions ?? 0) - (a.editions ?? 0);
 
 /** Questions to Open Library about one title that Wikipedia mentions. */
@@ -365,22 +493,22 @@ const MENTIONS_CHECKED = 3;
 /** The book a Wikipedia article means by the typed title, when Open Library has it. */
 async function mentionedBook(
   deps: LookupDeps,
+  mentions: Mention[],
   query: string,
   lang: string,
 ): Promise<Candidate | null> {
-  let left = MENTIONS_CHECKED;
-  const checked = new Set<string>();
-  for (const round of [0, 1] as const) {
-    for (const mention of await askWikipedia(deps.wikimedia, query, round)) {
-      const key = plain(mention.original ?? `${mention.names.join(' ')} ${mention.year}`);
-      if (checked.has(key)) continue;
-      if (!left--) return null;
-      checked.add(key);
-      const book = await bookOf(deps.fetch, mention, query, lang);
-      if (book) return book;
-    }
-  }
-  return null;
+  const different = new Map(
+    mentions.map((mention) => [
+      plain(mention.original ?? `${mention.names.join(' ')} ${mention.year}`),
+      mention,
+    ]),
+  );
+  const books = await Promise.all(
+    [...different.values()]
+      .slice(0, MENTIONS_CHECKED)
+      .map((mention) => bookOf(deps.fetch, mention, query, lang)),
+  );
+  return books.find((book) => !!book) ?? null;
 }
 
 /**
@@ -397,7 +525,8 @@ async function bookOf(
   const apart = (c: Candidate) => (year && c.first_year ? Math.abs(c.first_year - year) : 99);
   const wrote = (c: Candidate, name: string) => c.authors.some((a) => plain(a) === plain(name));
   if (original) {
-    const text = `title:"${plain(original)}"`;
+    // with its apostrophe: "childhood s end" finds nothing
+    const text = `title:"${original.replace(/["\\]/g, ' ')}"`;
     const { candidates } = await searchOpenLibrary(fetchFn, text, lang, 1, 5);
     return (
       candidates

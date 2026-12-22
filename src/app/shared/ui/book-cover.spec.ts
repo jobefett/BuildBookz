@@ -41,8 +41,10 @@ describe('BookCover', () => {
   it('draws the cover in the colours of the book', async () => {
     const { host } = await setup({ ...BOOK, cover_c1: '#162b4d', cover_c2: '#e2783a' });
     expect(host.style.getPropertyValue('--c1')).toBe('#162b4d');
-    expect(host.style.getPropertyValue('--c2')).toBe('#e2783a');
-    expect(host.style.getPropertyValue('--on')).toBe('#fbfaf8');
+    const { style } = host.querySelector<HTMLElement>('bb-drawn-cover')!;
+    expect(style.getPropertyValue('--c1')).toBe('#162b4d');
+    expect(style.getPropertyValue('--c2')).toBe('#e2783a');
+    expect(style.getPropertyValue('--on')).toBe('#fbfaf8');
   });
 
   it('draws a cover when the image fails to load', async () => {

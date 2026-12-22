@@ -174,26 +174,26 @@ export class AddBook {
   protected readonly local = computed<FoundRow[]>(() => {
     const books = onePerStory(this.catalogue.items(), this.term());
     const stories = new Set(books.map((book) => book.story_id));
-    const known = this.hits().filter((hit) => hit.story_id && !stories.has(hit.story_id));
+    const known = this.hits().filter(
+      (hit) => hit.story_id && !hit.maybe && !stories.has(hit.story_id),
+    );
     return [
       ...books.map((book) => this.bookRow(book)),
       ...known.map((hit) => this.hitRow(hit, null)),
     ];
   });
   /** Outside hits nobody has here, with the catalogue book they became on this page. */
-  protected readonly outer = computed<FoundRow[]>(() => {
-    const stored = this.stored();
-    return this.hits()
-      .filter((hit) => !hit.story_id)
-      .map((hit) => this.hitRow(hit, stored.get(hit.id) ?? null));
-  });
+  protected readonly outer = computed(() => this.outsideRows((hit) => !hit.story_id && !hit.maybe));
+  /** Books by the author whose articles name the typed title, which nobody can place. */
+  protected readonly guesses = computed(() => this.outsideRows((hit) => !!hit.maybe));
+  protected readonly guessedAuthor = computed(() => this.guesses()[0]?.hit?.authors[0] ?? null);
   /** For the light of the book under the pointer. */
   protected readonly localBooks = computed(() => this.local().map((row) => row.cover));
   protected readonly exact = computed(() => this.outer().some((row) => row.exact));
 
   protected readonly shelf = shelfLookup(() => [
     ...this.local().flatMap(({ book }) => (book.id ? [book.id] : [])),
-    ...this.outer().flatMap(({ book }) => (book.id ? [book.id] : [])),
+    ...[...this.guesses(), ...this.outer()].flatMap(({ book }) => (book.id ? [book.id] : [])),
   ]);
 
   /** The books put on the shelf or the wishlist since the page was opened, the last one first. */
@@ -286,7 +286,8 @@ export class AddBook {
 
   /** The title for the reader's own edition: one we found the book by, or did not find at all. */
   protected suggested(row: FoundRow): string | null {
-    return row.hit?.known_as ?? this.missed();
+    const typed = row.hit?.maybe ? this.term() : this.missed();
+    return row.hit?.known_as ?? (typed && typed[0].toUpperCase() + typed.slice(1));
   }
 
   protected shelved({ bookId, status, edition }: ShelfActionChange, row: FoundRow): void {
@@ -335,6 +336,13 @@ export class AddBook {
       hit: null,
       resolve: null,
     };
+  }
+
+  private outsideRows(which: (hit: LookupHit) => boolean): FoundRow[] {
+    const stored = this.stored();
+    return this.hits()
+      .filter(which)
+      .map((hit) => this.hitRow(hit, stored.get(hit.id) ?? null));
   }
 
   /** `stored`: the catalogue entry it became on this page. */

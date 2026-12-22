@@ -1,11 +1,16 @@
 /**
  * Titles in other languages. Open Library finds "Zadužbina" only when it knows an edition called
- * so. Two sources know more:
- *  - Wikidata has the names of many books in every language and describes each one as "1951 novel
- *    by Isaac Asimov", which is enough to search Open Library again;
- *  - Wikipedia in the languages of the region mentions translated titles in passing, as
- *    "Plamen nad ponorom (A Fire Upon the Deep, 1992)" or "Kim Stanley Robinson, Crveni Mars
- *    1992". Such a mention is only a hint: the caller looks for the book in Open Library.
+ * so. Nothing here knows any title by itself; two sources are asked, in this order:
+ *  1. Wikidata has the names of works in every language, who wrote them, what a film was made
+ *     from, and often the work's id in Open Library: first the exact name (`namedSo`);
+ *  2. then a name that differs a little (`namedAlike`): "Klanica pet" and "Klaonica pet",
+ *     "Povest" and "Povijest", other small words or another order;
+ *  3. Wikipedia in the languages of the region mentions translated titles in passing
+ *     (`askWikipedia`), as "Plamen nad ponorom (A Fire Upon the Deep, 1992)". Such a mention is
+ *     only a hint: the caller looks for the book in Open Library;
+ *  4. and an article that mentions the title is often about its author, whose works Wikidata
+ *     knows under related names (`amongWorksBy`). When none of them fits, the author alone is
+ *     still worth telling (`writerAmong`).
  *
  * Both are Wikimedia sites. They allow a client that says whose it is about 200 questions a
  * minute (one that does not, 10), so the caller remembers every answer.
@@ -13,10 +18,13 @@
 import { plain, toCyrillic, toLatin } from './normalize.ts';
 import { type Fetch, getJson } from './sources.ts';
 
-/** A book under its original (or English) title. */
+/** What was found out about a title. */
 export interface KnownTitle {
-  original_title: string;
+  /** The original (or English) title; null when only the author is known. */
+  original_title: string | null;
   author: string;
+  /** The work in Open Library, when the source names it. */
+  work: string | null;
 }
 
 /** What a Wikipedia article says next to a title. */
@@ -28,6 +36,13 @@ export interface Mention {
   names: string[];
 }
 
+/** What the Wikipedias of the region know about a title. */
+export interface Articles {
+  mentions: Mention[];
+  /** The Wikidata items of the articles that name it, those in more languages first. */
+  about: string[];
+}
+
 /** Asks a Wikimedia site; throws when it does not answer or refuses. */
 export type AskWikimedia = <T>(host: string, params: Record<string, string>) => Promise<T | null>;
 
@@ -35,6 +50,9 @@ export type AskWikimedia = <T>(host: string, params: Record<string, string>) => 
 const TIMEOUT_MS = 2500;
 /** After a refusal without a time to wait. */
 const PAUSE_MS = 60_000;
+/** The search of a Wikimedia site is busy for a moment now and then. */
+const BUSY = /too-busy/;
+const BUSY_MS = 400;
 
 /**
  * Questions to Wikimedia that name the site they come from, as its rules ask. After "too many
@@ -50,7 +68,7 @@ export function wikimedia(fetchFn: Fetch, site: string): AskWikimedia {
     }
     return response;
   };
-  return async <T>(host: string, params: Record<string, string>) => {
+  const ask = async <T>(host: string, params: Record<string, string>, again = true) => {
     if (Date.now() < quietUntil) throw new Error(`${host} asked us to wait`);
     const url = new URL(`https://${host}/w/api.php`);
     url.search = new URLSearchParams({ format: 'json', formatversion: '2', ...params }).toString();
@@ -58,138 +76,356 @@ export function wikimedia(fetchFn: Fetch, site: string): AskWikimedia {
       timeout: TIMEOUT_MS,
       agent: `BuildBookz/1.0 (${site})`,
     });
-    if (data?.error) throw new Error(`${host} answered ${data.error.code}`);
+    const refused = data?.error?.code ?? (data?.error ? 'an error' : null);
+    if (refused && again && BUSY.test(refused)) {
+      await new Promise((resolve) => setTimeout(resolve, BUSY_MS));
+      return ask<T>(host, params, false);
+    }
+    if (refused) throw new Error(`${host} answered ${refused}`);
     return data;
   };
+  return (host, params) => ask(host, params);
 }
 
 /** The key a typed title is remembered by: Latin letters, no accents, case or punctuation. */
 export const titleKey = (title: string): string => plain(toLatin(title)).slice(0, 200);
 
+/** The words of a title, lower case, with their accents. */
+const wordsOf = (title: string): string[] =>
+  title
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+
+type Script = 'latin' | 'cyrillic';
+const written = (text: string, script: Script) =>
+  script === 'latin' ? toLatin(text) : toCyrillic(text);
+
 /** The title as a phrase, in both scripts when it can be Serbian. */
-function phrases(title: string, scripts: readonly ('latin' | 'cyrillic')[]): string {
+function phrases(title: string, scripts: readonly Script[]): string {
   const clean = title.replace(/["\\\s]+/g, ' ').trim();
-  const written = scripts.map((script) =>
-    script === 'latin' ? toLatin(clean) : toCyrillic(clean),
-  );
-  return [...new Set(written)].map((text) => `"${text}"`).join(' OR ');
+  return [...new Set(scripts.map((script) => `"${written(clean, script)}"`))].join(' OR ');
 }
+
+// ---------------------------------------------------------------------------
+// Names that differ a little
+// ---------------------------------------------------------------------------
+
+/** Words that say something: not "i", "u", "na", "iz"; a number does. */
+const says = (word: string) => word.length > 2 || /\d/.test(word);
+/** How many letters may differ. */
+const slips = (word: string) => (word.length > 5 ? 2 : word.length > 3 ? 1 : 0);
+/** "povijest" and "povest", "lijeva" and "leva" are the same word. */
+const sound = (word: string) => word.replace(/i?je/g, 'e');
+
+/** How many letters to change to get from one word to the other. */
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+/**
+ * How well two titles agree, from 0 to 1: the share of the longer one's words that the other
+ * has too, small words left out, each perhaps spelled a little differently.
+ */
+export function likeness(a: string, b: string): number {
+  const [left, right] = [a, b].map((title) => titleKey(title).split(' ').filter(says).map(sound));
+  if (!left.length || !right.length) return 0;
+  const free = [...right];
+  let same = 0;
+  for (const word of left) {
+    const near = free
+      .map((other, index) => ({ index, apart: distance(word, other) }))
+      .filter(({ apart, index }) => apart <= Math.min(slips(word), slips(free[index])))
+      .sort((x, y) => x.apart - y.apart)[0];
+    if (!near) continue;
+    free.splice(near.index, 1);
+    same++;
+  }
+  return same / Math.max(left.length, right.length);
+}
+
+/** The words of a title for a search that forgives as much as `likeness` does. */
+const forgiving = (title: string, script: Script): string[] =>
+  wordsOf(title)
+    .filter(says)
+    .map((word) => {
+      const letters = slips(word);
+      return written(word, script) + (letters && !/\d/.test(word) ? `~${letters}` : '');
+    });
 
 // ---------------------------------------------------------------------------
 // Wikidata
 // ---------------------------------------------------------------------------
 
-const BOOK =
-  /\b(novels?|novella|books?|plays?|poems?|poetry|stor(y|ies)|fables?|fairy tales?|tragedy|comedy|epic|trilogy|memoir|essays?)\b/i;
+const WIKIDATA = 'www.wikidata.org';
+/** Items with an author, or made from another work; scholarly articles have authors as well. */
+const WORK = 'haswbstatement:P50|P144 -haswbstatement:P31=Q13442814';
 const NOT_BOOK =
-  /\b(film|movie|television|tv|album|song|opera|ballet|musical|character|game|painting|teleplay)\b/i;
-/** "novel by the Russian author Mikhail Bulgakov, published in 1967" → "Mikhail Bulgakov" */
-const BY =
-  /\bby\s+(?:[\p{Ll}-]+\s+|\p{Lu}\p{Ll}+\s+(?=(?:writer|author|novelist|playwright|poet)\s))*(\p{Lu}[^,;()]*?)(?=\s+(?:published|first|from|about|that|written|set|in)\b|[,;()]|$)/u;
-/** Items that are a literary or written work, a novel, a book, a series of books, a story, a play. */
-const WRITTEN = ['Q7725634', 'Q47461344', 'Q8261', 'Q571', 'Q277759', 'Q49084', 'Q149537', 'Q25379']
-  .map((kind) => `P31=${kind}`)
-  .join('|');
-/** How many of the found items are compared by their names. */
-const COMPARED = 8;
+  /\b(film|movie|television|tv|anime|album|song|opera|ballet|musical|character|game|painting|teleplay|episode)\b/i;
+/** Names in these languages are compared; all of Wikidata's would be a very large answer. */
+const LANGUAGES =
+  'mul|en|sr|sr-ec|sr-el|hr|sh|bs|sl|mk|bg|ru|uk|cs|sk|pl|hu|ro|sq|el|tr|de|fr|es|it|pt|nl|sv|da|nb|fi';
+/** A work made from a work made from a book. */
+const STEPS = 2;
 
-interface WikidataPage {
+interface Found {
   title: string;
   index: number;
   entityterms?: { label?: string[]; description?: string[] };
 }
-interface WikidataNames {
-  entities?: Record<
-    string,
-    {
-      labels?: Record<string, { value: string }>;
-      aliases?: Record<string, { value: string }[]>;
-    }
-  >;
+interface Claim {
+  mainsnak?: { datavalue?: { value?: string | { id?: string } } };
+}
+interface Entity {
+  labels?: Record<string, { value: string }>;
+  aliases?: Record<string, { value: string }[]>;
+  claims?: Record<string, Claim[]>;
+}
+
+/** The works a search finds, books before films and the like, otherwise in the order given. */
+async function worksFound(
+  ask: AskWikimedia,
+  search: string,
+  options: Record<string, string> = {},
+): Promise<string[]> {
+  const found = await ask<{ query?: { pages?: Found[] } }>(WIKIDATA, {
+    action: 'query',
+    generator: 'search',
+    gsrsearch: search,
+    gsrlimit: '50',
+    prop: 'entityterms',
+    wbetterms: 'description',
+    wbetlanguage: 'en',
+    ...options,
+  });
+  const other = ({ entityterms }: Found) =>
+    Number(NOT_BOOK.test(entityterms?.description?.[0] ?? ''));
+  return (found?.query?.pages ?? [])
+    .sort((a, b) => other(a) - other(b) || a.index - b.index)
+    .map(({ title }) => title);
+}
+
+async function entities(
+  ask: AskWikimedia,
+  ids: string[],
+  props: string,
+  languages = LANGUAGES,
+): Promise<Record<string, Entity>> {
+  if (!ids.length) return {};
+  const answer = await ask<{ entities?: Record<string, Entity> }>(WIKIDATA, {
+    action: 'wbgetentities',
+    ids: ids.slice(0, 50).join('|'),
+    props,
+    languages,
+  });
+  return answer?.entities ?? {};
+}
+
+/** What is added to a name to tell it apart: "Замак (роман)". */
+const ADDED = /\s*\([^()]*\)\s*$/;
+/** Every name of an item, without such additions. */
+const namesOf = ({ labels = {}, aliases = {} }: Entity): string[] =>
+  [...Object.values(labels), ...Object.values(aliases).flat()].map(({ value }) =>
+    value.replace(ADDED, ''),
+  );
+
+/** How many of the items with the right name are looked at closely. */
+const CLOSELY = 3;
+
+/**
+ * The book one of these items is, or was made from, under its English (or original) title. A
+ * translation or an edition stands for its work; a film, a play or a radio drama for the book it
+ * was made from. An item that names its work in Open Library comes first: that is a book for sure.
+ */
+async function bookOfItems(
+  ask: AskWikimedia,
+  ids: string[],
+  steps = STEPS,
+): Promise<KnownTitle | null> {
+  const looked = ids.slice(0, CLOSELY);
+  const items = await entities(ask, looked, 'claims|labels', 'en|mul');
+  const books = looked.map((id) => {
+    const values = (property: string) =>
+      (items[id]?.claims?.[property] ?? []).flatMap(({ mainsnak }) => {
+        const value = mainsnak?.datavalue?.value;
+        return (typeof value === 'string' ? value : value?.id) ?? [];
+      });
+    const { en, mul } = items[id]?.labels ?? {};
+    return {
+      title: (en ?? mul)?.value.replace(ADDED, ''),
+      author: values('P50')[0],
+      // "edition or translation of"; "based on" for a film, not for a novel with a model
+      source: values('P629')[0] ?? (values('P50').length ? undefined : values('P144')[0]),
+      work: values('P648').find((value) => /^OL\d+W$/.test(value)) ?? null,
+    };
+  });
+  const book =
+    books.find(({ work, author }) => work && author) ??
+    books.find(({ author, source }) => source || author);
+  if (!book) return null;
+  if (!book.work && book.source && steps) return bookOfItems(ask, [book.source], steps - 1);
+  if (!book.title || !book.author) return null;
+  const { en, mul } =
+    (await entities(ask, [book.author], 'labels', 'en|mul'))[book.author]?.labels ?? {};
+  const author = (en ?? mul)?.value;
+  return author ? { original_title: book.title, author, work: book.work } : null;
+}
+
+/** The book whose name agrees with the title this much, the best first. */
+async function bestNamed(
+  ask: AskWikimedia,
+  ids: string[],
+  title: string,
+  least: number,
+): Promise<KnownTitle | null> {
+  if (!ids.length) return null;
+  const items = await entities(ask, ids, 'labels|aliases');
+  const alike = ids
+    .slice(0, 50)
+    .map((id) => ({
+      id,
+      like: Math.max(0, ...namesOf(items[id] ?? {}).map((name) => likeness(name, title))),
+    }))
+    .filter(({ like }) => like >= least)
+    .sort((a, b) => b.like - a.like);
+  const best = alike.filter(({ like }) => like === alike[0].like).map(({ id }) => id);
+  return best.length ? bookOfItems(ask, best) : null;
 }
 
 /**
- * Asks Wikidata which book a title in any language names; null when it knows none. Throws when
- * Wikidata did not answer (or refused), so that nothing wrong is remembered.
+ * The book called exactly so in some language, the best known one of several; null when
+ * Wikidata has none. Like everything here it throws when the site did not answer (or refused),
+ * so that nothing wrong is remembered.
  */
-export async function askWikidata(ask: AskWikimedia, title: string): Promise<KnownTitle | null> {
+export async function namedSo(ask: AskWikimedia, title: string): Promise<KnownTitle | null> {
   const key = titleKey(title);
   if (!key) return null;
-  const host = 'www.wikidata.org';
-  const found = await ask<{ query?: { pages?: WikidataPage[] } }>(host, {
-    action: 'query',
-    generator: 'search',
-    // the names of an item in all languages
-    gsrsearch: `${phrases(title, ['latin', 'cyrillic'])} haswbstatement:${WRITTEN}`,
-    gsrlimit: '20',
-    prop: 'entityterms',
-    wbetterms: 'label|description',
-    wbetlanguage: 'en',
-  });
-  const books = (found?.query?.pages ?? [])
-    .sort((a, b) => a.index - b.index)
-    .flatMap(({ title: id, entityterms }) => {
-      const label = entityterms?.label?.[0];
-      const about = entityterms?.description?.[0] ?? '';
-      const author = about.match(BY)?.[1]?.trim();
-      return label && author && BOOK.test(about) && !NOT_BOOK.test(about)
-        ? [{ id, original_title: label, author }]
-        : [];
-    })
-    .slice(0, COMPARED);
-  if (!books.length) return null;
+  const search = `${phrases(title, ['latin', 'cyrillic'])} ${WORK}`;
+  const ids = await worksFound(ask, search, { gsrsort: 'incoming_links_desc' });
+  const items = await entities(ask, ids, 'labels|aliases');
+  const same = ids.filter((id) => namesOf(items[id] ?? {}).some((name) => titleKey(name) === key));
+  return same.length ? bookOfItems(ask, same) : null;
+}
 
-  // the search also finds longer titles ("Foundation and Empire"): take the one called exactly so
-  const names = await ask<WikidataNames>(host, {
+/** The book whose name in some language differs from the title only a little. */
+export async function namedAlike(ask: AskWikimedia, title: string): Promise<KnownTitle | null> {
+  const words = forgiving(title, 'latin');
+  // one short word is like too many others
+  if (!words.length || (words.length === 1 && words[0].length < 7)) return null;
+  const found = await Promise.all(
+    (['latin', 'cyrillic'] as const).map((script) =>
+      worksFound(ask, `${forgiving(title, script).join(' ')} ${WORK}`, { gsrlimit: '20' }),
+    ),
+  );
+  return bestNamed(ask, [...new Set(found.flat())], title, 1);
+}
+
+/** A work by one of these authors that is called something like the title. */
+export async function amongWorksBy(
+  ask: AskWikimedia,
+  authors: string[],
+  title: string,
+): Promise<KnownTitle | null> {
+  const words = [...forgiving(title, 'latin'), ...forgiving(title, 'cyrillic')];
+  if (!authors.length || !words.length) return null;
+  const by = authors.map((id) => `P50=${id}`).join('|');
+  const ids = await worksFound(ask, `(${words.join(' OR ')}) haswbstatement:${by}`, {
+    gsrlimit: '30',
+  });
+  return bestNamed(ask, ids, title, 0.6);
+}
+
+const WRITER =
+  /\b(writer|author|novelist|poet|playwright|dramatist|essayist|philosopher|historian|journalist|screenwriter)\b/i;
+
+/** The first writer among these items, by their name in English. */
+export async function writerAmong(ask: AskWikimedia, ids: string[]): Promise<string | null> {
+  if (!ids.length) return null;
+  const items = await ask<{
+    entities?: Record<string, Entity & { descriptions?: Record<string, { value: string }> }>;
+  }>(WIKIDATA, {
     action: 'wbgetentities',
-    ids: books.map(({ id }) => id).join('|'),
-    props: 'labels|aliases',
+    ids: ids.join('|'),
+    props: 'labels|descriptions',
+    languages: 'en|mul',
   });
-  const book = books.find(({ id }) => {
-    const { labels = {}, aliases = {} } = names?.entities?.[id] ?? {};
-    return [...Object.values(labels), ...Object.values(aliases).flat()].some(
-      ({ value }) => titleKey(value) === key,
-    );
-  });
-  return book ? { original_title: book.original_title, author: book.author } : null;
+  const writer = ids
+    .map((id) => items?.entities?.[id])
+    .find((item) => WRITER.test(item?.descriptions?.['en']?.value ?? ''));
+  return (writer?.labels?.['en'] ?? writer?.labels?.['mul'])?.value ?? null;
 }
 
 // ---------------------------------------------------------------------------
 // Wikipedia
 // ---------------------------------------------------------------------------
 
-/** The Wikipedias of the region; the first two know most translated titles. */
+/** The Wikipedias of the region, those that know most translated titles first. */
 const EDITIONS = [
   { host: 'sr.wikipedia.org', scripts: ['latin', 'cyrillic'] },
-  { host: 'hr.wikipedia.org', scripts: ['latin'] },
   { host: 'sh.wikipedia.org', scripts: ['latin', 'cyrillic'] },
+  { host: 'hr.wikipedia.org', scripts: ['latin'] },
   { host: 'bs.wikipedia.org', scripts: ['latin'] },
 ] as const;
 
-/**
- * Where the Wikipedias of the region mention a title, two of them at a time (`round` 0 or 1).
- * Mentions with a title in brackets come first.
- */
-export async function askWikipedia(
-  ask: AskWikimedia,
-  title: string,
-  round: 0 | 1,
-): Promise<Mention[]> {
+interface WikipediaAnswer {
+  query?: {
+    pages?: { index: number; title: string; pageprops?: { wikibase_item?: string } }[];
+    search?: { title: string; snippet?: string }[];
+  };
+}
+
+/** Each item once, those that more of the Wikipedias name first. */
+function mostNamed(items: string[]): string[] {
+  const times = new Map<string, number>();
+  for (const item of items) times.set(item, (times.get(item) ?? 0) + 1);
+  return [...times.keys()].sort((a, b) => (times.get(b) ?? 0) - (times.get(a) ?? 0));
+}
+
+/** Where the Wikipedias of the region name a title. Mentions with a title in brackets come first. */
+export async function askWikipedia(ask: AskWikimedia, title: string): Promise<Articles> {
   const pages = await Promise.all(
-    EDITIONS.slice(round * 2, round * 2 + 2).map(({ host, scripts }) =>
-      ask<{ query?: { search?: { snippet?: string }[] } }>(host, {
+    EDITIONS.map(({ host, scripts }) => {
+      const search = phrases(title, scripts);
+      return ask<WikipediaAnswer>(host, {
         action: 'query',
         list: 'search',
-        srsearch: phrases(title, scripts),
+        srsearch: search,
         srlimit: '8',
         srprop: 'snippet',
-      }),
-    ),
+        generator: 'search',
+        gsrsearch: search,
+        gsrlimit: '8',
+        prop: 'pageprops',
+        ppprop: 'wikibase_item',
+      });
+    }),
   );
-  return pages
-    .flatMap((page) => page?.query?.search ?? [])
-    .flatMap(({ snippet }) => mentionsIn(snippet ?? '', title))
-    .sort((a, b) => Number(!!b.original) - Number(!!a.original));
+  const hits = pages.flatMap((page) => page?.query?.search ?? []);
+  const about = pages.flatMap((page) => {
+    const items = new Map(
+      (page?.query?.pages ?? []).map((each) => [each.title, each.pageprops?.wikibase_item]),
+    );
+    // "Kraj detinjstva" is a title, "kraj detinjstva" only words
+    return (page?.query?.search ?? [])
+      .filter(({ snippet }) => isNamed(snippet ?? '', title))
+      .flatMap((hit) => items.get(hit.title) ?? []);
+  });
+  return {
+    mentions: hits
+      .flatMap(({ snippet }) => mentionsIn(snippet ?? '', title))
+      .sort((a, b) => Number(!!b.original) - Number(!!a.original)),
+    about: mostNamed(about),
+  };
 }
 
 const ENTITIES: Record<string, string> = { quot: '"', amp: '&', lt: '<', gt: '>', nbsp: ' ' };
@@ -203,15 +439,29 @@ const KIND =
 /** Two to four words that begin with a capital letter. */
 const NAME = /\p{Lu}[\p{L}'’.-]*(?:\s+\p{Lu}[\p{L}'’.-]*){1,3}/gu;
 
-/** Every mention of the title in a piece of an article that says something about it. */
-export function mentionsIn(snippet: string, title: string): Mention[] {
-  const text = inLatin(
+/** The words of a piece of an article, in Latin letters without accents. */
+const textOf = (snippet: string) =>
+  inLatin(
     snippet
       .replace(/<[^>]+>/g, '')
       .replace(/&(?:#0*39|(\w+));/g, (all, name?: string) =>
         name ? (ENTITIES[name] ?? all) : "'",
       ),
   );
+
+/** Whether the text has the title written as one, with a capital letter. */
+function isNamed(snippet: string, title: string): boolean {
+  const words = titleKey(title).split(' ').filter(Boolean);
+  const phrase = new RegExp(
+    `(?<!${WORD})${words.join(String.raw`[^\p{L}\p{N}]+`)}(?!${WORD})`,
+    'giu',
+  );
+  return [...textOf(snippet).matchAll(phrase)].some(([found]) => /^[\p{Lu}\d]/u.test(found));
+}
+
+/** Every mention of the title in a piece of an article that says something about it. */
+export function mentionsIn(snippet: string, title: string): Mention[] {
+  const text = textOf(snippet);
   const words = titleKey(title).split(' ').filter(Boolean);
   if (!words.length) return [];
   const phrase = words.join(String.raw`[^\p{L}\p{N}]+`);
@@ -223,7 +473,9 @@ export function mentionsIn(snippet: string, title: string): Mention[] {
       const inBrackets = after.match(/^["'”“»]?\s*\(([^()]{2,120})\)/)?.[1];
       const outside = before.match(/([^,;:.()\n]{2,80}?)\s*\(["'„“«]?$/)?.[1];
       const year = Number(
-        after.match(/^["'”“»)]*\s*(?:\((?:[^()]{0,100}?\D)??|,\s*)?(\d{4})(?!\d)/)?.[1],
+        after.match(
+          /^["'”“»)]*\s*(?:\([^()\d]{2,100}\)\s*)?(?:\((?:[^()]{0,100}?\D)??|,\s*)?(\d{4})(?!\d)/,
+        )?.[1],
       );
       const original = titleOf(inBrackets) ?? (/^["'”“»]?\)/.test(after) ? titleOf(outside) : null);
       const names = [...before.matchAll(NAME)]

@@ -3,9 +3,9 @@ import { type Page, expect, test } from '@playwright/test';
 
 import { chooseLater, openHydrated, shelve, signIn, stubLookup } from './support';
 
-async function axe(page: Page) {
+async function axe(page: Page, part = 'bb-edition-dialog') {
   const result = await new AxeBuilder({ page })
-    .include('bb-edition-dialog')
+    .include(part)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(result.violations).toEqual([]);
@@ -160,6 +160,39 @@ test('a reader describes an edition no source has', async ({ page }) => {
   await expect(dialog.getByLabel('Izdavač')).toHaveValue('Polaris');
 });
 
+test('a title nobody can place offers the books of the author it is named with', async ({
+  page,
+}) => {
+  const book = {
+    ...{ id: 'OL3W', work: 'OL3W', title: 'The Dispossessed', authors: ['Ursula K. Le Guin'] },
+    ...{ year: null, publisher: null, isbn13: null, language: null, cover_url: null },
+    ...{ first_year: 1974, original_title: null, editions: 75, exact: false },
+    ...{ slug: null, book_id: null, story_id: null, known_as: null },
+  };
+  await stubLookup(page, {
+    search: () => ({ results: [], maybe: [book], hasMore: false }),
+    editions: () => ({ editions: PRINTED }),
+  });
+  await signIn(page, 'milica@example.test');
+  await openHydrated(page, '/sr/books/add');
+  await page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' }).fill('čovek praznih šaka');
+  const outside = page.getByRole('region', { name: 'Izvan našeg sajta' });
+  await expect(outside).toContainText('ali se pominje uz ime Ursula K. Le Guin');
+  await expect(outside).not.toContainText('Nismo našli ništa');
+  await axe(page, '.outside');
+
+  // the typed title waits in the reader's own edition
+  await outside.getByRole('button', { name: /^Sva izdanja/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sva izdanja' });
+  await dialog
+    .getByRole('button', { name: /Dodaj svoje izdanje|dodaj svoje/ })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog').getByLabel('Naslov na koricama')).toHaveValue(
+    'Čovek praznih šaka',
+  );
+});
+
 test('looking at a book nobody has here stores nothing', async ({ page }) => {
   const asked: string[] = [];
   const hit = {
@@ -197,7 +230,10 @@ test('looking at a book nobody has here stores nothing', async ({ page }) => {
 
   await outside.getByRole('button', { name: 'Red Mars', exact: true }).click();
   const info = page.getByRole('dialog', { name: 'Red Mars' });
-  await expect(info).toContainText('The red planet.');
+  // the description is mostly in another language: it waits to be opened
+  await expect(info.getByText('The red planet.')).toBeHidden();
+  await info.getByText('Originalni opis').click();
+  await expect(info.getByText('The red planet.')).toBeVisible();
   await expect(info).toContainText('Prvi put objavljeno 1992. 37 izdanja u Open Library.');
   const result = await new AxeBuilder({ page })
     .include('app-book-info-dialog')

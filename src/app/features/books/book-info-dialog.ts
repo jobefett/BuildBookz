@@ -66,7 +66,14 @@ export type BookInfoChoice = 'owned' | 'wishlist' | 'editions';
             Open Library trenutno ne odgovara, pa opis ne vidiš.
           </p>
         } @else if (preview()?.description; as description) {
-          <p class="about">{{ description }}</p>
+          <!-- mostly in English, or in the language of the original, whatever the site's is -->
+          <details>
+            <summary i18n="@@bookInfo.description">Originalni opis</summary>
+            <p class="facts" i18n="@@bookInfo.description.note">
+              Iz Open Library, na jeziku na kom je tamo napisan.
+            </p>
+            <p class="about">{{ description }}</p>
+          </details>
         } @else {
           <p class="facts" i18n="@@bookInfo.noDescription">Open Library nema opis ove knjige.</p>
         }
@@ -154,13 +161,26 @@ export type BookInfoChoice = 'owned' | 'wishlist' | 'editions';
       font-size: 14.5px;
       line-height: 1.5;
     }
-    .about,
+    details,
     bb-skeleton,
     .bb-notice {
       display: block;
       margin-top: 16px;
     }
+    summary {
+      width: fit-content;
+      font-size: 15.5px;
+      font-weight: 600;
+    }
+    summary::marker {
+      color: var(--bb-accent-text);
+    }
+    summary:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
     .about {
+      margin-top: 10px;
       font: 400 16px/1.6 var(--font-voice);
       overflow-wrap: break-word;
     }
@@ -193,7 +213,7 @@ export type BookInfoChoice = 'owned' | 'wishlist' | 'editions';
       h2 {
         font-size: 22px;
       }
-      :is(.about, bb-skeleton, .bb-notice) {
+      :is(details, bb-skeleton, .bb-notice) {
         margin-left: -112px;
         padding-top: 4px;
       }

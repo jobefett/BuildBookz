@@ -24,14 +24,16 @@ describe('CoverWall', () => {
     const host = await render([...Array.from({ length: 6 }, (_, i) => cover(i)), null]);
     const places = host.querySelectorAll('.track > span');
     expect(places.length).toBeGreaterThan(0);
-    expect(host.querySelectorAll('img')).toHaveLength(places.length);
+    expect(host.querySelectorAll('.track > span > img')).toHaveLength(places.length);
   });
 
-  it('shows the title and the author of a book without a cover otherwise', async () => {
+  it('draws a book without a cover like the lists do otherwise', async () => {
     const host = await render([cover(1), null]);
     const places = [...host.querySelectorAll<HTMLElement>('.track > span')];
     const drawn = places.find((place) => !place.querySelector('img'));
-    expect(drawn?.dataset).toMatchObject({ title: 'Book 1', author: 'Author 1' });
+    expect(drawn?.querySelector('bb-drawn-cover b')?.textContent).toBe('Book 1');
+    expect(drawn?.querySelector('.author')?.textContent).toBe('Author 1');
+    expect(drawn?.querySelector('svg')).not.toBeNull();
     expect(host.getAttribute('aria-hidden')).toBe('true');
   });
 

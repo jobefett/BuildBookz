@@ -2465,12 +2465,28 @@
           <context context-type="linenumber">126,128</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="addBook.maybe" datatype="html">
+        <source> Naslov „<x id="INTERPOLATION" equiv-text="{{ term() }}"/>“ ne umemo da spojimo sa knjigom, ali se pominje uz ime <x id="INTERPOLATION_1" equiv-text="{{ guessedAuthor() }}"/>. Ako je to neka od ovih knjiga, izaberi „U biblioteku“, pa „Dodaj svoje izdanje“: tvoj naslov te tamo čeka već upisan. </source>
+        <target state="translated"> We cannot match “<x id="INTERPOLATION" equiv-text="{{ term() }}"/>” with a book, but it is mentioned together with <x id="INTERPOLATION_1" equiv-text="{{ guessedAuthor() }}"/>. If yours is one of these, choose “Add to library” and then “Add your own edition”: your title is already filled in there. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">130,133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="addBook.maybe.others" datatype="html">
+        <source>Ostalo što liči na tvoju pretragu:</source>
+        <target state="translated"> Others that look like your search: </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/add-book.html</context>
+          <context context-type="linenumber">140,143</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="addBook.error.outside" datatype="html">
         <source>Open Library trenutno ne odgovara.</source>
         <target state="translated">Open Library is not answering right now.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">138,139</context>
+          <context context-type="linenumber">153,154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="list.retry" datatype="html">
@@ -2478,7 +2494,7 @@
         <target state="translated">Try again</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">145,146</context>
+          <context context-type="linenumber">160,161</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
@@ -2498,7 +2514,7 @@
         <target state="translated"> Nothing found for “<x id="INTERPOLATION"/>”. Try the original title, just the author’s surname, or the ISBN from the back of the book. Once you find the book, you can add your own edition to it, with the title that is on your cover. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">150,152</context>
+          <context context-type="linenumber">167,169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.outside.none" datatype="html">
@@ -2506,7 +2522,7 @@
         <target state="translated"> We found no other book outside the site. Other editions of the books above are under “All editions”. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">156,158</context>
+          <context context-type="linenumber">173,175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.searching" datatype="html">
@@ -2514,7 +2530,7 @@
         <target state="translated">Searching…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">172,176</context>
+          <context context-type="linenumber">189,193</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.added" datatype="html">
@@ -2522,11 +2538,11 @@
         <target state="translated">Added now</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">180,181</context>
+          <context context-type="linenumber">197,198</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">185,186</context>
+          <context context-type="linenumber">202,203</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.added.owned" datatype="html">
@@ -2534,7 +2550,7 @@
         <target state="translated"><x id="INTERPOLATION" equiv-text="{{ n }}"/> <x id="ICU" equiv-text="{n, plural, one {knjiga} few {knjige} other {knjiga}}" xid="2705521060984748228"/> in your library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">191,193</context>
+          <context context-type="linenumber">208,210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2705521060984748228" datatype="html">
@@ -2542,11 +2558,11 @@
         <target state="translated">{VAR_PLURAL, plural, one {book} other {books}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">191,192</context>
+          <context context-type="linenumber">208,209</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">196</context>
+          <context context-type="linenumber">213</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
@@ -2594,7 +2610,7 @@
         <target state="translated"><x id="INTERPOLATION" equiv-text="{{ n }}"/> <x id="ICU" equiv-text="{n, plural, one {knjiga} few {knjige} other {knjiga}}" xid="2705521060984748228"/> on your wishlist</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">196,198</context>
+          <context context-type="linenumber">213,215</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.added.none" datatype="html">
@@ -2602,7 +2618,7 @@
         <target state="translated">Books you add now line up here.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">202,204</context>
+          <context context-type="linenumber">219,221</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.toLibrary" datatype="html">
@@ -2610,7 +2626,7 @@
         <target state="translated">My library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">204,208</context>
+          <context context-type="linenumber">221,225</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.adding" datatype="html">
@@ -2618,7 +2634,7 @@
         <target state="translated">Adding…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">224,226</context>
+          <context context-type="linenumber">241,243</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.editions.count" datatype="html">
@@ -2626,7 +2642,7 @@
         <target state="translated">All editions (<x id="INTERPOLATION"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">232,233</context>
+          <context context-type="linenumber">249,250</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.title.look" datatype="html">
@@ -2634,11 +2650,11 @@
         <target state="translated">All editions</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">234,236</context>
+          <context context-type="linenumber">251,253</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">106,108</context>
+          <context context-type="linenumber">113,115</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
@@ -2654,7 +2670,7 @@
         <target state="translated">We found it by the title “<x id="INTERPOLATION"/>”. If yours is not among the editions,</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">252,253</context>
+          <context context-type="linenumber">269,270</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.knownAs.own" datatype="html">
@@ -2662,7 +2678,7 @@
         <target state="translated">add your own</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">259,261</context>
+          <context context-type="linenumber">276,278</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.editionsHere" datatype="html">
@@ -2670,7 +2686,7 @@
         <target state="translated">Editions here: <x id="count"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">331</context>
+          <context context-type="linenumber">332</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.alsoKnownAs" datatype="html">
@@ -2678,7 +2694,7 @@
         <target state="translated">Also known as <x id="title"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">361</context>
+          <context context-type="linenumber">369</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.error.unavailable" datatype="html">
@@ -2686,7 +2702,7 @@
         <target state="translated">The book source is not answering right now. Try again later.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">388</context>
+          <context context-type="linenumber">396</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
@@ -2702,7 +2718,7 @@
         <target state="translated">The book could not be added. Try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">389</context>
+          <context context-type="linenumber">397</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.firstPublished" datatype="html">
@@ -2710,7 +2726,7 @@
         <target state="translated">first published <x id="year"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">403</context>
+          <context context-type="linenumber">411</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dialog.close" datatype="html">
@@ -2789,12 +2805,28 @@
           <context context-type="linenumber">66,68</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="bookInfo.description" datatype="html">
+        <source>Originalni opis</source>
+        <target state="translated">Original description</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
+          <context context-type="linenumber">71,72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="bookInfo.description.note" datatype="html">
+        <source> Iz Open Library, na jeziku na kom je tamo napisan. </source>
+        <target state="translated"> From Open Library, in the language it is written in there. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
+          <context context-type="linenumber">73,75</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="bookInfo.noDescription" datatype="html">
         <source>Open Library nema opis ove knjige.</source>
         <target state="translated">Open Library has no description of this book.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">71,73</context>
+          <context context-type="linenumber">78,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.source" datatype="html">
@@ -2802,7 +2834,7 @@
         <target state="translated">More at Open Library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">74,75</context>
+          <context context-type="linenumber">81,82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.newTab" datatype="html">
@@ -2810,7 +2842,7 @@
         <target state="translated">(opens in a new tab)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">75,77</context>
+          <context context-type="linenumber">82,84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.note" datatype="html">
@@ -2818,7 +2850,7 @@
         <target state="translated"> Nobody has this book here yet. It joins the catalogue only when someone puts it on their shelf. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">81,83</context>
+          <context context-type="linenumber">88,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shelfActions.own" datatype="html">
@@ -2826,7 +2858,7 @@
         <target state="translated">Add to library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">90,92</context>
+          <context context-type="linenumber">97,99</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
@@ -2838,7 +2870,7 @@
         <target state="translated">Want it</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">98,100</context>
+          <context context-type="linenumber">105,107</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
@@ -6844,7 +6876,7 @@
         <target state="translated">Cover of <x id="title" equiv-text="this.book().title"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/book-cover.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalogue.avg" datatype="html">

@@ -394,7 +394,12 @@ Details that were not in the talks: audio and electronic books are left out and 
 6. One's own edition may borrow the cover of another one, visibly cut by its own title ("Prelomljeno").
 7. "Plavi mars", "Crveni mars", "Plamen nad ponorom", "Neuromanser", "Neuromant" are found (Wikidata, then Wikipedia), and the part "Izvan našeg sajta" is always shown.
 
-Going live, each step after the user's OK: `npx supabase db push --remote` (migration `drawn_covers`), `npx supabase functions deploy lookup-book`, then the merge.
+Second round, the same day, after the user tried it:
+1. The description of a book from outside the site is folded under "Originalni opis".
+2. The covers drifting behind the headers are drawn like the ones in the lists.
+3. The search by a translated title is general, with no title written in the code (steps in CLAUDE.md). Measured with translated titles: a list of 91, also used to improve the search, went from about 67 found to 84; a second list of 90, used only to check it, has 79 found (88 %; five of them counted by hand: three shown under a Polish, French or Portuguese title, one as the first book of its series, one as the first part of the novel). For two more it offers the books of the right author. Not found: titles neither Wikidata nor the Wikipedias of the region name, such as "Kratka povest vremena" and "Misliti, brzo i sporo"; COBISS would know them, but it refuses automatic requests.
+
+Going live, each step after the user's OK: `npx supabase db push --remote` (migrations `drawn_covers` and `title_lookups_work`), `npx supabase functions deploy lookup-book`, then the merge.
 
 **What the history says:** the merge was asked for on 2026-12-14 (improvement 2) and built on 2026-12-18 (PR #27, migration `book_works`). Before it, search already showed one hit per Open Library work, through its best edition; several editions appeared only because Open Library keeps some books as several works. So going back needs something new: a way to choose the edition. The 36 production books each already hold one edition (record, publisher, year), so none has to be split.
 

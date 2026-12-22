@@ -44,7 +44,7 @@ export interface ListBook {
 /** A book on the wall of covers behind a page's header. */
 export type WallBook = Pick<
   ListBook,
-  'id' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2'
+  'id' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'drawn'
 >;
 
 /** What the catalogue knows about a book's readers. */
@@ -166,6 +166,11 @@ export interface LookupHit {
    * source knew whose it is.
    */
   known_as: string | null;
+  /**
+   * Only a guess: nobody says which book the typed title is, but articles about this author name
+   * it, so the reader may recognise theirs among the author's books.
+   */
+  maybe?: boolean;
 }
 
 /** What Open Library says about a book nobody has here yet. */
@@ -211,7 +216,7 @@ const CARD_COLUMNS =
 const STORY_COLUMNS = `${BASIC_COLUMNS}, owner_count:story_owner_count` as const;
 const LISTED_COLUMNS =
   'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres, updated_at, readers, publisher, published_year';
-const WALL_COLUMNS = 'story_id, title, authors, cover_url, cover_c1, cover_c2';
+const WALL_COLUMNS = 'story_id, title, authors, cover_url, cover_c1, cover_c2, drawn';
 /** Books a wall needs before the same cover comes round too soon. */
 const FULL_WALL = 12;
 const EMPTY_STATS: BookStats = {
@@ -577,10 +582,14 @@ export class Books {
   /** Open Library through the lookup-book function (signed-in readers); `page` starts at 1. */
   async lookup(query: string, lang: string, page = 1): Promise<LookupResult<LookupPage>> {
     const body = { action: 'search', query, lang, page };
-    const result = await callLookup<LookupPage>(this.supabase.client, body);
-    return result.ok
-      ? { ok: true, value: { results: result.value.results, hasMore: !!result.value.hasMore } }
-      : result;
+    const result = await callLookup<LookupPage & { maybe?: LookupHit[] }>(
+      this.supabase.client,
+      body,
+    );
+    if (!result.ok) return result;
+    const { results, maybe = [], hasMore } = result.value;
+    const guesses = maybe.map((hit) => ({ ...hit, maybe: true }));
+    return { ok: true, value: { results: [...results, ...guesses], hasMore: !!hasMore } };
   }
 
   /** More about an Open Library record; nothing is stored. */

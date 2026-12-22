@@ -29,9 +29,7 @@
 .row:nth-child(2) .track {
   animation-direction: reverse;
 }
-/* the book's colour with its title and author until its cover is there, or for good when it has
-   none. The colour is drawn as an image: axe takes a plain background colour for the one behind
-   words nearby, although the wall is cut off or masked there. */
+/* the drawn cover, and over it the picture once it is there */
 span {
   position: relative;
   flex: none;
@@ -40,32 +38,7 @@ span {
   aspect-ratio: 2 / 3;
   overflow: hidden;
   border-radius: 3px 7px 7px 3px;
-  background-image: linear-gradient(var(--c), var(--c));
   box-shadow: 0 14px 26px -16px rgb(0 0 0 / 0.7);
-}
-span::before,
-span::after {
-  position: absolute;
-  right: 11%;
-  left: 13%;
-  color: var(--on);
-}
-span::before {
-  content: attr(data-title);
-  top: 9%;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  font: 600 calc(var(--h) * 0.082) / 1.14 var(--font-voice);
-  letter-spacing: -0.01em;
-  overflow-wrap: break-word;
-}
-span::after {
-  content: attr(data-author);
-  bottom: 7%;
-  font-size: calc(var(--h) * 0.054);
-  line-height: 1.15;
 }
 img {
   position: relative;

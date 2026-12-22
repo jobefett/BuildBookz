@@ -715,6 +715,7 @@ describe('search', () => {
     const stored = memoryStore([row({ id: ID(1), isbn13: '9780441172719' })]);
     expect(await search(deps(fakeFetch(routes), stored.store), '9780441172719', 'en')).toEqual({
       results: [],
+      maybe: [],
       hasMore: false,
     });
   });
@@ -756,29 +757,30 @@ describe('search', () => {
       language: ['eng'],
     });
     const foundation = work('OL46125W', 'Foundation', 'Isaac Asimov', 1951, 101);
+    const robot = work('OL46W', 'I, Robot', 'Isaac Asimov', 1950, 90);
     const mars = [
       work('OL1W', 'Red Mars & Green Mars', 'Kim Stanley Robinson', 1993, 1),
       work('OL2W', 'Red Mars', 'Kim Stanley Robinson', 1992, 37),
       work('OL3W', 'Blue Mars', 'Kim Stanley Robinson', 1996, 31),
     ];
+    const entities = {
+      Q753894: {
+        labels: { en: { value: 'Foundation' }, sr: { value: 'Задужбина' } },
+        claims: {
+          P50: [{ mainsnak: { datavalue: { value: { id: 'Q34981' } } } }],
+          P648: [{ mainsnak: { datavalue: { value: 'OL46125W' } } }],
+        },
+      },
+      Q34981: {
+        labels: { en: { value: 'Isaac Asimov' } },
+        descriptions: { en: { value: 'American writer and biochemist' } },
+      },
+    };
     const wikidata = (url: URL) =>
       url.searchParams.get('action') === 'wbgetentities'
-        ? { entities: { Q753894: { labels: { sr: { value: 'Задужбина' } } } } }
+        ? { entities }
         : url.searchParams.get('gsrsearch')?.startsWith('"zadužbina" OR "задужбина" ')
-          ? {
-              query: {
-                pages: [
-                  {
-                    title: 'Q753894',
-                    index: 1,
-                    entityterms: {
-                      label: ['Foundation'],
-                      description: ['1951 novel by Isaac Asimov'],
-                    },
-                  },
-                ],
-              },
-            }
+          ? { query: { pages: [{ title: 'Q753894', index: 1 }] } }
           : { batchcomplete: true };
     const wikipedia = (url: URL) => ({
       query: {
@@ -787,7 +789,10 @@ describe('search', () => {
               { snippet: 'Kim Stanley Robinson, Crveni Mars 1992. Zeleni Mars 1993.' },
               { snippet: 'Roman: Kim Stanley Robinson, Blue Mars (Plavi Mars) Novela' },
             ]
-          : [],
+          : url.searchParams.get('srsearch')?.includes('svetlost dana')
+            ? [{ title: 'Isak Asimov', snippet: 'poznat po romanu Svetlost dana' }]
+            : [],
+        pages: [{ index: 1, title: 'Isak Asimov', pageprops: { wikibase_item: 'Q34981' } }],
       },
     });
     const routes = {
@@ -798,8 +803,10 @@ describe('search', () => {
       'bs.wikipedia.org/w/api.php': { query: { search: [] } },
       'openlibrary.org/search.json': (url: URL) => {
         const q = url.searchParams.get('q') ?? '';
-        if (q === 'Foundation Isaac Asimov') return { docs: [foundation] };
-        if (q === 'title:"blue mars"' || q.startsWith('author:"kim stanley robinson" (')) {
+        if (q === 'key:/works/OL46125W') return { docs: [foundation] };
+        if (q === 'author:"Isaac Asimov"') return { docs: [robot, foundation] };
+        if (q.includes('svetlost dana')) return { docs: [] };
+        if (q === 'title:"Blue Mars"' || q.startsWith('author:"kim stanley robinson" (')) {
           return { docs: mars };
         }
         return { docs: q.includes('mars') ? [] : [doc] };
@@ -819,6 +826,7 @@ describe('search', () => {
       expect(titles.get('zaduzbina')).toEqual({
         original_title: 'Foundation',
         author: 'Isaac Asimov',
+        work: 'OL46125W',
       });
       const before = calls.filter((url) => url.includes('wikidata')).length;
       // whichever the language of the site
@@ -838,15 +846,123 @@ describe('search', () => {
       expect(titles.get('crveni mars')).toEqual({
         original_title: 'Red Mars',
         author: 'Kim Stanley Robinson',
+        work: 'OL2W',
       });
     });
 
-    it('does not ask Wikipedia when Open Library carries the typed words', async () => {
+    it('offers the books of the author when nobody says which one it is', async () => {
+      const calls: string[] = [];
+      const { store, titles } = memoryStore();
+      const run = () => search(deps(fakeFetch(routes, calls), store), 'svetlost dana', 'sr');
+      const page = await run();
+      expect(page.results).toEqual([]);
+      expect(page.maybe.map((hit) => hit.title)).toEqual(['Foundation', 'I, Robot']);
+      const author = { original_title: null, author: 'Isaac Asimov', work: null };
+      expect(titles.get('svetlost dana')).toEqual(author);
+      const before = calls.filter((url) => url.includes('wiki')).length;
+      expect((await run()).maybe).toHaveLength(2);
+      expect(calls.filter((url) => url.includes('wiki'))).toHaveLength(before);
+    });
+
+    it('shows a found work in the language of the reader, otherwise in English', async () => {
+      const wish = work('OL11W', 'Ostatnie życzenie', 'Andrzej Sapkowski', 1993, 40);
+      const chinese = [{ key: '/books/OL12M', title: '最後的願望', language: ['eng'] }];
+      const last = { original_title: 'The Last Wish', author: 'Andrzej Sapkowski', work: 'OL11W' };
+      const polish = memoryStore([], new Map([['poslednja zelja', last]]));
+      const only = {
+        'openlibrary.org/search.json': (url: URL) => ({
+          docs: url.searchParams.get('q')?.startsWith('key:')
+            ? [{ ...wish, editions: { docs: chinese } }]
+            : [],
+        }),
+      };
+      const found = await search(deps(fakeFetch(only), polish.store), 'poslednja želja', 'sr');
+      expect(found.results).toMatchObject([
+        { title: 'Ostatnie życzenie', original_title: 'The Last Wish', language: null },
+      ]);
+
+      const editions = (language: string | null) => {
+        const found = { sr: ['OL7M', 'Kafka na obali mora', 'srp'], en: ['OL8M', 'Kafka', 'eng'] };
+        const [id, title, code] = found[language === 'sr' ? 'sr' : 'en'];
+        return { docs: [{ key: `/books/${id}`, title, language: [code] }] };
+      };
+      const known = new Map([
+        ['kafka', { original_title: 'Kafka on the Shore', author: 'M', work: 'OL6W' }],
+      ]);
+      const kafka = (translated: boolean) => ({
+        'openlibrary.org/search.json': (url: URL) =>
+          url.searchParams.get('q') === 'key:/works/OL6W'
+            ? {
+                docs: [
+                  {
+                    ...work('OL6W', '海辺のカフカ', '村上春樹', 2002, 61),
+                    editions: editions(translated ? url.searchParams.get('lang') : 'en'),
+                  },
+                ],
+              }
+            : { docs: [] },
+      });
+      const first = async (translated: boolean) => {
+        const { store } = memoryStore([], new Map(known));
+        const { results } = await search(deps(fakeFetch(kafka(translated)), store), 'kafka', 'sr');
+        return results[0]?.title;
+      };
+      expect(await first(true)).toBe('Kafka na obali mora');
+      expect(await first(false)).toBe('Kafka');
+    });
+
+    it('does not follow a link to a book by somebody else', async () => {
+      const wrong = work('OL9W', 'Derriere le miroir', 'Jean Mohr', 1980, 1);
+      const souls = work('OL10W', 'Dead Souls', 'Nikolai Gogol', 1842, 300);
+      const known = { original_title: 'Dead Souls', author: 'Nikolai Gogol', work: 'OL9W' };
+      const { store } = memoryStore([], new Map([['mrtve duse', known]]));
+      const linked = {
+        'openlibrary.org/search.json': (url: URL) => {
+          const q = url.searchParams.get('q');
+          if (q === 'key:/works/OL9W') return { docs: [wrong] };
+          return { docs: q === 'Dead Souls Nikolai Gogol' ? [souls] : [] };
+        },
+      };
+      const { results } = await search(deps(fakeFetch(linked), store), 'mrtve duše', 'sr');
+      expect(results.map((hit) => hit.title)).toEqual(['Dead Souls']);
+    });
+
+    it('puts a book called exactly as typed before those that only have the words', async () => {
+      const castles = [
+        work('OL1W', 'Mirski zamak', 'A', 1990, 1),
+        work('OL2W', 'Zamak', 'B', 1926, 3),
+      ];
+      const { store } = memoryStore();
+      const only = { ...routes, 'openlibrary.org/search.json': { docs: castles } };
+      const { results } = await search(deps(fakeFetch(only), store), 'zamak', 'sr');
+      expect(results.map((hit) => hit.title)).toEqual(['Zamak', 'Mirski zamak']);
+    });
+
+    it('does not ask Wikipedia when Open Library has what the reader means', async () => {
       const calls: string[] = [];
       const { store, titles } = memoryStore();
       await search(deps(fakeFetch(routes, calls), store), 'dune herbert', 'sr');
       expect(calls.some((url) => url.includes('wikipedia'))).toBe(false);
       expect(titles.get('dune herbert')).toBeNull();
+      // while the reader still types, too
+      await search(deps(fakeFetch(routes, calls), store), 'dun', 'sr');
+      expect(calls.some((url) => url.includes('wikipedia'))).toBe(false);
+      // one word in the middle of a title is not enough
+      const castle = { docs: [work('OL1W', 'Mirski zamak', 'A', 1990, 1)] };
+      const only = { ...routes, 'openlibrary.org/search.json': castle };
+      await search(deps(fakeFetch(only, calls), store), 'zamak', 'sr');
+      expect(calls.some((url) => url.includes('wikipedia'))).toBe(true);
+      // nor are several, unless many publishers printed the work
+      for (const [editions, asked] of [
+        [1, true],
+        [90, false],
+      ] as const) {
+        const farm = work('OL2W', 'Srpska životinjska farma', 'B', 1990, editions);
+        const farms = { ...routes, 'openlibrary.org/search.json': { docs: [farm] } };
+        const asks: string[] = [];
+        await search(deps(fakeFetch(farms, asks), memoryStore().store), 'životinjska farma', 'sr');
+        expect(asks.some((url) => url.includes('wikipedia'))).toBe(asked);
+      }
     });
 
     it('knows a stored book that has only the typed title', async () => {

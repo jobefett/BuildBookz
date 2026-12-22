@@ -2,102 +2,205 @@ import { describe, expect, it } from 'vitest';
 
 import {
   type AskWikimedia,
-  askWikidata,
+  amongWorksBy,
   askWikipedia,
+  likeness,
   mentionsIn,
+  namedAlike,
+  namedSo,
   titleKey,
   wikimedia,
+  writerAmong,
 } from './titles.ts';
 import type { Fetch } from './sources.ts';
 
 interface Item {
+  /** The English label. */
   label?: string;
-  about: string;
-  names: string[];
+  about?: string;
+  /** Names in other languages. */
+  names?: string[];
+  /** Ids of its author and of what it was made from, and its work in Open Library. */
+  author?: string;
+  source?: string;
+  edition?: string;
+  work?: string;
 }
 
-/** Wikidata that finds these items, in this order. */
-const wikidata = (...items: Item[]): AskWikimedia =>
-  (async (_host: string, params: Record<string, string>) =>
-    params['action'] === 'query'
-      ? {
-          query: {
-            pages: items.map(({ label, about }, index) => ({
-              title: `Q${index}`,
-              index,
-              entityterms: { label: label ? [label] : undefined, description: [about] },
-            })),
-          },
-        }
-      : {
-          entities: Object.fromEntries(
-            items.map(({ names }, index) => [
-              `Q${index}`,
-              {
-                labels: { sr: { value: names[0] } },
-                aliases: { hr: names.map((value) => ({ value })) },
-              },
-            ]),
-          ),
-        }) as AskWikimedia;
+const claim = (value: unknown) => [{ mainsnak: { datavalue: { value } } }];
 
-describe('askWikidata', () => {
-  it('reads the author from the description', async () => {
-    const cases: [string, string, string, string][] = [
-      ['Дина', 'Dune', '1965 science fiction novel by Frank Herbert', 'Frank Herbert'],
-      ['Преображај', 'The Metamorphosis', 'novella by Franz Kafka', 'Franz Kafka'],
-      [
-        'Мали принц',
-        'The Little Prince',
-        'French novella by Antoine de Saint-Exupéry, 1943',
-        'Antoine de Saint-Exupéry',
-      ],
-      [
-        'Мајстор и Маргарита',
-        'The Master and Margarita',
-        'novel by the Russian writer Mikhail Bulgakov published in 1967',
-        'Mikhail Bulgakov',
-      ],
-      ['Ловац у житу', 'The Catcher in the Rye', '1951 novel by J. D. Salinger', 'J. D. Salinger'],
-    ];
-    for (const [name, label, about, author] of cases) {
-      const answer = await askWikidata(wikidata({ label, about, names: [name] }), name);
-      expect(answer).toEqual({ original_title: label, author });
+/** Wikidata with these items; a search finds those in `found`, in this order. */
+function wikidata(items: Record<string, Item>, found: string[]) {
+  const searches: string[] = [];
+  const ask = (async (_host: string, params: Record<string, string>) => {
+    if (params['action'] === 'query') {
+      searches.push(params['gsrsearch']);
+      const pages = found.map((id, index) => ({
+        title: id,
+        index,
+        entityterms: { description: [items[id].about ?? ''] },
+      }));
+      return { query: { pages } };
     }
-  });
-
-  it('knows a name in any language, and takes only the item called exactly so', async () => {
-    const ask = wikidata(
-      {
-        label: 'Foundation and Empire',
-        about: '1952 novel by Isaac Asimov',
-        names: ['Zadužbina i carstvo'],
-      },
-      {
-        label: 'Foundation',
-        about: '1951 novel by Isaac Asimov',
-        names: ['Задужбина', 'Zadužbina'],
-      },
-    );
-    expect(await askWikidata(ask, 'zaduzbina')).toEqual({
-      original_title: 'Foundation',
-      author: 'Isaac Asimov',
+    const entities = params['ids'].split('|').map((id) => {
+      const { label, about, names = [], author, source, edition, work } = items[id] ?? {};
+      return [
+        id,
+        {
+          labels: {
+            ...(label ? { en: { value: label } } : {}),
+            ...(names[0] ? { sr: { value: names[0] } } : {}),
+          },
+          aliases: { hr: names.slice(1).map((value) => ({ value })) },
+          descriptions: about ? { en: { value: about } } : {},
+          claims: {
+            ...(author ? { P50: claim({ id: author }) } : {}),
+            ...(edition ? { P629: claim({ id: edition }) } : {}),
+            ...(source ? { P144: claim({ id: source }) } : {}),
+            ...(work ? { P648: claim(work) } : {}),
+          },
+        },
+      ];
     });
-    expect(await askWikidata(ask, 'carstvo')).toBeNull();
+    return { entities: Object.fromEntries(entities) };
+  }) as AskWikimedia;
+  return { ask, searches };
+}
+
+const ASIMOV = { label: 'Isaac Asimov', about: 'American writer (1920–1992)' };
+const HARRIS = { label: 'Thomas Harris', about: 'American novelist' };
+
+describe('namedSo', () => {
+  it('takes the item called exactly so in any language and script', async () => {
+    const { ask, searches } = wikidata(
+      {
+        Q1: { label: 'Foundation and Empire', names: ['Zadužbina i carstvo'], author: 'Q9' },
+        Q2: {
+          ...{ label: 'Foundation', names: ['Задужбина (роман)', 'Zaklada'] },
+          ...{ author: 'Q9', work: 'OL46125W' },
+        },
+        Q9: ASIMOV,
+      },
+      ['Q1', 'Q2'],
+    );
+    const book = { original_title: 'Foundation', author: 'Isaac Asimov', work: 'OL46125W' };
+    expect(await namedSo(ask, 'zaduzbina')).toEqual(book);
+    expect(await namedSo(ask, 'Zaklada')).toEqual(book);
+    expect(await namedSo(ask, 'carstvo')).toBeNull();
+    expect(searches[0]).toMatch(/^"zaduzbina" OR "задузбина" haswbstatement:P50\|P144 /);
   });
 
-  it('takes only books with a named author and an English title', async () => {
-    const ask = (about: string, label?: string) =>
-      askWikidata(wikidata({ label, about, names: ['Dina'] }), 'dina');
-    expect(await ask('2021 film by Denis Villeneuve', 'Dune')).toBeNull();
-    expect(await ask('1965 novel', 'Dune')).toBeNull();
-    expect(await ask('novel by Frank Herbert')).toBeNull();
-    expect(await ask('novel by Frank Herbert', 'Dune')).not.toBeNull();
+  it('goes from a film to the book it was made from, but prefers the book', async () => {
+    const film = {
+      ...{ label: 'The Silence of the Lambs', about: '1991 film', names: ['Кад јагањци утихну'] },
+      source: 'Q2',
+    };
+    const items = {
+      Q1: film,
+      Q2: { label: 'The Silence of the Lambs', author: 'Q9', work: 'OL1W' },
+      Q3: { ...film, label: 'Another book', about: '1990 novel', source: undefined, author: 'Q9' },
+      Q9: HARRIS,
+    };
+    expect(await namedSo(wikidata(items, ['Q1']).ask, 'kad jaganjci utihnu')).toEqual({
+      original_title: 'The Silence of the Lambs',
+      author: 'Thomas Harris',
+      work: 'OL1W',
+    });
+    const both = await namedSo(wikidata(items, ['Q1', 'Q3']).ask, 'kad jaganjci utihnu');
+    expect(both?.original_title).toBe('Another book');
+  });
+
+  it('stands an edition or a play for its book, and prefers one Open Library has', async () => {
+    const names = ['Paklena pomorandža'];
+    const items = {
+      Q1: { label: 'Clockwork orange (theatre play)', names, author: 'Q9' },
+      Q2: { label: 'A Clockwork Orange', names, author: 'Q9', work: 'OL1W' },
+      Q3: { label: 'Pekelná pomaranč', names, author: 'Q9', edition: 'Q2' },
+      Q9: HARRIS,
+    };
+    const book = { original_title: 'A Clockwork Orange', author: 'Thomas Harris', work: 'OL1W' };
+    expect(await namedSo(wikidata(items, ['Q1', 'Q2']).ask, names[0])).toEqual(book);
+    expect(await namedSo(wikidata(items, ['Q3']).ask, names[0])).toEqual(book);
+  });
+
+  it('knows nothing of works without an author or a title it can tell', async () => {
+    const ask = (item: Item) => wikidata({ Q1: item, Q9: ASIMOV }, ['Q1']).ask;
+    const names = ['Dina'];
+    expect(await namedSo(ask({ label: 'Dune', names }), 'dina')).toBeNull();
+    expect(await namedSo(ask({ names, author: 'Q9' }), 'dina')).toBeNull();
+    // an id that is no work is left out
+    const book = await namedSo(ask({ label: 'Dune', names, author: 'Q9', work: 'OL5M' }), 'dina');
+    expect(book).toEqual({ original_title: 'Dune', author: 'Isaac Asimov', work: null });
   });
 
   it('remembers a title the same way in both scripts', () => {
     expect(titleKey('Задужбина')).toBe('zaduzbina');
     expect(titleKey(' Zadužbina! ')).toBe('zaduzbina');
+  });
+});
+
+describe('titles that differ a little', () => {
+  it('compares their words, whatever the dialect, order and small words', () => {
+    for (const [a, b] of [
+      ['Klanica pet', 'Klaonica pet'],
+      ['Leva ruka tame', 'Lijeva ruka tame'],
+      ['Kratka povest vremena', 'Kratka povijest vremena'],
+      ['Čarobnjak iz Zemljomorja', 'Чаробњак Земљоморја'],
+      ['Puška, mikrobi i čelik', 'Mikrobi, puške i čelik'],
+      ['Devojka u vozu', 'Devojka iz voza'],
+    ]) {
+      expect(likeness(a, b)).toBe(1);
+    }
+    expect(likeness('Kraj detinjstva', 'Kraj leta')).toBe(0.5);
+    expect(likeness('Zadužbina', 'Zadužbina i carstvo')).toBe(0.5);
+    // short words have to be the same
+    expect(likeness('Put', 'Rat')).toBe(0);
+    expect(likeness('Rat', 'Rat')).toBe(1);
+    expect(likeness('Odiseja 2001', 'Odiseja 2010')).toBe(0.5);
+    expect(likeness('?', 'Rat')).toBe(0);
+  });
+
+  it('asks for them in both scripts and takes only a name with the same words', async () => {
+    const { ask, searches } = wikidata(
+      {
+        Q1: { label: 'Slaughter', names: ['Klanica'], author: 'Q9' },
+        Q2: { label: 'Slaughterhouse-Five', names: ['Klaonica pet'], author: 'Q9' },
+        Q9: ASIMOV,
+      },
+      ['Q1', 'Q2'],
+    );
+    expect((await namedAlike(ask, 'Klanica pet'))?.original_title).toBe('Slaughterhouse-Five');
+    expect(searches.map((search) => search.split(' haswb')[0])).toEqual([
+      'klanica~2 pet',
+      'кланица~2 пет',
+    ]);
+    expect(await namedAlike(ask, 'Klanica šest')).toBeNull();
+    // one short word is like too many others
+    expect(await namedAlike(ask, 'Put')).toBeNull();
+    expect(searches).toHaveLength(4);
+  });
+
+  it('is less strict among the works of an author whose article names the title', async () => {
+    const { ask, searches } = wikidata(
+      { Q1: { label: 'Left Hand', names: ['Lijeva ruka mraka'], author: 'Q9' }, Q9: ASIMOV },
+      ['Q1'],
+    );
+    expect(await namedAlike(ask, 'Leva ruka tame')).toBeNull();
+    expect((await amongWorksBy(ask, ['Q9', 'Q8'], 'Leva ruka tame'))?.original_title).toBe(
+      'Left Hand',
+    );
+    expect(searches.at(-1)).toContain('haswbstatement:P50=Q9|P50=Q8');
+    expect(await amongWorksBy(ask, [], 'Leva ruka tame')).toBeNull();
+  });
+
+  it('names the first writer among the articles', async () => {
+    const { ask } = wikidata(
+      { Q1: { label: 'Gethen', about: 'fictional planet' }, Q2: ASIMOV, Q3: HARRIS },
+      [],
+    );
+    expect(await writerAmong(ask, ['Q1', 'Q2', 'Q3'])).toBe('Isaac Asimov');
+    expect(await writerAmong(ask, ['Q1'])).toBeNull();
+    expect(await writerAmong(ask, [])).toBeNull();
   });
 });
 
@@ -118,6 +221,12 @@ describe('mentionsIn', () => {
     expect(mentionsIn('роман Ловац у житу (енгл. The Catcher in the Rye)', 'lovac u žitu')).toEqual(
       [{ original: 'The Catcher in the Rye', year: null, names: [] }],
     );
+  });
+
+  it('reads the year in brackets of its own', () => {
+    expect(
+      mentionsIn("(1952) Kraj detinjstva (Childhood's End) (1953)", 'kraj detinjstva'),
+    ).toEqual([{ original: "Childhood's End", year: 1953, names: [] }]);
   });
 
   it('takes the author before the title and the year after it', () => {
@@ -142,16 +251,34 @@ describe('mentionsIn', () => {
 });
 
 describe('askWikipedia', () => {
-  it('asks two Wikipedias at a time, in the scripts they are written in', async () => {
+  it('asks the Wikipedias of the region, in the scripts they are written in', async () => {
     const asked: string[] = [];
     const ask = (async (host: string, params: Record<string, string>) => {
       asked.push(`${host} ${params['srsearch']}`);
-      return { query: { search: [{ snippet: 'Crveni Mars (Red Mars)' }] } };
+      const article = (title: string, item: string) => ({
+        ...{ index: 1, title },
+        pageprops: { wikibase_item: item },
+      });
+      return {
+        query: {
+          search: [
+            { title: 'Mars', snippet: 'crveni mars na nebu' },
+            { title: 'Pisac', snippet: 'Crveni Mars (Red Mars)' },
+            ...(host.startsWith('sr') ? [{ title: 'Drugi', snippet: '„Crveni Mars“' }] : []),
+          ],
+          pages: [article('Mars', 'Q1'), article('Drugi', 'Q3'), article('Pisac', 'Q2')],
+        },
+      };
     }) as AskWikimedia;
-    expect(await askWikipedia(ask, 'Crveni "Mars"', 0)).toHaveLength(2);
+    const { mentions, about } = await askWikipedia(ask, 'Crveni "Mars"');
+    expect(mentions.map(({ original }) => original)).toEqual(Array(4).fill('Red Mars'));
+    // articles that name the title, not only its words; those in more languages first
+    expect(about).toEqual(['Q2', 'Q3']);
     expect(asked).toEqual([
       'sr.wikipedia.org "crveni mars" OR "црвени марс"',
+      'sh.wikipedia.org "crveni mars" OR "црвени марс"',
       'hr.wikipedia.org "crveni mars"',
+      'bs.wikipedia.org "crveni mars"',
     ]);
   });
 });
@@ -167,5 +294,18 @@ describe('wikimedia', () => {
     await expect(ask('www.wikidata.org', {})).rejects.toThrow('429');
     await expect(ask('sr.wikipedia.org', {})).rejects.toThrow('wait');
     expect(agents).toEqual(['BuildBookz/1.0 (https://books.example)']);
+  });
+
+  it('asks once more when the search is busy for a moment', async () => {
+    let times = 0;
+    const busy = (async () => {
+      times++;
+      const error = { code: 'cirrussearch-too-busy-error' };
+      return Response.json(times === 1 ? { error } : { query: 1 });
+    }) as unknown as Fetch;
+    expect(await wikimedia(busy, 'https://books.example')('www.wikidata.org', {})).toEqual({
+      query: 1,
+    });
+    expect(times).toBe(2);
   });
 });

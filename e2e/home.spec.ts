@@ -125,8 +125,8 @@ test('the database refuses nothing a page asks for', async ({ page }) => {
 test('the wall behind the trades is full of different books', async ({ page }) => {
   await openHydrated(page, '/sr/trades');
   const titles = await page
-    .locator('bb-cover-wall [data-title]')
-    .evaluateAll((covers) => covers.map((cover) => cover.getAttribute('data-title')));
+    .locator('bb-cover-wall bb-drawn-cover b')
+    .evaluateAll((covers) => covers.map((cover) => cover.textContent));
   // offered and wanted ones, filled up from the catalogue when they are few
   expect(new Set(titles).size).toBeGreaterThanOrEqual(12);
 });

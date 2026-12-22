@@ -2,7 +2,7 @@
 -- description belong to each edition. The seed has two editions of Dune: 'dune' (Serbian; Boban,
 -- Ana and Marko) and 'dune-1978' (English; Milica). The tests add a third one, 'dune-ace'.
 begin;
-select plan(57);
+select plan(60);
 
 create function pg_temp.act_as(name text) returns void language plpgsql as $$
 begin
@@ -260,6 +260,15 @@ select is(public.may_correct_edition(pg_temp.book('dune-1978'), pg_temp.reader('
 select lives_ok(
   $$ insert into public.title_lookups (title, original_title, author) values ('dina', 'Dune', 'Frank Herbert') $$,
   'lookup-book remembers a Serbian title');
+select lives_ok(
+  $$ insert into public.title_lookups (title, author) values ('covek praznih saka', 'Ursula K. Le Guin') $$,
+  'also when only the author is known');
+select throws_ok(
+  $$ insert into public.title_lookups (title, original_title) values ('zemljomorje', 'Earthsea') $$,
+  '23514', null, 'but not a title without its author');
+select throws_ok(
+  $$ update public.title_lookups set work_id = 'OL1M' where title = 'dina' $$,
+  '23514', null, 'the work is an Open Library work, not an edition');
 reset role;
 insert into public.user_books (user_id, book_id, status)
   values (pg_temp.reader('jelena'), pg_temp.book('dune-mine'), 'owned');
