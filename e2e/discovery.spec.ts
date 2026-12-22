@@ -30,6 +30,28 @@ test('a guest searches books and readers, without accents', async ({ page }) => 
   await expect(page.getByText('Nema rezultata za „nema toga“.')).toBeVisible();
 });
 
+test('the searches take Serbian words however they are typed', async ({ page }) => {
+  await openHydrated(page, '/sr/search');
+  const field = page.getByRole('searchbox', { name: 'Pojam za pretragu' });
+  for (const typed of ['Na Drini ćuprija', 'na drini cuprija', 'На Дрини ћуприја']) {
+    await field.fill(typed);
+    await expect(page.getByRole('heading', { name: 'Knjige (1)' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Na Drini ćuprija', exact: true })).toBeVisible();
+    await field.fill('nema toga');
+    await expect(page.getByText('Nema rezultata za „nema toga“.')).toBeVisible();
+  }
+
+  await openHydrated(page, '/sr/people');
+  const readers = page.getByRole('searchbox', { name: 'Filtriraj čitaoce' });
+  for (const typed of ['Marković', 'markovic', 'Марковић']) {
+    await readers.fill(typed);
+    await expect(page.getByRole('link', { name: /Jelena Marković/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Boban/ })).toHaveCount(0);
+    await readers.fill('');
+    await expect(page.getByRole('link', { name: /Boban/ })).toBeVisible();
+  }
+});
+
 test('search results are rendered on the server', async ({ page }) => {
   const html = await (await page.request.get('/sr/search?q=dina')).text();
   expect(html).toContain('Frank Herbert');

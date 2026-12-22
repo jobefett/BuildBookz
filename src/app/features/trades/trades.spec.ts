@@ -99,7 +99,7 @@ describe('Trades', () => {
               wanted: { total: 2, genres: [] },
             }),
             listed: async () => empty,
-            offeredCovers: async () => [],
+            tradeCovers: async () => [],
           },
         },
         { provide: TradesService, useValue: {} },

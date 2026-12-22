@@ -5,6 +5,8 @@ export interface ColoredBook {
   id: string;
   cover_c1?: string | null;
   cover_c2?: string | null;
+  /** books.drawn: what a cover without a picture is drawn from (see book-drawing.ts). */
+  drawn?: unknown;
 }
 
 /**
@@ -48,6 +50,31 @@ const SOME_PAGES = 300;
 export function thickness(pages: number | null | undefined): number {
   return clamp((pages || SOME_PAGES) / 3000, 0.08, 0.19);
 }
+
+/** The same colours with the board darkened until words read well on it (WCAG AA). */
+export function legibleColors({ c1, c2 }: BookColors): BookColors {
+  const board = legible(c1);
+  return { c1: board, c2, on: inkOn(board) };
+}
+
+/** What lies over a blurred picture, so that light words read on it whatever it shows. */
+const SHADE = '#0a0d18';
+
+/** How much of the shade a picture in these colours needs, from 0.35 to 0.7. */
+export function shadeOver({ c1, c2 }: BookColors): number {
+  for (let part = 0.35; part < 0.7; part += 0.05) {
+    const lightest = Math.min(
+      contrast(mix(c1, part), LIGHT_INK),
+      contrast(mix(c2, part), LIGHT_INK),
+    );
+    // a picture has lighter places than its two main colours
+    if (lightest >= 6) return Math.round(part * 100) / 100;
+  }
+  return 0.7;
+}
+
+const mix = (colour: string, part: number) =>
+  hex(channels(colour).map((v, i) => v * (1 - part) + channels(SHADE)[i] * part));
 
 export interface SpineLook extends BookColors {
   /** The two bands: the accent, or the ink where the accent would not show. */
@@ -112,13 +139,7 @@ function inkOn(colour: string): string {
 function legible(colour: string): string {
   let result = colour;
   for (let i = 0; i < 12 && contrast(result, inkOn(result)) < 4.5; i++) {
-    result = `#${channels(result)
-      .map((v) =>
-        Math.round(v * 0.92)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')}`;
+    result = hex(channels(result).map((v) => v * 0.92));
   }
   return result;
 }
@@ -131,5 +152,7 @@ function luminance(colour: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+const hex = (rgb: number[]) =>
+  `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const channels = (colour: string) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

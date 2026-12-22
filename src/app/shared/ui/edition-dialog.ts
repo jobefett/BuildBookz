@@ -23,7 +23,7 @@ import { injectLang } from '../../core/i18n/locale';
 import { BookCover, type CoverBook } from './book-cover';
 import { DialogBook } from './dialog-book';
 import { type DescribedEdition, EditionForm } from './edition-form';
-import { type EditionRow, fits, languagesOf, outsideRows, siteRow } from './edition-rows';
+import { type EditionRow, coversOf, fits, languagesOf, outsideRows, siteRow } from './edition-rows';
 import { Skeleton } from './skeleton';
 import { Toasts } from './toast';
 
@@ -42,6 +42,8 @@ export interface EditionDialogData {
   hit?: LookupHit | null;
   /** Starts with "Dodaj svoje izdanje" instead of the list. */
   describe?: boolean;
+  /** The title the described edition starts with. */
+  suggested?: string | null;
 }
 
 /** The edition that is on the reader's shelf now, or was corrected. */
@@ -92,7 +94,7 @@ export class EditionDialog {
   protected readonly work = computed(() => this.data.hit?.work ?? this.story()?.work ?? null);
 
   protected readonly printedOf = resource({
-    params: () => (this.storyOf.isLoading() || this.correcting ? undefined : this.work()),
+    params: () => (this.storyOf.isLoading() ? undefined : this.work()),
     loader: async ({ params }) => {
       if (!params) return [];
       const result = await this.editions.printed(params);
@@ -133,7 +135,11 @@ export class EditionDialog {
           this.printedOf.value() ?? [],
           this.site(),
           this.authors,
-          { id: this.data.hit?.id ?? null, title: this.data.book.title },
+          {
+            id: this.data.hit?.id ?? null,
+            title: this.data.book.title,
+            cover: this.data.book.cover_url,
+          },
           this.lang,
         )
       : [],
@@ -154,6 +160,11 @@ export class EditionDialog {
 
   protected readonly edited = computed(
     () => this.story()?.editions.find(({ id }) => id === this.data.bookId) ?? null,
+  );
+
+  /** The covers a described edition may borrow. */
+  protected readonly covers = computed(() =>
+    coversOf(this.all(), this.correcting ? this.data.bookId : null),
   );
 
   protected readonly name = editionName;

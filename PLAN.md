@@ -26,7 +26,7 @@ The project `D:\Practice\Claude Code Projects\Bookz` is empty (no code, not a gi
 | i18n | **`@angular/localize`** (official), language in the URL: `/sr/...`, `/en/...` | Each language has its own build; SSR and SEO work for both languages |
 | Database + auth + storage | **Supabase** (PostgreSQL, Auth, Storage, RLS) | Relational database for "who owns X" and "similar taste"; RLS rules in the database |
 | Server-side logic | **Supabase Edge Functions** (Deno) | Calls to Open Library and Wikidata, writing to the catalogue, which clients cannot do |
-| Book metadata | **Open Library API** (no key); Wikidata for Serbian titles of foreign books | Title, author, editions with publisher, year, language and cover. Google Books was dropped on 2026-12-22 (group 5) |
+| Book metadata | **Open Library API** (no key); Wikidata and Wikipedia for titles of translations | Title, author, editions with publisher, year, language and cover. Google Books was dropped on 2026-12-22 (group 5) |
 | Search | PostgreSQL `tsvector` + `pg_trgm` | Enough for this scope, no extra service |
 | Tests | **Vitest** (unit, or the default Angular test runner if Vitest is built into your version), **Playwright** (e2e) | Fast and reliable |
 | Code quality | **angular-eslint**, Prettier, Husky + lint-staged, Commitlint (optional) | Consistent code across Claude Code sessions |
@@ -321,7 +321,7 @@ The user tried the site with several people and wrote down twelve items. Items m
 | 4. Social sign-in | 9 | Independent; each provider needs an app the user creates in its console, which can be prepared during the earlier groups. |
 | 5. Catalogue: editions, languages, series | 10, 11, 12 | The decision on 10 decides 11 and 12 (a Serbian edition is an edition of the same story; a series belongs to the story). Largest change (data model, `lookup-book`, production books); research first, so its discussion may start earlier. |
 
-**Changed by the user on 2026-12-22:** after group 3 comes group 5, then group 4.
+**Changed by the user on 2026-12-22:** after group 3 comes group 5, then group 4. Group 5 is done; group 4 (social sign-in) is the last one.
 
 Group 1: **done**, PR #34 (merged 2026-12-21; no new migration). With it, at the user's request: the title on a **drawn cover** starts under the shelf buttons (a list with buttons sets `--bb-drawn-top: 48px`), because the always visible buttons covered it.
 
@@ -367,7 +367,7 @@ The user's answers to Claude's questions: the guide explains the site step by st
 
 Group 3: **done**, PR #36 (merged 2026-12-21; details in CLAUDE.md): the guide in six steps, the strip for guests and for readers with an empty shelf, "Brzi vodič" in the settings and in the footer, the footer with the basics. No migration.
 
-#### Group 5 — catalogue: editions and languages (items 10, 11): built and approved 2026-12-22, not live yet
+#### Group 5 — catalogue: editions and languages (items 10, 11): done, PR #38, live since 2026-12-22
 
 **Decided 2026-12-22:** every edition is its own entry (own cover, publisher, year); item 12 is dropped; a series is only one line of text on the book page, when the source has it.
 
@@ -381,9 +381,30 @@ Group 3: **done**, PR #36 (merged 2026-12-21; details in CLAUDE.md): the guide i
 
 **Built** (branch `group-5-editions-languages`, migration `editions`, decisions of 2026-12-22 in CLAUDE.md): the edition dialog and the form for one's own edition, the book page with both years, the other editions and their owners, one line per book on "Dodaj knjigu", Serbian titles through Wikidata, the list of copies without a chosen edition in "Moja biblioteka", editions named in trades and lists, steps 2 and 3 of the quick guide.
 
-**Going live** (each step only after the user approves): `npx supabase db push --remote` first; the present app and the present `lookup-book` keep working on the new schema (checked locally: the one embed of `books` they use still answers, views and functions only gain columns). Then the merge, and `npx supabase functions deploy lookup-book` right after Vercel has deployed, because the new answers of the function do not fit the old "Dodaj knjigu". Every copy already on a shelf keeps its edition and is listed as not chosen yet.
+**Went live on 2026-12-22:** merge, then the migration `editions` and `lookup-book` version 5 within a few minutes. 36 production books became 35 stories (the two entries of "To Kill a Mockingbird" are editions of one book now); all 40 copies and 3 reviews kept. Every copy that was already on a shelf keeps its edition and is listed as not chosen yet.
 
 Details that were not in the talks: audio and electronic books are left out and an ISBN is shown once ("Dune": 156 → 128); "Promeni izdanje" moves the reader's copy with its condition and offer (needed for today's shelves, whose editions the site picked); the publisher and year stand under a book in lists only when it has several editions on the site; "Ko je ima" shows this edition first, then the others; an edition entered by a reader may be corrected while only they have it.
+
+**Corrections after it went live** (2026-12-22, seven remarks by the user, branch `corrections-after-group-5`, before group 4; details in CLAUDE.md):
+1. The quick guide names the main search too, and speaks of a title "in your language", not only Serbian.
+2. The way back through a chain of similar books keeps every page, and the cover flies to its place each time.
+3. Covers without a picture: the edition is written on them, over the shade of another edition's cover or a motif of the genre (variant D, with C inside it).
+4. The title of a book from outside the site only shows information; the catalogue lists only books somebody owns.
+5. The covers behind the trade pages: all offered and wanted books.
+6. One's own edition may borrow the cover of another one, visibly cut by its own title ("Prelomljeno").
+7. "Plavi mars", "Crveni mars", "Plamen nad ponorom", "Neuromanser", "Neuromant" are found (Wikidata, then Wikipedia), and the part "Izvan našeg sajta" is always shown.
+
+Second round, the same day, after the user tried it:
+1. The description of a book from outside the site is folded under "Originalni opis".
+2. The covers drifting behind the headers are drawn like the ones in the lists.
+3. The search by a translated title is general, with no title written in the code (steps in CLAUDE.md). Measured with translated titles: a list of 91, also used to improve the search, went from about 67 found to 84; a second list of 90, used only to check it, has 79 found (88 %; five of them counted by hand: three shown under a Polish, French or Portuguese title, one as the first book of its series, one as the first part of the novel). For two more it offers the books of the right author. Not found: titles neither Wikidata nor the Wikipedias of the region name, such as "Kratka povest vremena" and "Misliti, brzo i sporo"; COBISS would know them, but it refuses automatic requests.
+
+Third round, the same day, after the user tried the preview:
+1. Every search takes Serbian words with accents, without them, with "dj" for "đ" and in Cyrillic. Measured with the titles of both lists that have accents, typed without them: 30 of 34 and 25 of 30 come first, one more second. "Covek praznih saka" offers the books of Ursula K. Le Guin, with "The Dispossessed" among them, in both spellings. The seven that are missed were asked with accents too: six are missed there as well, and only "Sveopšta istorija beščašća" is offered (among the books of Borges) with accents and not without them.
+2. "Izvan našeg sajta" no longer shows the results of the previous search while the new one is running.
+3. A cover over the picture of another edition has its title at the top again, and the author and the edition at the bottom.
+
+Going live, each step after the user's OK: `npx supabase db push --remote` (migrations `drawn_covers` and `title_lookups_work`) and `npx supabase functions deploy lookup-book` (version 6, then version 7 for the third round) were done on 2026-12-22. Left: the merge.
 
 **What the history says:** the merge was asked for on 2026-12-14 (improvement 2) and built on 2026-12-18 (PR #27, migration `book_works`). Before it, search already showed one hit per Open Library work, through its best edition; several editions appeared only because Open Library keeps some books as several works. So going back needs something new: a way to choose the edition. The 36 production books each already hold one edition (record, publisher, year), so none has to be split.
 

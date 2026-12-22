@@ -93,6 +93,7 @@ export type Database = {
           cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
+          drawn: Json | null;
           external_id: string | null;
           external_source: string;
           first_year: number | null;
@@ -101,6 +102,8 @@ export type Database = {
           isbn13: string | null;
           language: string | null;
           match_key: string | null;
+          other_cover_shown: boolean;
+          other_cover_url: string | null;
           pages: number | null;
           published_year: number | null;
           publisher: string | null;
@@ -121,6 +124,7 @@ export type Database = {
           cover_c2?: string | null;
           cover_url?: string | null;
           created_at?: string;
+          drawn?: never;
           external_id?: string | null;
           external_source?: string;
           first_year?: number | null;
@@ -129,6 +133,8 @@ export type Database = {
           isbn13?: string | null;
           language?: string | null;
           match_key?: never;
+          other_cover_shown?: boolean;
+          other_cover_url?: string | null;
           pages?: number | null;
           published_year?: number | null;
           publisher?: string | null;
@@ -148,6 +154,7 @@ export type Database = {
           cover_c2?: string | null;
           cover_url?: string | null;
           created_at?: string;
+          drawn?: never;
           external_id?: string | null;
           external_source?: string;
           first_year?: number | null;
@@ -156,6 +163,8 @@ export type Database = {
           isbn13?: string | null;
           language?: string | null;
           match_key?: never;
+          other_cover_shown?: boolean;
+          other_cover_url?: string | null;
           pages?: number | null;
           published_year?: number | null;
           publisher?: string | null;
@@ -865,6 +874,7 @@ export type Database = {
           cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
+          drawn: Json | null;
           edition_count: number | null;
           first_year: number | null;
           genres: string[];
@@ -971,6 +981,7 @@ export type Database = {
           cover_c2: string | null;
           cover_url: string | null;
           created_at: string;
+          drawn: Json | null;
           edition_chosen: boolean;
           edition_count: number | null;
           genres: string[];
@@ -1091,6 +1102,7 @@ export type Database = {
           cover_c1: string | null;
           cover_c2: string | null;
           cover_url: string | null;
+          drawn: Json | null;
           genres: string[];
           kind: string | null;
           language: string | null;
@@ -1153,6 +1165,7 @@ export type Database = {
           book_cover_c1: string | null;
           book_cover_c2: string | null;
           book_cover_url: string | null;
+          book_drawn: Json | null;
           book_id: string;
           book_kept: boolean | null;
           book_pages: number | null;
@@ -1177,6 +1190,7 @@ export type Database = {
           offered_cover_c1: string | null;
           offered_cover_c2: string | null;
           offered_cover_url: string | null;
+          offered_drawn: Json | null;
           offered_kept: boolean | null;
           offered_pages: number | null;
           offered_publisher: string | null;
@@ -1261,6 +1275,17 @@ export type Database = {
       can_message: { Args: { other: string }; Returns: boolean };
       change_edition: { Args: { from_book: string; to_book: string }; Returns: undefined };
       complete_trade: { Args: { trade: string }; Returns: string };
+      drawn_cover: {
+        Args: {
+          cover_url: string;
+          genres: string[];
+          other_cover_shown: boolean;
+          other_cover_url: string;
+          published_year: number;
+          publisher: string;
+        };
+        Returns: Json;
+      };
       friends_books: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1269,6 +1294,7 @@ export type Database = {
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
+          drawn: Json;
           id: string;
           title: string;
         }[];
@@ -1284,6 +1310,7 @@ export type Database = {
           cover_c2: string;
           cover_url: string;
           display_name: string;
+          drawn: Json;
           kind: string;
           more: number;
           rating: number;
@@ -1301,6 +1328,7 @@ export type Database = {
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
+          drawn: Json;
           genre: string;
           id: string;
           pages: number;
@@ -1367,6 +1395,7 @@ export type Database = {
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
+          drawn: Json;
           genres: string[];
           id: string;
           owner_count: number;
@@ -1384,6 +1413,7 @@ export type Database = {
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
+          drawn: Json;
           id: string;
           pages: number;
           reader_id: string;
@@ -1407,6 +1437,7 @@ export type Database = {
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
+          drawn: Json;
           genres: string[];
           id: string;
           owner_count: number;
@@ -1434,6 +1465,7 @@ export type Database = {
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
+          drawn: Json;
           id: string;
           pages: number;
           reader_id: string;
@@ -1451,6 +1483,7 @@ export type Database = {
           cover_c1: string;
           cover_c2: string;
           cover_url: string;
+          drawn: Json;
           id: string;
           offered_at: string;
           open_initiator: string;

@@ -67,6 +67,25 @@ export function cleanText(value: string | null | undefined, max: number): string
   return text.length > max ? text.slice(0, max).trimEnd() : text;
 }
 
+const DESCRIPTION_LENGTH = 900;
+
+/**
+ * Open Library descriptions are written in Markdown and often end with sources and lists of other
+ * books: only the text before them, without marks, cut at a word.
+ */
+export function cleanDescription(value: string | null | undefined): string | null {
+  const text = (value ?? '')
+    .split(
+      /\n\s*(?:-{3,}|\*{3,}|_{3,})|\(?\[(?:source|1)\][[(:]|\n\s*(?:contains|also contained in|see also):?/i,
+    )[0]
+    .replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/(\*\*|__|[*_`#>])(?=\S)|(?<=\S)(\*\*|__|[*_`])/g, '');
+  const clean = cleanText(text, DESCRIPTION_LENGTH + 1);
+  if (!clean || clean.length <= DESCRIPTION_LENGTH) return clean;
+  return `${clean.slice(0, DESCRIPTION_LENGTH).replace(/[\s,;:.]+\S*$/, '')}…`;
+}
+
 /**
  * Distinct, trimmed author names (at most 10). Library placeholders in brackets, such as
  * "[author not identified]" or "[Unknown]", are not names and are dropped.
@@ -289,6 +308,22 @@ export function plain(value: string): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+}
+
+/**
+ * For comparing what a reader types with a title, both folded: Latin letters without accents, and
+ * "đ" typed as "dj" or "d" is the same letter.
+ */
+export const loose = (value: string): string => plain(toLatin(value)).replace(/dj/g, 'd');
+
+/**
+ * A typed text in the spellings a source may have it in: as typed, in Latin letters, and with
+ * "đ" and "dj" for each other. The other accents need no spelling of their own where a source
+ * reads letters without them.
+ */
+export function spellingsOf(text: string): string[] {
+  const latin = /\p{Script=Cyrillic}/u.test(text) ? toLatin(text) : text;
+  return [...new Set([text, latin, latin.replace(/dj/gi, 'đ'), latin.replace(/đ/gi, 'dj')])];
 }
 
 /**

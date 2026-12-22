@@ -30,13 +30,14 @@ export interface News {
     cover_url: string | null;
     cover_c1: string | null;
     cover_c2: string | null;
+    drawn?: unknown;
   };
 }
 
 /** Only what the wall of covers draws. */
 export type WallCover = Pick<
   ListBook,
-  'id' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2'
+  'id' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'drawn'
 >;
 
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
@@ -98,6 +99,7 @@ function toNews(row: {
   cover_url: string | null;
   cover_c1: string | null;
   cover_c2: string | null;
+  drawn: unknown;
 }): News[] {
   const kind = NEWS_KINDS.find((known) => known === row.kind);
   if (!kind) return [];
@@ -121,6 +123,7 @@ function toNews(row: {
         cover_url: row.cover_url,
         cover_c1: row.cover_c1,
         cover_c2: row.cover_c2,
+        drawn: row.drawn,
       },
     },
   ];

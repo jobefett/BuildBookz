@@ -28,7 +28,7 @@ import { type ReaderCard, Readers } from '../readers/readers';
 import { Avatar } from '../../shared/ui/avatar';
 import { BookCover } from '../../shared/ui/book-cover';
 import { GlobeIcon } from '../../shared/ui/globe-icon';
-import { plainText, searchWords } from './words';
+import { looseText, searchWords } from './words';
 
 const DEBOUNCE_MS = 200;
 const MIN_QUERY = 2;
@@ -123,7 +123,7 @@ export class SearchPalette {
   protected readonly groups = computed<Group[]>(() => {
     const found = this.shown();
     const term = this.text().trim();
-    const plain = plainText(term);
+    const plain = looseText(term);
     let index = 0;
     const groups: Group[] = [];
     const add = (id: string, label: string, options: Omit<Option, 'index'>[]) => {
@@ -148,7 +148,7 @@ export class SearchPalette {
       'pages',
       $localize`:@@palette.pages:Stranice`,
       pages
-        .filter((page) => !plain || plainText(page.label).includes(plain))
+        .filter((page) => !plain || looseText(page.label).includes(plain))
         .map((page) => ({ link: [page.path], label: page.label, icon: page.icon })),
     );
     if (term.length >= MIN_QUERY) {

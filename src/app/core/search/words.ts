@@ -20,3 +20,34 @@ export function searchWords(query: string, max = 6): string[] {
     .filter(Boolean)
     .slice(0, max);
 }
+
+const CYRILLIC = 'абвгдђежзијклљмнњопрстћуфхцчџш';
+const LATIN = 'a b v g d đ e ž z i j k l lj m n nj o p r s t ć u f h c č dž š'.split(' ');
+/** "Ђорђе" → "đorđe": Serbian Cyrillic in Latin letters (lower case); the rest as it is. */
+const toLatin = (value: string): string =>
+  value.toLowerCase().replace(/[а-џ]/g, (letter) => LATIN[CYRILLIC.indexOf(letter)] ?? letter);
+
+/**
+ * For comparing a typed text with another one, both folded: no accents, and "đ" may be typed as
+ * "dj" or in Cyrillic.
+ */
+export function looseText(value: string): string {
+  return plainText(toLatin(value)).replace(/dj/g, 'd');
+}
+
+/**
+ * The words of a query, each in every spelling the database may have it in (it stores "đ" as
+ * "d"): "djordje" → ["djordje", "dorde"].
+ */
+export function spelledWords(query: string, max = 6): string[][] {
+  return query
+    .normalize('NFC')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .slice(0, max)
+    .map((word) => {
+      const latin = toLatin(word);
+      const all = [word, latin, latin.replace(/đ/g, 'dj'), latin.replace(/dj/g, 'đ')];
+      return [...new Set(all.map(plainText))];
+    });
+}

@@ -1,4 +1,12 @@
-import { bookColors, buttonColors, contrast, spineLook, thickness } from './book-colors';
+import {
+  bookColors,
+  buttonColors,
+  contrast,
+  legibleColors,
+  shadeOver,
+  spineLook,
+  thickness,
+} from './book-colors';
 
 describe('book colours', () => {
   it('uses the colours of the cover, with ink that reads on them', () => {
@@ -46,5 +54,18 @@ describe('book colours', () => {
     expect(thickness(1200)).toBe(0.19);
     expect(spineLook({ id: 'a', pages: 90 }).width).toBe(28);
     expect(spineLook({ id: 'a', pages: 900 }).width).toBe(52);
+  });
+
+  it('shades a light picture more than a dark one', () => {
+    const shade = (c1: string, c2: string) =>
+      shadeOver(bookColors({ id: 'a', cover_c1: c1, cover_c2: c2 }));
+    expect(shade('#14151e', '#203040')).toBe(0.35);
+    expect(shade('#ffffff', '#f0e9d0')).toBeGreaterThan(0.55);
+  });
+
+  it('darkens a board no words would read on', () => {
+    const colors = bookColors({ id: 'a', cover_c1: '#8f7a6a', cover_c2: '#ffffff' });
+    expect(legibleColors(colors)).toMatchObject({ c2: '#ffffff', on: '#fbfaf8' });
+    expect(legibleColors(colors).c1).not.toBe('#8f7a6a');
   });
 });

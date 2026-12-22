@@ -52,10 +52,13 @@ describe('pagedResource', () => {
     expect(list.pending()).toBe(false);
     expect(list.items()).toEqual(['a0', 'a1', 'a2']);
 
-    // new parameters keep the old rows on screen: still no skeleton
+    expect(list.stale()).toBe(false);
+
+    // new parameters keep the old rows on screen: still no skeleton, but the list says so
     params.set('b');
     TestBed.tick();
     expect(list.items()).toEqual(['a0', 'a1', 'a2']);
+    expect(list.stale()).toBe(true);
     expect(list.loading()).toBe(true);
     expect(list.pending()).toBe(false);
     await settle();

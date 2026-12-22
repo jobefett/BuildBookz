@@ -3,8 +3,9 @@
  * shared catalogue. Only signed-in readers may call it; it writes with the service role, which is
  * the only role allowed to write `books`.
  *
- * POST { action: 'search', query, lang, page? }    → { results: SearchHit[], hasMore }
+ * POST { action: 'search', query, lang, page? }    → { results, maybe: SearchHit[], hasMore }
  * POST { action: 'editions', work }                → { editions: Edition[] }
+ * POST { action: 'preview', id }                   → { book: BookPreview }  (stores nothing)
  * POST { action: 'import', id }                    → { book: { id, slug } }
  * POST { action: 'isbn', isbn, book?, work? }      → { match, edition }
  * POST { action: 'add_edition', base, title, … }   → { book: { id, slug } }
@@ -27,11 +28,21 @@ import {
   editions,
   importBook,
   markStored,
+  preview,
   requestSchema,
   search,
   whoseIsbn,
 } from './lookup.ts';
 import type { Edition } from './sources.ts';
+import { wikimedia } from './titles.ts';
+
+/**
+ * The site's address, told to Wikidata and Wikipedia as their rules ask. After a move to another
+ * domain: change it here and deploy, or set the function's secret SITE_URL.
+ */
+const SITE_URL = Deno.env.get('SITE_URL') || 'https://buildbookz.vercel.app';
+/** One for the worker, so that a "wait" holds for every request. */
+const askWikimedia = wikimedia(fetch, SITE_URL);
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SECRET_KEY = secretKey();
@@ -49,9 +60,15 @@ const admin = createClient(SUPABASE_URL, SECRET_KEY, {
 
 const STORED_COLUMNS =
   'id, slug, isbn13, external_source, external_id, work_id, match_key, story_id';
-const EDITION_COLUMNS = `${STORED_COLUMNS}, title, work_title, authors, genres, first_year, publisher, published_year, language`;
-/** A title Wikidata did not know is asked again after a month. */
+const EDITION_COLUMNS = `${STORED_COLUMNS}, title, work_title, authors, genres, first_year, publisher, published_year, language, cover_url`;
+/** A title neither Wikidata nor Wikipedia knew is asked again after a month. */
 const ASK_AGAIN_MS = 30 * 24 * 60 * 60 * 1000;
+/**
+ * What was not found before this moment is asked again, because the search has learned something
+ * since (titles typed without accents). Move it when it learns more; a time soon after the
+ * deployment is fine, until then such titles are only asked again and again.
+ */
+const SEARCH_CHANGED = Date.parse('2026-12-24T00:00:00Z');
 
 const store: BookStore = {
   async findByExternal(ids) {
@@ -126,21 +143,24 @@ const store: BookStore = {
   async knownTitle(key) {
     const { data, error } = await admin
       .from('title_lookups')
-      .select('original_title, author, checked_at')
+      .select('original_title, author, work_id, checked_at')
       .eq('title', key)
       .maybeSingle();
     if (error) throw error;
     if (!data) return undefined;
-    if (data.original_title && data.author) {
-      return { original_title: data.original_title, author: data.author };
+    const { original_title, author, work_id: work } = data;
+    if (!original_title) {
+      const checked = Date.parse(data.checked_at);
+      if (checked < SEARCH_CHANGED || Date.now() - checked > ASK_AGAIN_MS) return undefined;
     }
-    return Date.now() - Date.parse(data.checked_at) < ASK_AGAIN_MS ? null : undefined;
+    return author ? { original_title, author, work } : null;
   },
   async rememberTitle(key, known) {
     const { error } = await admin.from('title_lookups').upsert({
       title: key,
       original_title: known?.original_title ?? null,
       author: known?.author ?? null,
+      work_id: known?.work ?? null,
       checked_at: new Date().toISOString(),
     });
     if (error) throw error;
@@ -190,7 +210,7 @@ Deno.serve(async (request) => {
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json({ error: 'invalid_request' }, 400);
 
-  const deps: LookupDeps = { fetch, store, decodeJpeg };
+  const deps: LookupDeps = { fetch, wikimedia: askWikimedia, store, decodeJpeg };
   const asked = parsed.data;
   try {
     switch (asked.action) {
@@ -211,6 +231,8 @@ Deno.serve(async (request) => {
         remember(editionsCache, asked.work, found, EDITIONS_CACHE_SIZE);
         return json({ editions: found });
       }
+      case 'preview':
+        return json({ book: await preview(deps, asked.id) });
       case 'import':
         return json({ book: await importBook(deps, asked.id) });
       case 'isbn':

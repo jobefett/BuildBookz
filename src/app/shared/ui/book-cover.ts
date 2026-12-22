@@ -10,28 +10,26 @@ import {
   linkedSignal,
 } from '@angular/core';
 
-import { type ColoredBook, bookColors } from './book-colors';
+import { bookColors } from './book-colors';
 import { BookFlight } from './book-flight';
 import { CoverReveal } from './cover-reveal';
+import { DrawnCover, type DrawnBook, mediumCover } from './drawn-cover';
 
-export interface CoverBook extends ColoredBook {
-  title: string;
+export { mediumCover };
+
+export interface CoverBook extends DrawnBook {
   authors: string[];
-  cover_url: string | null;
 }
 
 /**
- * A book's cover: drawn in the book's two colours with its title and author, and the real image
- * over it. The drawn cover is always there, so a slow, failed or missing image never leaves an
- * empty box.
+ * A book's cover: drawn in the book's two colours (`bb-drawn-cover`), and the real image over it.
+ * The drawn cover is always there, so a slow, failed or missing image never leaves an empty box.
  */
 @Component({
   selector: 'bb-book-cover',
+  imports: [DrawnCover],
   template: `
-    <span class="drawn"
-      ><b>{{ book().title }}</b
-      ><small>{{ book().authors[0] }}</small></span
-    >
+    <bb-drawn-cover [book]="book()" [large]="large()" />
     @if (firstUrl(); as url) {
       <img [src]="url" alt="" decoding="sync" />
     }
@@ -50,9 +48,7 @@ export interface CoverBook extends ColoredBook {
   `,
   styleUrl: './book-cover.css',
   host: {
-    '[style.--c1]': 'colors().c1',
-    '[style.--c2]': 'colors().c2',
-    '[style.--on]': 'colors().on',
+    '[style.--c1]': 'color()',
     '[attr.role]': "decorative() ? null : 'img'",
     '[attr.aria-label]': 'decorative() ? null : label()',
     '[attr.aria-hidden]': 'decorative() || null',
@@ -72,7 +68,7 @@ export class BookCover {
   /** Among the first books of a page: its image does not wait until it is scrolled into view. */
   readonly soon = input(false, { transform: booleanAttribute });
 
-  protected readonly colors = computed(() => bookColors(this.book()));
+  protected readonly color = computed(() => bookColors(this.book()).c1);
   /** A signal of its own: new data about the same book does not start its image over. */
   private readonly url = computed(() => this.book().cover_url);
 
@@ -114,7 +110,7 @@ export class BookCover {
     // an image from the server-rendered page may have finished before hydration added the
     // (load) and (error) listeners
     afterNextRender(() => {
-      const img = this.host.querySelector<HTMLImageElement>('img:last-of-type');
+      const img = this.host.querySelector<HTMLImageElement>(':scope > img:last-of-type');
       if (!img || !this.imageUrl()) return;
       if (img.complete) this.check(img);
       else if (!this.covers.wasShown(img.src)) this.waiting.set(true);
@@ -131,12 +127,4 @@ export class BookCover {
     if (img.naturalWidth <= 1) this.broken.set(true);
     else if (!this.waiting()) this.covers.shown(img.src);
   }
-}
-
-/**
- * Open Library covers come in S, M (about 180 px wide) and L (about 500 px). The catalogue
- * stores L; lists and rows only need M, which loads much faster.
- */
-export function mediumCover(url: string): string {
-  return url.replace(/^(https:\/\/covers\.openlibrary\.org\/b\/[a-z]+\/[^/]+)-L\.jpg$/, '$1-M.jpg');
 }

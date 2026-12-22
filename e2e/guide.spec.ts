@@ -9,6 +9,13 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const INVITE = 'Prvi put ovde? Ovako radi BuildBookz.';
 
 async function axe(page: Page) {
+  // a step fades in; half-way its words are paler than they will be
+  await page.waitForFunction(() =>
+    document
+      .querySelector('bb-guide')!
+      .getAnimations({ subtree: true })
+      .every((animation) => animation.playState === 'finished'),
+  );
   const result = await new AxeBuilder({ page })
     .include('bb-guide')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -88,7 +95,7 @@ test('a reader starts the quick guide from the settings', async ({ page, isMobil
 
   await openHydrated(page, '/sr/books');
   if (isMobile) {
-    await page.getByRole('button', { name: 'Meni' }).click();
+    await page.getByRole('button', { name: /^Meni/ }).click();
     await page.getByRole('button', { name: 'Izgled', exact: true }).click();
   } else {
     await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();

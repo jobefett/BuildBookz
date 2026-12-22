@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Auth } from '../auth/auth';
 import type { BookCard, ListBook } from '../books/books';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
-import { plainText, searchWords } from '../search/words';
+import { plainText, spelledWords } from '../search/words';
 import { Supabase } from '../supabase/supabase';
 
 /** A reader in a list (readers page, search results). */
@@ -60,7 +60,7 @@ export interface BookReviewed {
 /** A book on a shelf in miniature. */
 export type PreviewBook = Pick<
   ListBook,
-  'id' | 'slug' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'pages'
+  'id' | 'slug' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'drawn' | 'pages'
 >;
 
 /** A reader in a list, with the newest books of their shelf. */
@@ -98,14 +98,18 @@ export class Readers {
   /** Readers with the most books first; a query of only punctuation finds nobody. */
   async list(filter: ReaderFilter, page: PageRequest): Promise<Page<ReaderCard>> {
     if (!this.supabase.client) return EMPTY_PAGE;
-    const words = searchWords(filter.query ?? '');
+    const words = spelledWords(filter.query ?? '');
     if (filter.query?.trim() && !words.length) return EMPTY_PAGE;
     const city = filter.city?.trim() ? plainText(filter.city.trim()) : null;
     const me = filter.excludeMe ? (this.auth.user()?.id ?? null) : null;
     const key = `readers.${words.join('+')}.${city ?? ''}.${me ?? ''}.${page.offset}`;
     return this.supabase.cached(key, async () => {
       let query = this.supabase.db.from('reader_cards').select(CARD_COLUMNS, { count: 'exact' });
-      for (const word of words) query = query.ilike('search_text', `%${word}%`);
+      for (const [word, ...others] of words) {
+        query = others.length
+          ? query.or([word, ...others].map((each) => `search_text.ilike.%${each}%`).join(','))
+          : query.ilike('search_text', `%${word}%`);
+      }
       if (city) query = query.eq('city_key', city);
       if (me) query = query.neq('id', me);
       const { data, count } = await query
@@ -236,7 +240,7 @@ export class Readers {
       const { data } = await this.supabase.db
         .from('reviews')
         .select(
-          'rating, body, created_at, book:books!reviews_book_id_fkey!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres)',
+          'rating, body, created_at, book:books!reviews_book_id_fkey!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres)',
         )
         .eq('user_id', readerId)
         .not('body', 'is', null)

@@ -12,13 +12,14 @@ import {
   editEdition,
   editions,
   importBook,
+  preview,
   requestSchema,
   search,
   whoseIsbn,
 } from './lookup.ts';
 import { matchKey } from './normalize.ts';
 import type { Fetch } from './sources.ts';
-import type { KnownTitle } from './titles.ts';
+import { type KnownTitle, wikimedia } from './titles.ts';
 
 /** Answers known URLs (by path prefix) with JSON, everything else with 404. */
 function fakeFetch(routes: Record<string, unknown>, calls: string[] = []): Fetch {
@@ -55,6 +56,7 @@ function row(book: Partial<StoredEdition> & { id: string }): StoredEdition {
     publisher: null,
     published_year: null,
     language: null,
+    cover_url: null,
     match_key: matchKey(title, authors[0]),
     ...book,
   };
@@ -124,6 +126,7 @@ const OL_ROUTES = {
 
 const deps = (fetch: Fetch, store: BookStore): LookupDeps => ({
   fetch,
+  wikimedia: wikimedia(fetch, 'https://books.example'),
   store,
   // the "JPEG" of a test cover: a dark board with an orange band
   decodeJpeg: () => {
@@ -144,15 +147,19 @@ describe('request schema', () => {
     expect(ok({ action: 'search', query: 'dune' })).toBe(true);
     expect(ok({ action: 'editions', work: 'OL893414W' })).toBe(true);
     expect(ok({ action: 'import', id: 'OL1M' })).toBe(true);
+    expect(ok({ action: 'preview', id: 'OL893414W' })).toBe(true);
     expect(ok({ action: 'isbn', isbn: '978-0-441-17271-9', work: 'OL893414W' })).toBe(true);
     expect(ok({ action: 'add_edition', base: { id: 'OL1M' }, title: 'Dina' })).toBe(true);
     expect(ok({ action: 'edit_edition', book: ID(1), title: 'Dina' })).toBe(true);
+    expect(ok({ action: 'edit_edition', book: ID(1), title: 'Dina', cover_of: null })).toBe(true);
   });
   it('rejects ids that are not Open Library ids', () => {
     expect(ok({ action: 'import', id: '../authors/x' })).toBe(false);
     expect(ok({ action: 'editions', work: 'OL1M' })).toBe(false);
     expect(ok({ action: 'add_edition', base: { book: 'x' }, title: 'Dina' })).toBe(false);
     expect(ok({ action: 'search', query: 'x' })).toBe(false);
+    const cover_of = 'https://covers.openlibrary.org/b/id/1-L.jpg';
+    expect(ok({ action: 'edit_edition', book: ID(1), title: 'Dina', cover_of })).toBe(false);
   });
   it('accepts a page from 1 to MAX_PAGE and defaults to the first', () => {
     expect(requestSchema.parse({ action: 'search', query: 'dune' })).toMatchObject({ page: 1 });
@@ -225,14 +232,20 @@ describe('importBook', () => {
     expect(calls.at(-1)).toBe('https://covers.openlibrary.org/b/id/15166231-M.jpg');
   });
 
-  it("does not borrow the work's cover for an edition without one", async () => {
+  it("tells the work's cover apart for an edition without one, with its colours", async () => {
     const { store, inserted } = memoryStore();
     const routes = {
       ...OL_ROUTES,
       'openlibrary.org/books/OL22597282M.json': { ...OL_EDITION, covers: undefined },
+      'covers.openlibrary.org/b/id/11481354-M.jpg': jpegCover(),
     };
     await importBook(deps(fakeFetch(routes), store), 'OL22597282M');
-    expect(inserted[0]?.cover_url).toBeNull();
+    expect(inserted[0]).toMatchObject({
+      cover_url: null,
+      other_cover_url: 'https://covers.openlibrary.org/b/id/11481354-L.jpg',
+      other_cover_shown: false,
+      cover_c1: '#162b4d',
+    });
   });
 
   it('returns a stored record without asking Open Library', async () => {
@@ -331,6 +344,35 @@ describe('importBook', () => {
   });
 });
 
+describe('preview', () => {
+  it('says what Open Library knows about a book and stores nothing', async () => {
+    const { store, inserted } = memoryStore();
+    const routes = {
+      ...OL_ROUTES,
+      'openlibrary.org/works/OL893414W.json': {
+        ...OL_WORK,
+        authors: [{ author: { key: '/authors/OL79034A' } }],
+        description: {
+          value:
+            'Set on the **desert** planet [Arrakis](https://x.test).\r\n\r\n----------\r\nMore',
+        },
+      },
+    };
+    expect(await preview(deps(fakeFetch(routes), store), 'OL893414W')).toMatchObject({
+      title: 'Dune',
+      authors: ['Frank Herbert'],
+      first_year: 1965,
+      genres: ['science_fiction'],
+      cover_url: 'https://covers.openlibrary.org/b/id/11481354-L.jpg',
+      description: 'Set on the desert planet Arrakis.',
+    });
+    expect(inserted).toEqual([]);
+    await expect(preview(deps(fakeFetch({}), store), 'OL1W')).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+});
+
 describe('editions', () => {
   const entry = (id: number, more: object) => ({
     key: `/books/OL${id}M`,
@@ -421,8 +463,66 @@ describe('editions described by a reader', () => {
       isbn13: null,
       series: null,
       cover_url: null,
+      other_cover_url: null,
+      other_cover_shown: false,
       cover_c1: null,
       cover_c2: null,
+    });
+  });
+
+  describe('with the cover of another edition', () => {
+    const routes = {
+      ...OL_ROUTES,
+      'covers.openlibrary.org/b/id/15166231-M.jpg': jpegCover(),
+      'openlibrary.org/books/OL9M.json': {
+        key: '/books/OL9M',
+        works: [{ key: '/works/OL9W' }],
+        covers: [9],
+      },
+    };
+    const shown = {
+      other_cover_url: 'https://covers.openlibrary.org/b/id/15166231-L.jpg',
+      other_cover_shown: true,
+      cover_c1: '#162b4d',
+      cover_c2: '#e2783a',
+    };
+
+    it('takes it from Open Library or from the site, always of the same book', async () => {
+      const { store, inserted, books } = base();
+      const run = (cover_of: object, title: string) =>
+        addEdition(deps(fakeFetch(routes), store), 'dina', add({ cover_of, title }));
+      await run({ id: 'OL22597282M' }, 'Dina');
+      expect(inserted[0]).toMatchObject({ ...shown, cover_url: null });
+
+      const stored = books[0]!;
+      stored.cover_url = shown.other_cover_url;
+      await run({ book: ID(1) }, 'Dina 2');
+      expect(inserted[1]).toMatchObject(shown);
+
+      await expect(run({ id: 'OL9M' }, 'Dina 3')).rejects.toMatchObject({ code: 'not_found' });
+      await expect(run({ book: ID(2) }, 'Dina 4')).rejects.toMatchObject({ code: 'not_found' });
+      expect(inserted).toHaveLength(2);
+    });
+
+    it('keeps, changes or drops it in a correction', async () => {
+      const { store, books } = base();
+      const at = deps(fakeFetch(routes), store);
+      const { id } = await addEdition(at, 'dina', add({ cover_of: { id: 'OL22597282M' } }));
+      const edit = async (fields: object) => {
+        const request = requestSchema.parse({
+          ...{ action: 'edit_edition', book: id, title: 'Dina' },
+          ...fields,
+        });
+        if (request.action === 'edit_edition') await editEdition(at, 'dina', request);
+        return books.at(-1);
+      };
+      expect(await edit({ year: 2021 })).toMatchObject({ ...shown, published_year: 2021 });
+      expect(await edit({ cover_of: null })).toMatchObject({
+        other_cover_url: null,
+        other_cover_shown: false,
+        cover_c1: null,
+      });
+      expect(await edit({ cover_of: { id: 'OL22597282M' } })).toMatchObject(shown);
     });
   });
 
@@ -549,7 +649,6 @@ describe('search', () => {
         cover_url: 'https://covers.openlibrary.org/b/id/15166231-M.jpg',
         editions: 156,
         exact: false,
-        in_language: false,
         slug: 'dina',
         book_id: ID(1),
         story_id: ID(7),
@@ -579,7 +678,6 @@ describe('search', () => {
       title: 'Dina',
       original_title: 'Dune',
       language: 'sr',
-      in_language: true,
     });
     // a Korean one the reader did not ask for: the work itself
     expect(await hit('듄', 'kor', 'dune')).toMatchObject({
@@ -617,6 +715,7 @@ describe('search', () => {
     const stored = memoryStore([row({ id: ID(1), isbn13: '9780441172719' })]);
     expect(await search(deps(fakeFetch(routes), stored.store), '9780441172719', 'en')).toEqual({
       results: [],
+      maybe: [],
       hasMore: false,
     });
   });
@@ -648,72 +747,297 @@ describe('search', () => {
     });
   });
 
-  describe('Serbian titles', () => {
-    const foundation = {
-      key: '/works/OL46125W',
-      title: 'Foundation',
-      author_name: ['Isaac Asimov'],
-      first_publish_year: 1951,
-      edition_count: 101,
+  describe('titles in other languages', () => {
+    const work = (id: string, title: string, author: string, year: number, editions: number) => ({
+      key: `/works/${id}`,
+      title,
+      author_name: [author],
+      first_publish_year: year,
+      edition_count: editions,
       language: ['eng'],
+    });
+    const foundation = work('OL46125W', 'Foundation', 'Isaac Asimov', 1951, 101);
+    const robot = work('OL46W', 'I, Robot', 'Isaac Asimov', 1950, 90);
+    const mars = [
+      work('OL1W', 'Red Mars & Green Mars', 'Kim Stanley Robinson', 1993, 1),
+      work('OL2W', 'Red Mars', 'Kim Stanley Robinson', 1992, 37),
+      work('OL3W', 'Blue Mars', 'Kim Stanley Robinson', 1996, 31),
+    ];
+    const entities = {
+      Q753894: {
+        labels: { en: { value: 'Foundation' }, sr: { value: 'Задужбина' } },
+        claims: {
+          P50: [{ mainsnak: { datavalue: { value: { id: 'Q34981' } } } }],
+          P648: [{ mainsnak: { datavalue: { value: 'OL46125W' } } }],
+        },
+      },
+      Q34981: {
+        labels: { en: { value: 'Isaac Asimov' } },
+        descriptions: { en: { value: 'American writer and biochemist' } },
+      },
     };
-    const wikidata = (url: URL) => ({
-      search:
-        url.searchParams.get('search') === 'задужбина'
+    const wikidata = (url: URL) =>
+      url.searchParams.get('action') === 'wbgetentities'
+        ? { entities }
+        : url.searchParams.get('gsrsearch')?.startsWith('"zadužbina" OR "задужбина" ')
+          ? { query: { pages: [{ title: 'Q753894', index: 1 }] } }
+          : { batchcomplete: true };
+    const wikipedia = (url: URL) => ({
+      query: {
+        search: url.searchParams.get('srsearch')?.includes('mars')
           ? [
-              { label: 'foundation', match: { text: 'задужбина' }, description: 'organization' },
-              {
-                label: 'Foundation',
-                match: { text: 'Задужбина' },
-                description: '2021 American television series',
-              },
-              {
-                label: 'Foundation',
-                match: { text: 'Задужбина' },
-                description: '1951 novel by Isaac Asimov',
-              },
+              { snippet: 'Kim Stanley Robinson, Crveni Mars 1992. Zeleni Mars 1993.' },
+              { snippet: 'Roman: Kim Stanley Robinson, Blue Mars (Plavi Mars) Novela' },
             ]
-          : [],
+          : url.searchParams.get('srsearch')?.includes('svetlost dana')
+            ? [{ title: 'Isak Asimov', snippet: 'poznat po romanu Svetlost dana' }]
+            : [],
+        pages: [{ index: 1, title: 'Isak Asimov', pageprops: { wikibase_item: 'Q34981' } }],
+      },
     });
     const routes = {
       'www.wikidata.org/w/api.php': wikidata,
-      'openlibrary.org/search.json': (url: URL) => ({
-        docs: url.searchParams.get('q') === 'Foundation Isaac Asimov' ? [foundation] : [doc],
-      }),
+      'sr.wikipedia.org/w/api.php': { query: { search: [] } },
+      'hr.wikipedia.org/w/api.php': wikipedia,
+      'sh.wikipedia.org/w/api.php': { query: { search: [] } },
+      'bs.wikipedia.org/w/api.php': { query: { search: [] } },
+      'openlibrary.org/search.json': (url: URL) => {
+        const q = url.searchParams.get('q') ?? '';
+        if (q === 'key:/works/OL46125W') return { docs: [foundation] };
+        if (q === 'author:"Isaac Asimov"') return { docs: [robot, foundation] };
+        if (q.includes('svetlost dana')) return { docs: [] };
+        if (q === 'title:"Blue Mars"' || q.startsWith('author:"kim stanley robinson" (')) {
+          return { docs: mars };
+        }
+        return { docs: q.includes('mars') ? [] : [doc] };
+      },
     };
+
+    it('finds a title typed without accents, and forgets no other spelling for it', async () => {
+      const calls: string[] = [];
+      const word = (snippet: string) => ({ query: { search: [{ title: 'x', snippet }] } });
+      const spelled = {
+        ...routes,
+        'sh.wikipedia.org/w/api.php': (url: URL) =>
+          url.searchParams.get('srsearch')?.startsWith('zaduzbina OR ')
+            ? word('<span class="searchmatch">Zadužbina</span>')
+            : { query: { search: [] } },
+        'openlibrary.org/search.json': (url: URL) =>
+          url.searchParams.get('q') === 'key:/works/OL46125W'
+            ? { docs: [foundation] }
+            : { docs: [] },
+      };
+      const { store, titles } = memoryStore();
+      const found = await search(deps(fakeFetch(spelled, calls), store), 'zaduzbina', 'sr');
+      expect(found.results.map((r) => [r.title, r.known_as])).toEqual([
+        ['Foundation', 'Zaduzbina'],
+      ]);
+      expect([...titles.keys()]).toEqual(['zaduzbina']);
+
+      // nobody knows it without accents: with them it is asked again
+      const other = memoryStore([], new Map([['zaduzbina', null]]));
+      const none = await search(deps(fakeFetch(spelled), other.store), 'zaduzbina', 'sr');
+      expect(none.results).toEqual([]);
+      const written = await search(deps(fakeFetch(spelled), other.store), 'Zadužbina', 'sr');
+      expect(written.results).toHaveLength(1);
+      // and what was found holds for every spelling
+      expect(other.titles.get('zaduzbina')?.original_title).toBe('Foundation');
+      const again = await search(deps(fakeFetch(spelled), other.store), 'задужбина', 'sr');
+      expect(again.results).toHaveLength(1);
+    });
+
+    it('remembers nothing when the accents could not be asked for', async () => {
+      const busy = {
+        ...routes,
+        'sh.wikipedia.org/w/api.php': new Response('busy', { status: 503 }),
+        'openlibrary.org/search.json': { docs: [] },
+      };
+      const { store, titles } = memoryStore();
+      await search(deps(fakeFetch(busy), store), 'covek praznih saka', 'sr');
+      expect(titles.size).toBe(0);
+    });
+
+    it('asks Open Library for "đ" typed as "dj", and in Latin letters', async () => {
+      const asked: string[] = [];
+      const library = (url: URL) => {
+        asked.push(url.searchParams.get('q') ?? '');
+        return { docs: [work('OL5W', 'Anđeli i demoni', 'Dan Brown', 2000, 30)] };
+      };
+      const only = { ...routes, 'openlibrary.org/search.json': library };
+      for (const typed of ['andjeli i demoni', 'Анђели и демони', 'dune']) {
+        await search(deps(fakeFetch(only), memoryStore().store), typed, 'sr');
+      }
+      expect(asked).toEqual([
+        '(andjeli i demoni) OR (anđeli i demoni)',
+        '(Анђели и демони) OR (anđeli i demoni) OR (andjeli i demoni)',
+        'dune',
+      ]);
+    });
 
     it('finds the book first, says why it is there, and remembers the answer', async () => {
       const calls: string[] = [];
       const { store, titles } = memoryStore();
-      const run = () => search(deps(fakeFetch(routes, calls), store), 'zadužbina', 'sr');
-      const { results } = await run();
+      const run = (lang: string) =>
+        search(deps(fakeFetch(routes, calls), store), 'zadužbina', lang);
+      const { results } = await run('sr');
       expect(results.map((r) => [r.title, r.known_as])).toEqual([
         ['Foundation', 'Zadužbina'],
         ['Dune', null],
       ]);
-      expect(results[0]?.in_language).toBe(false);
       expect(titles.get('zaduzbina')).toEqual({
         original_title: 'Foundation',
         author: 'Isaac Asimov',
+        work: 'OL46125W',
       });
       const before = calls.filter((url) => url.includes('wikidata')).length;
-      await run();
+      // whichever the language of the site
+      expect((await run('en')).results[0]?.known_as).toBe('Zadužbina');
       expect(calls.filter((url) => url.includes('wikidata'))).toHaveLength(before);
     });
 
-    it('knows a stored book that has only its Serbian title', async () => {
+    it('asks Wikipedia for a title nobody has as a name of a book', async () => {
+      const { store, titles } = memoryStore();
+      const run = async (query: string) => {
+        const { results } = await search(deps(fakeFetch(routes), store), query, 'sr');
+        return results.map((r) => [r.title, r.known_as]);
+      };
+      expect(await run('plavi mars')).toEqual([['Blue Mars', 'Plavi mars']]);
+      // only the author and the year are known: his book of that year that shares a word
+      expect(await run('crveni mars')).toEqual([['Red Mars', 'Crveni mars']]);
+      expect(titles.get('crveni mars')).toEqual({
+        original_title: 'Red Mars',
+        author: 'Kim Stanley Robinson',
+        work: 'OL2W',
+      });
+    });
+
+    it('offers the books of the author when nobody says which one it is', async () => {
+      const calls: string[] = [];
+      const { store, titles } = memoryStore();
+      const run = () => search(deps(fakeFetch(routes, calls), store), 'svetlost dana', 'sr');
+      const page = await run();
+      expect(page.results).toEqual([]);
+      expect(page.maybe.map((hit) => hit.title)).toEqual(['Foundation', 'I, Robot']);
+      const author = { original_title: null, author: 'Isaac Asimov', work: null };
+      expect(titles.get('svetlost dana')).toEqual(author);
+      const before = calls.filter((url) => url.includes('wiki')).length;
+      expect((await run()).maybe).toHaveLength(2);
+      expect(calls.filter((url) => url.includes('wiki'))).toHaveLength(before);
+    });
+
+    it('shows a found work in the language of the reader, otherwise in English', async () => {
+      const wish = work('OL11W', 'Ostatnie życzenie', 'Andrzej Sapkowski', 1993, 40);
+      const chinese = [{ key: '/books/OL12M', title: '最後的願望', language: ['eng'] }];
+      const last = { original_title: 'The Last Wish', author: 'Andrzej Sapkowski', work: 'OL11W' };
+      const polish = memoryStore([], new Map([['poslednja zelja', last]]));
+      const only = {
+        'openlibrary.org/search.json': (url: URL) => ({
+          docs: url.searchParams.get('q')?.startsWith('key:')
+            ? [{ ...wish, editions: { docs: chinese } }]
+            : [],
+        }),
+      };
+      const found = await search(deps(fakeFetch(only), polish.store), 'poslednja želja', 'sr');
+      expect(found.results).toMatchObject([
+        { title: 'Ostatnie życzenie', original_title: 'The Last Wish', language: null },
+      ]);
+
+      const editions = (language: string | null) => {
+        const found = { sr: ['OL7M', 'Kafka na obali mora', 'srp'], en: ['OL8M', 'Kafka', 'eng'] };
+        const [id, title, code] = found[language === 'sr' ? 'sr' : 'en'];
+        return { docs: [{ key: `/books/${id}`, title, language: [code] }] };
+      };
+      const known = new Map([
+        ['kafka', { original_title: 'Kafka on the Shore', author: 'M', work: 'OL6W' }],
+      ]);
+      const kafka = (translated: boolean) => ({
+        'openlibrary.org/search.json': (url: URL) =>
+          url.searchParams.get('q') === 'key:/works/OL6W'
+            ? {
+                docs: [
+                  {
+                    ...work('OL6W', '海辺のカフカ', '村上春樹', 2002, 61),
+                    editions: editions(translated ? url.searchParams.get('lang') : 'en'),
+                  },
+                ],
+              }
+            : { docs: [] },
+      });
+      const first = async (translated: boolean) => {
+        const { store } = memoryStore([], new Map(known));
+        const { results } = await search(deps(fakeFetch(kafka(translated)), store), 'kafka', 'sr');
+        return results[0]?.title;
+      };
+      expect(await first(true)).toBe('Kafka na obali mora');
+      expect(await first(false)).toBe('Kafka');
+    });
+
+    it('does not follow a link to a book by somebody else', async () => {
+      const wrong = work('OL9W', 'Derriere le miroir', 'Jean Mohr', 1980, 1);
+      const souls = work('OL10W', 'Dead Souls', 'Nikolai Gogol', 1842, 300);
+      const known = { original_title: 'Dead Souls', author: 'Nikolai Gogol', work: 'OL9W' };
+      const { store } = memoryStore([], new Map([['mrtve duse', known]]));
+      const linked = {
+        'openlibrary.org/search.json': (url: URL) => {
+          const q = url.searchParams.get('q');
+          if (q === 'key:/works/OL9W') return { docs: [wrong] };
+          return { docs: q === 'Dead Souls Nikolai Gogol' ? [souls] : [] };
+        },
+      };
+      const { results } = await search(deps(fakeFetch(linked), store), 'mrtve duše', 'sr');
+      expect(results.map((hit) => hit.title)).toEqual(['Dead Souls']);
+    });
+
+    it('puts a book called exactly as typed before those that only have the words', async () => {
+      const castles = [
+        work('OL1W', 'Mirski zamak', 'A', 1990, 1),
+        work('OL2W', 'Zamak', 'B', 1926, 3),
+      ];
+      const { store } = memoryStore();
+      const only = { ...routes, 'openlibrary.org/search.json': { docs: castles } };
+      const { results } = await search(deps(fakeFetch(only), store), 'zamak', 'sr');
+      expect(results.map((hit) => hit.title)).toEqual(['Zamak', 'Mirski zamak']);
+    });
+
+    it('does not ask Wikipedia when Open Library has what the reader means', async () => {
+      const calls: string[] = [];
+      const { store, titles } = memoryStore();
+      await search(deps(fakeFetch(routes, calls), store), 'dune herbert', 'sr');
+      expect(calls.some((url) => url.includes('wikipedia'))).toBe(false);
+      expect(titles.get('dune herbert')).toBeNull();
+      // while the reader still types, too
+      await search(deps(fakeFetch(routes, calls), store), 'dun', 'sr');
+      expect(calls.some((url) => url.includes('wikipedia'))).toBe(false);
+      // one word in the middle of a title is not enough
+      const castle = { docs: [work('OL1W', 'Mirski zamak', 'A', 1990, 1)] };
+      const only = { ...routes, 'openlibrary.org/search.json': castle };
+      await search(deps(fakeFetch(only, calls), store), 'zamak', 'sr');
+      expect(calls.some((url) => url.includes('wikipedia'))).toBe(true);
+      // nor are several, unless many publishers printed the work
+      for (const [editions, asked] of [
+        [1, true],
+        [90, false],
+      ] as const) {
+        const farm = work('OL2W', 'Srpska životinjska farma', 'B', 1990, editions);
+        const farms = { ...routes, 'openlibrary.org/search.json': { docs: [farm] } };
+        const asks: string[] = [];
+        await search(deps(fakeFetch(farms, asks), memoryStore().store), 'životinjska farma', 'sr');
+        expect(asks.some((url) => url.includes('wikipedia'))).toBe(asked);
+      }
+    });
+
+    it('knows a stored book that has only the typed title', async () => {
       const book = { id: ID(4), slug: 'zaduzbina', title: 'Zadužbina', authors: ['Isaac Asimov'] };
       const { store } = memoryStore([row(book)]);
       const { results } = await search(deps(fakeFetch(routes), store), 'zadužbina', 'sr');
       expect(results[0]).toMatchObject({ title: 'Foundation', book_id: ID(4), slug: 'zaduzbina' });
     });
 
-    it('asks neither for the English site nor for further pages', async () => {
+    it('asks nothing for further pages', async () => {
       const calls: string[] = [];
       const { store } = memoryStore();
-      await search(deps(fakeFetch(routes, calls), store), 'zadužbina', 'en');
       await search(deps(fakeFetch(routes, calls), store), 'zadužbina', 'sr', 2);
-      expect(calls.some((url) => url.includes('wikidata'))).toBe(false);
+      expect(calls.some((url) => url.includes('wiki'))).toBe(false);
     });
 
     it('does without Wikidata when it refuses, and remembers nothing', async () => {

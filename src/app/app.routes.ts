@@ -29,7 +29,7 @@ const bookFlight: ResolveFn<void> = async (route) => {
   await injector.get(BookFlight).start(route.params['slug'], bookPage);
 };
 
-/** Back to a list that was kept: the cover flies to its place there. */
+/** Back to a list or a book that was kept: the cover flies to its place there. */
 const bookFlightBack: CanDeactivateFn<unknown> = async (_page, route, _state, next) => {
   const injector = inject(Injector);
   if (!injector.get(KeptPages).waits(next.url)) return true;
@@ -117,6 +117,7 @@ export const routes: Routes = [
         resolve: { flight: bookFlight },
         canDeactivate: [bookFlightBack],
         title: $localize`:@@title.book:Knjiga · BuildBookz`,
+        data: { keep: true },
       },
       {
         path: 'people',

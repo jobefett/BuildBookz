@@ -122,6 +122,49 @@ test('on the shelf the book lands as its spine', async ({ page }) => {
     .toContain('::view-transition-group(bb-book)');
 });
 
+test('from book to book to book, every cover flies back to where it came from', async ({
+  page,
+}) => {
+  await watchFlights(page);
+  await openHydrated(page, '/sr/books');
+  const main = page.getByRole('main');
+  const similar = page
+    .getByRole('region', { name: 'Slične knjige' })
+    .locator('a[href*="/books/"]:has(bb-book)');
+  const title = page.getByRole('heading', { level: 1 });
+  const flew = ['::view-transition-group(bb-book)', '::view-transition-group(root)'];
+
+  await main.locator('bb-book-gallery a[href$="/books/dune"]').first().click();
+  await expect(title).toHaveText('Dina');
+  const pages = [{ url: page.url(), title: 'Dina' }];
+  // the last similar book: on a narrow screen the line of covers has to be scrolled to it
+  for (const which of ['last', 'first'] as const) {
+    await expect(similar.first()).toBeVisible();
+    const link = similar[which]();
+    const href = (await link.getAttribute('href'))!;
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    await expect(page.getByRole('tablist', { name: 'O knjizi' })).toBeVisible();
+    pages.push({ url: page.url(), title: (await title.textContent())! });
+  }
+  await expect.poll(() => flights(page)).toHaveLength(3);
+
+  for (const { url, title: name } of pages.slice(0, -1).reverse()) {
+    const before = (await flights(page)).length;
+    await page.goBack();
+    await expect(page).toHaveURL(url);
+    await expect(title).toHaveText(name);
+    // the title of the tab is the book's again, not only "Knjiga"
+    await expect(page).toHaveTitle(`${name} · BuildBookz`);
+    await expect.poll(() => flights(page)).toHaveLength(before + 1);
+    expect((await flights(page)).at(-1)).toEqual(flew);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sr\/books$/);
+  await expect.poll(async () => (await flights(page)).at(-1)).toEqual(flew);
+  await expect.poll(() => flights(page)).toHaveLength(6);
+});
+
 test('from book to book, every page remembers where it was opened from', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   const main = page.getByRole('main');

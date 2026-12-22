@@ -129,6 +129,50 @@
         }
       </label>
     </div>
+    @if (borrows()) {
+      <fieldset class="covers">
+        <legend i18n="@@edition.cover.legend">Slika na korici (opciono)</legend>
+        <p id="edition-cover-hint" i18n="@@edition.cover.hint">
+          Ako tvoje izdanje liči na neko drugo, pozajmi njegovu koricu. Preko nje ide kosi rez sa
+          tvojim naslovom, da se odmah vidi da slika nije iz tvog izdanja.
+        </p>
+        <div class="choices">
+          <label class="none">
+            <input
+              type="radio"
+              formControlName="cover"
+              value=""
+              aria-describedby="edition-cover-hint"
+            />
+            <span i18n="@@edition.cover.none">Bez slike</span>
+          </label>
+          @if (kept(); as url) {
+            <label>
+              <input type="radio" formControlName="cover" value="kept" />
+              <img [src]="thumb(url)" alt="" decoding="async" />
+              <span i18n="@@edition.cover.kept">Sadašnja</span>
+            </label>
+          }
+          @for (choice of offered(); track choice.url) {
+            <label>
+              <input type="radio" formControlName="cover" [value]="choice.url" />
+              <img [src]="thumb(choice.url)" alt="" loading="lazy" decoding="async" />
+              <span>{{ choice.name }}</span>
+            </label>
+          }
+        </div>
+        @if (hiddenCovers() > 0) {
+          <button
+            type="button"
+            class="bb-link"
+            (click)="allCovers.set(true)"
+            i18n="@@edition.cover.more"
+          >
+            Prikaži još ({{ hiddenCovers() }})
+          </button>
+        }
+      </fieldset>
+    }
     @if (failure() ?? error(); as message) {
       <p class="bb-notice" data-tone="error" role="alert">{{ message }}</p>
     }

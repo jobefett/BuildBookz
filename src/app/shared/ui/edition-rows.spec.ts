@@ -1,5 +1,5 @@
 import type { PrintedEdition, SiteEdition } from '../../core/books/editions';
-import { fits, languagesOf, outsideRows, printedRow, siteRow } from './edition-rows';
+import { coversOf, fits, languagesOf, outsideRows, printedRow, siteRow } from './edition-rows';
 
 const printed = (id: string, more: Partial<PrintedEdition> = {}): PrintedEdition => ({
   id,
@@ -80,6 +80,22 @@ describe('edition rows', () => {
     expect(fits(row, 'srpski', 'srpski')).toBe(true);
     expect(fits(row, '978-86-7702', 'srpski')).toBe(true);
     expect(fits(row, 'laguna', 'srpski')).toBe(false);
+    expect(fits(row, 'чаробна', 'srpski')).toBe(true);
     expect(fits(row, '  ', null)).toBe(true);
+  });
+
+  it('offers every cover once, without the edition that asks', () => {
+    const url = (n: number) => `https://covers.openlibrary.org/b/id/${n}-L.jpg`;
+    const rows = [
+      siteRow(stored('a', { cover_url: url(1), cover_c1: '#102030' })),
+      siteRow(stored('b', { cover_url: url(2) })),
+      printedRow(printed('OL1M', { cover_url: url(1) }), AUTHORS),
+      printedRow(printed('OL2M', { cover_url: url(3) }), AUTHORS),
+      printedRow(printed('OL3M'), AUTHORS),
+    ];
+    expect(coversOf(rows, 'b')).toEqual([
+      expect.objectContaining({ of: { book: 'a' }, name: 'Laguna, 2020', cover_c1: '#102030' }),
+      expect.objectContaining({ of: { id: 'OL2M' }, name: 'Ace, 1987', url: url(3) }),
+    ]);
   });
 });

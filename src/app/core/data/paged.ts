@@ -50,6 +50,11 @@ export interface PagedList<T> {
    * Never during hydration (see AppSettled), when the server's rows are still shown.
    */
   readonly pending: Signal<boolean>;
+  /**
+   * True while the rows on screen still belong to the previous parameters. A fast list fades
+   * them; a slow one should not show the answer to another question.
+   */
+  readonly stale: Signal<boolean>;
   /** True when the last page failed; `retry()` asks for it again. */
   readonly failed: Signal<boolean>;
   more(): void;
@@ -61,6 +66,8 @@ export interface PagedList<T> {
 }
 
 interface Loaded<T> {
+  /** The parameters it was asked with. */
+  params: unknown;
   offset: number;
   page: Page<T>;
 }
@@ -102,6 +109,7 @@ export function pagedResource<P, T>(options: {
         : { params, offset: offset(), generation: generation() };
     },
     loader: async ({ params: request }): Promise<Loaded<T>> => ({
+      params: request.params,
       offset: request.offset,
       page: await options.load(request.params, { offset: request.offset, limit: pageSize }),
     }),
@@ -155,6 +163,10 @@ export function pagedResource<P, T>(options: {
     loading,
     loadingMore: computed(() => loading() && offset() > 0),
     pending: computed(() => settled() && loading() && offset() === 0 && state().items.length === 0),
+    stale: computed(() => {
+      const { last } = state();
+      return !!last && !sameJson(last.params, key());
+    }),
     failed,
     more: () => {
       if (!state().hasMore || loading() || failed()) return;

@@ -13,20 +13,17 @@ import {
 import { AppSettled } from '../../core/data/settled';
 import { onReturn } from '../../core/layout/kept-pages';
 import { Look } from '../../core/theme/look';
-import { type ColoredBook, bookColors } from './book-colors';
-import { mediumCover } from './book-cover';
 import { CoverReveal } from './cover-reveal';
+import { DrawnCover, type DrawnBook, mediumCover } from './drawn-cover';
 
-export interface WallBook extends ColoredBook {
-  title: string;
-  authors: readonly string[];
-  cover_url: string | null;
-}
+export type WallBook = DrawnBook;
 
 /** Covers in one row; enough for a screen 3000 px wide. The row is drawn twice (see below). */
 const ROW = 24;
 /** From this many books with a cover image, books without one stay off the wall. */
 const ENOUGH = 6;
+/** The covers themselves, without the pictures some drawn covers borrow. */
+const IMAGES = '.track > span > img';
 
 /**
  * A wall of covers that drifts slowly behind a page's header: two or three tilted rows, each in
@@ -36,19 +33,16 @@ const ENOUGH = 6;
  */
 @Component({
   selector: 'bb-cover-wall',
+  imports: [DrawnCover],
   template: `
     <div class="wall">
       @for (row of wall(); track $index) {
         <div class="row">
           <div class="track">
-            @for (cover of row; track $index) {
-              <span
-                [style.--c]="cover.c1"
-                [style.--on]="cover.on"
-                [attr.data-title]="cover.title"
-                [attr.data-author]="cover.author"
-              >
-                @if (cover.url; as url) {
+            @for (book of row; track $index) {
+              <span>
+                <bb-drawn-cover [book]="book" />
+                @if (book.url; as url) {
                   <!-- lazy: the covers of the list below come first, also on a slow connection -->
                   <img [src]="url" alt="" loading="lazy" decoding="async" fetchpriority="low" />
                 }
@@ -78,10 +72,8 @@ export class CoverWall {
   protected readonly wall = computed(() => {
     const pictured = this.books().filter((book) => book.cover_url);
     const covers = (pictured.length >= ENOUGH ? pictured : this.books()).map((book) => ({
-      ...bookColors(book),
+      ...book,
       url: book.cover_url && mediumCover(book.cover_url),
-      title: book.title,
-      author: book.authors[0] ?? null,
     }));
     if (!covers.length) return [];
     return Array.from({ length: this.rows() }, (_, row) => {
@@ -106,7 +98,7 @@ export class CoverWall {
     // the browser took the page over, or was shown before during the visit, never hides.
     afterRenderEffect(() => {
       this.wall();
-      for (const image of this.host.querySelectorAll('img')) {
+      for (const image of this.host.querySelectorAll<HTMLImageElement>(IMAGES)) {
         image.classList.toggle('waiting', !image.complete && !this.covers.wasShown(image.src));
       }
     });
@@ -114,6 +106,7 @@ export class CoverWall {
 
   private onLoad(event: Event): void {
     const image = event.target as HTMLImageElement;
+    if (!image.matches(IMAGES)) return;
     // Open Library answers with a 1×1 image when it has no cover: the drawn one stays
     if (image.naturalWidth <= 1) return;
     this.covers.shown(image.src);
