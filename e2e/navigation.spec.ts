@@ -7,8 +7,8 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Glavna navigac
 /** Opens the menu with a group's pages: a dropdown of the bar, on phones the menu sheet. */
 async function openGroup(page: Page, isMobile: boolean, group: string): Promise<void> {
   if (isMobile) {
-    await page.getByRole('button', { name: 'Meni' }).click();
-    await expect(page.getByRole('dialog', { name: 'Meni' })).toBeVisible();
+    await page.getByRole('button', { name: /^Meni/ }).click();
+    await expect(page.getByRole('dialog', { name: /^Meni/ })).toBeVisible();
   } else {
     await nav(page).getByRole('button', { name: group }).click();
   }
@@ -149,7 +149,7 @@ test('the palette and the theme are kept and used before the first paint', async
   await expect(html).toHaveAttribute('data-theme', 'dark');
 
   if (isMobile) {
-    await page.getByRole('button', { name: 'Meni' }).click();
+    await page.getByRole('button', { name: /^Meni/ }).click();
     await page.getByRole('button', { name: 'Izgled', exact: true }).click();
   } else {
     await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();

@@ -1,15 +1,25 @@
 import { TestBed } from '@angular/core/testing';
 
 import { Editions, type IsbnAnswer } from '../../core/books/editions';
+import type { SiteEdition } from '../../core/books/editions';
 import type { LookupResult, NamedEdition } from '../../core/books/lookup-function';
 import { type DescribedEdition, EditionForm } from './edition-form';
+import type { CoverChoice } from './edition-rows';
 
 const ACE: NamedEdition = {
   ...{ id: 'OL2M', book_id: null, title: 'Dune', publisher: 'Ace', year: 1987 },
 };
 const STORED = { id: 'b9', slug: 'dina-laguna' };
 
-async function setup(answers: { isbn?: IsbnAnswer; describe?: LookupResult<typeof STORED> } = {}) {
+const covers: CoverChoice[] = [1, 2, 3].map((n) => ({
+  ...{ of: { id: `OL${n}M` }, name: `Ace, 198${n}`, cover_c1: null, cover_c2: null },
+  url: `https://covers.openlibrary.org/b/id/${n}-L.jpg`,
+}));
+
+async function setup(
+  answers: { isbn?: IsbnAnswer; describe?: LookupResult<typeof STORED> } = {},
+  more: Record<string, unknown> = {},
+) {
   const editions = {
     whoseIsbn: vi.fn(async () => ({
       ok: true,
@@ -18,7 +28,7 @@ async function setup(answers: { isbn?: IsbnAnswer; describe?: LookupResult<typeo
     describe: vi.fn<Editions['describe']>(
       async () => answers.describe ?? { ok: true, value: STORED },
     ),
-    correct: vi.fn(),
+    correct: vi.fn<Editions['correct']>(async () => ({ ok: true, value: STORED })),
   };
   TestBed.configureTestingModule({ providers: [{ provide: Editions, useValue: editions }] });
   const fixture = TestBed.createComponent(EditionForm);
@@ -29,6 +39,7 @@ async function setup(answers: { isbn?: IsbnAnswer; describe?: LookupResult<typeo
     suggested: 'Dina',
     base: { book: 'b1' },
     work: 'OL1W',
+    ...more,
   };
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   const saved: DescribedEdition[] = [];
@@ -103,5 +114,53 @@ describe('EditionForm', () => {
     await submit();
     expect(el.textContent).toContain('Ovo izdanje već postoji');
     expect(saved).toEqual([]);
+  });
+
+  describe('the cover of another edition', () => {
+    const pick = async (
+      el: HTMLElement,
+      name: string,
+      fixture: { whenStable(): Promise<unknown> },
+    ) => {
+      const label = [...el.querySelectorAll('.choices label')].find((l) =>
+        l.textContent?.includes(name),
+      );
+      label!.querySelector('input')!.click();
+      await fixture.whenStable();
+    };
+
+    it('is offered when there are any, and shows at once how it will look', async () => {
+      expect((await setup()).el.querySelector('.covers')).toBeNull();
+      TestBed.resetTestingModule();
+      const { el, submit, editions, fixture } = await setup({}, { covers });
+      // without a choice the edition only takes the shade of a cover
+      expect(el.querySelector('.preview .veiled')).not.toBeNull();
+      await pick(el, 'Ace, 1982', fixture);
+      expect(el.querySelector('.preview .cut .other')?.getAttribute('src')).toContain('/2-M.jpg');
+      await submit();
+      expect(editions.describe.mock.calls[0]?.[1]).toMatchObject({ cover_of: { id: 'OL2M' } });
+    });
+
+    it('stays, changes or goes in a correction', async () => {
+      const edited = {
+        ...{ id: 'b9', slug: 'dina', title: 'Dina', authors: ['Frank Herbert'], genres: [] },
+        ...{ cover_url: null, cover_c1: '#102030', cover_c2: '#f0c040', pages: null },
+        ...{ publisher: 'Laguna', published_year: 2020, isbn13: null, language: 'sr' },
+        ...{ external_id: null, by_reader: true, owner_count: 1 },
+        drawn: { cover: covers[0]!.url, cut: true },
+      } satisfies SiteEdition;
+      const { el, submit, editions, fixture } = await setup({}, { covers, edited });
+      // the picture it has now is offered once
+      expect(el.querySelectorAll('.choices img')).toHaveLength(3);
+      const sent = () => editions.correct.mock.lastCall?.[1].cover_of;
+      await submit();
+      expect(sent()).toBeUndefined();
+      await pick(el, 'Ace, 1983', fixture);
+      await submit();
+      expect(sent()).toEqual({ id: 'OL3M' });
+      await pick(el, 'Bez slike', fixture);
+      await submit();
+      expect(sent()).toBeNull();
+    });
   });
 });

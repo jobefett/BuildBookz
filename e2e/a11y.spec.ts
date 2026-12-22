@@ -147,7 +147,7 @@ for (const theme of ['light', 'dark'] as const) {
     test('the open menus and the search dialog', async ({ page, isMobile }) => {
       await signIn(page, 'boban@example.test');
       if (isMobile) {
-        await page.getByRole('button', { name: 'Meni' }).click();
+        await page.getByRole('button', { name: /^Meni/ }).click();
         await expectAccessible(page, 'menu sheet', false);
         await page.getByRole('button', { name: 'Izgled', exact: true }).click();
       } else {

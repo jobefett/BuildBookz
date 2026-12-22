@@ -12,7 +12,7 @@ const LINGER_MS = 350;
 export class RoomLight {
   private readonly body = inject(DOCUMENT).body;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private base: string | null = null;
+  private base: { colour: string; of: object } | null = null;
 
   shine(colour: string): void {
     clearTimeout(this.timer);
@@ -24,15 +24,23 @@ export class RoomLight {
     this.timer = setTimeout(() => this.settle(), LINGER_MS);
   }
 
-  /** The colour of a whole page (a book's), or null when the reader leaves it. */
-  page(colour: string | null): void {
+  /** The colour of a whole page (a book's), or null when it has none (any more). */
+  page(colour: string | null, of: object): void {
+    // a page that was put aside and is let go now must not switch off the light of another one
+    if (!colour && this.base?.of !== of) return;
     clearTimeout(this.timer);
-    this.base = colour;
+    this.base = colour ? { colour, of } : null;
     this.settle();
   }
 
+  /** The page is put aside (see KeptPages): its light goes with it. */
+  leave(): void {
+    this.base = null;
+    this.rest();
+  }
+
   private settle(): void {
-    if (this.base) this.body.style.setProperty('--bb-room', this.base);
+    if (this.base) this.body.style.setProperty('--bb-room', this.base.colour);
     else this.body.style.removeProperty('--bb-room');
   }
 }

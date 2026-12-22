@@ -33,20 +33,22 @@ const MILICA: Reader = {
 };
 const ANA: Reader = { email: 'anacita@example.test', username: 'ana.cita', name: 'Ana Petrović' };
 
-/** Opens a page and waits until the browser listens on the reader's live topic. */
+/**
+ * Opens a page and waits until the browser listens on the reader's live topic. The page before
+ * may still be opening its own connection, which closes with it and never answers, so an answer
+ * on any connection counts.
+ */
 async function openLive(page: Page, url: string): Promise<void> {
-  const joined = page.waitForEvent('websocket').then((socket) =>
-    socket.waitForEvent('framereceived', {
-      predicate: (frame) =>
-        typeof frame.payload === 'string' &&
-        frame.payload.includes('"phx_reply"') &&
-        frame.payload.includes('realtime:user:') &&
-        frame.payload.includes('"ok"'),
-      timeout: 15_000,
+  let joined = false;
+  page.on('websocket', (socket) =>
+    socket.on('framereceived', ({ payload }) => {
+      const text = String(payload);
+      joined ||=
+        text.includes('"phx_reply"') && text.includes('realtime:user:') && text.includes('"ok"');
     }),
   );
   await openHydrated(page, url);
-  await joined;
+  await expect.poll(() => joined, { timeout: 15_000 }).toBe(true);
 }
 
 /**

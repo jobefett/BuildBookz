@@ -60,7 +60,7 @@ export interface BookReviewed {
 /** A book on a shelf in miniature. */
 export type PreviewBook = Pick<
   ListBook,
-  'id' | 'slug' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'pages'
+  'id' | 'slug' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2' | 'drawn' | 'pages'
 >;
 
 /** A reader in a list, with the newest books of their shelf. */
@@ -236,7 +236,7 @@ export class Readers {
       const { data } = await this.supabase.db
         .from('reviews')
         .select(
-          'rating, body, created_at, book:books!reviews_book_id_fkey!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres)',
+          'rating, body, created_at, book:books!reviews_book_id_fkey!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres)',
         )
         .eq('user_id', readerId)
         .not('body', 'is', null)

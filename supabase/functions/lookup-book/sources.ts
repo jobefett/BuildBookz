@@ -6,6 +6,7 @@
 import { mapGenres, type GenreId } from './genres.ts';
 import {
   cleanAuthors,
+  cleanDescription,
   cleanSeries,
   cleanText,
   firstIsbn13,
@@ -46,8 +47,6 @@ export interface Candidate extends Omit<Edition, 'pages'> {
   editions: number | null;
   /** The reader searched by ISBN: this is exactly the edition they mean. */
   exact: boolean;
-  /** Some edition is in the reader's language. */
-  in_language: boolean;
 }
 
 /** What the books table needs to know about an edition, except its slug and story. */
@@ -68,7 +67,15 @@ export interface BookRecord {
   pages: number | null;
   isbn13: string | null;
   cover_url: string | null;
+  /** For an edition without a cover: the work's, a picture of some other edition. */
+  other_cover_url: string | null;
   genres: GenreId[];
+}
+
+/** What a reader sees about a book before anybody has it here. */
+export interface BookPreview extends Omit<BookRecord, 'other_cover_url'> {
+  /** What Open Library says about the book, in whatever language that is. */
+  description: string | null;
 }
 
 export const OPEN_LIBRARY = 'https://openlibrary.org';
@@ -85,15 +92,15 @@ export const OL_ID = /^OL\d{1,12}[MW]$/;
 export const WORK_ID = /^OL\d{1,12}W$/;
 
 /** The lookup-book function identifies itself, as Open Library asks API clients to do. */
-const HEADERS = { 'User-Agent': 'BuildBookz/1.0 (lookup-book)', Accept: 'application/json' };
+const AGENT = 'BuildBookz/1.0 (lookup-book)';
 
 export async function getJson<T>(
   fetchFn: Fetch,
   url: string,
-  timeout = TIMEOUT_MS,
+  { timeout = TIMEOUT_MS, agent = AGENT }: { timeout?: number; agent?: string } = {},
 ): Promise<T | null> {
   const response = await fetchFn(url, {
-    headers: HEADERS,
+    headers: { 'User-Agent': agent, Accept: 'application/json' },
     redirect: 'follow',
     signal: AbortSignal.timeout(timeout),
   });
@@ -218,7 +225,6 @@ function olCandidate(doc: OlSearchDoc, query: string, lang: string): Candidate[]
       original_title: workTitle && plain(workTitle) !== plain(title) ? workTitle : null,
       editions: doc.edition_count && doc.edition_count > 0 ? doc.edition_count : null,
       exact: false,
-      in_language: (doc.language ?? []).some((code) => languageCode(code) === lang),
     },
   ];
 }
@@ -248,6 +254,7 @@ interface OlWork {
   subjects?: string[];
   covers?: number[];
   first_publish_date?: string;
+  description?: string | { value?: string };
 }
 
 /** Recordings and electronic books: nothing that stands on a shelf. */
@@ -262,7 +269,9 @@ const AUDIO_PUBLISHER = /audible|blackstone audio|brilliance|recorded books|book
 export async function openLibraryEditions(fetchFn: Fetch, work: string): Promise<Edition[]> {
   if (!WORK_ID.test(work)) return [];
   const url = `${OPEN_LIBRARY}/works/${work}/editions.json?limit=${EDITIONS_ASKED}`;
-  const data = await getJson<{ entries?: OlEdition[] }>(fetchFn, url, EDITIONS_TIMEOUT_MS);
+  const data = await getJson<{ entries?: OlEdition[] }>(fetchFn, url, {
+    timeout: EDITIONS_TIMEOUT_MS,
+  });
   const seen = new Set<string>();
   return (data?.entries ?? [])
     .flatMap((entry): Edition[] => {
@@ -310,9 +319,45 @@ async function firstYear(fetchFn: Fetch, work: string | null): Promise<number | 
 
 /**
  * The edition (M) or work (W) with author names and subjects resolved. An edition without a
- * cover of its own gets none: the work's cover would be a picture of another edition.
+ * cover of its own gets none; the work's, a picture of another edition, is told apart.
  */
 export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<BookRecord | null> {
+  return (await readRecord(fetchFn, id))?.record ?? null;
+}
+
+/** The same with a description, and with the work's cover in place of a missing one. */
+export async function openLibraryPreview(fetchFn: Fetch, id: string): Promise<BookPreview | null> {
+  const found = await readRecord(fetchFn, id);
+  if (!found) return null;
+  const { other_cover_url, ...record } = found.record;
+  const { description } = found.work ?? {};
+  return {
+    ...record,
+    cover_url: record.cover_url ?? other_cover_url,
+    description: cleanDescription(
+      typeof description === 'string' ? description : description?.value,
+    ),
+  };
+}
+
+/** The large cover of an edition and the works it belongs to; null for an unknown edition. */
+export async function openLibraryCover(
+  fetchFn: Fetch,
+  id: string,
+): Promise<{ url: string | null; works: string[] } | null> {
+  if (!OL_ID.test(id) || id.endsWith('W')) return null;
+  const edition = await getJson<OlEdition>(fetchFn, `${OPEN_LIBRARY}/books/${id}.json`);
+  if (!edition) return null;
+  return {
+    url: olCover(edition.covers?.[0]),
+    works: (edition.works ?? []).flatMap(({ key }) => workId(key) ?? []),
+  };
+}
+
+async function readRecord(
+  fetchFn: Fetch,
+  id: string,
+): Promise<{ record: BookRecord; work: OlWork | null } | null> {
   if (!OL_ID.test(id)) return null;
   const isWork = id.endsWith('W');
   const edition = isWork
@@ -342,7 +387,8 @@ export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<Bo
 
   const title = cleanText(edition?.title ?? work?.title, 300);
   if (!title) return null;
-  return {
+  const cover = olCover((edition ?? work)?.covers?.[0]);
+  const record: BookRecord = {
     external_source: 'openlibrary',
     external_id: id,
     work_id: workId(workKey),
@@ -356,9 +402,12 @@ export async function openLibraryDetails(fetchFn: Fetch, id: string): Promise<Bo
     series: cleanSeries(edition?.series),
     pages: parsePages(edition?.number_of_pages),
     isbn13: firstIsbn13([...(edition?.isbn_13 ?? []), ...(edition?.isbn_10 ?? [])]),
-    cover_url: olCover((edition ?? work)?.covers?.[0]),
+    cover_url: cover,
+    // Open Library marks a removed cover with -1
+    other_cover_url: cover ? null : olCover(work?.covers?.find((number) => number > 0)),
     genres: mapGenres([...(work?.subjects ?? []), ...(edition?.subjects ?? [])]),
   };
+  return { record, work };
 }
 
 /** Resolved, cleaned names of Open Library author keys (at most 5). */
@@ -401,7 +450,6 @@ export async function openLibraryByIsbn(fetchFn: Fetch, isbn13: string): Promise
     original_title: null,
     editions: null,
     exact: true,
-    in_language: true,
   };
 }
 

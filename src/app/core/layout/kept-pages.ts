@@ -20,8 +20,8 @@ import {
 import { Auth } from '../auth/auth';
 import { RoomLight } from '../theme/room-light';
 
-/** This many left pages wait for the reader; the oldest one goes first. */
-const MOST = 4;
+/** This many left pages wait for the reader (a list and a few books); the oldest one goes first. */
+const MOST = 8;
 
 interface Kept {
   handle: DetachedRouteHandle;
@@ -30,10 +30,10 @@ interface Kept {
 }
 
 /**
- * A list the reader leaves (routes with `data.keep`) is put aside as it is, with its rows, open
- * tab, filter and covers, and taken out again when the browser goes back to it. So Back shows
- * the same page at once, where the reader left it, instead of loading a new one. A link to the
- * same page still opens a new one.
+ * A list or a book the reader leaves (routes with `data.keep`) is put aside as it is, with its
+ * rows, open tab, filter and covers, and taken out again when the browser goes back to it. So
+ * Back shows the same page at once, where the reader left it, instead of loading a new one. A
+ * link to the same page still opens a new one.
  *
  * The page asks for its data again quietly (`onReturn`), because the reader may have rated or
  * shelved a book meanwhile.
@@ -46,8 +46,15 @@ export class KeptPages extends BaseRouteReuseStrategy {
   private readonly pages = new Map<string, Kept>();
   private returned = false;
 
+  /** From one book (or reader) to another: the first page is put aside, not filled anew. */
+  override shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
+    if (!super.shouldReuseRoute(future, curr)) return false;
+    return !this.keeps(curr) || pathOf(future) === pathOf(curr);
+  }
+
   override shouldDetach(route: ActivatedRouteSnapshot): boolean {
-    return this.browser && route.data['keep'] === true;
+    // going back from a page that also waits further back: that one is the next to be shown
+    return this.keeps(route) && !(this.goesBack() && this.pages.has(pathOf(route)));
   }
 
   override store(route: ActivatedRouteSnapshot, handle: DetachedRouteHandle | null): void {
@@ -62,7 +69,7 @@ export class KeptPages extends BaseRouteReuseStrategy {
     this.pages.set(path, { handle, reader: this.reader() });
     if (this.pages.size > MOST) this.drop([...this.pages.keys()][0]);
     // the pointer never "leaves" a book on a page that is put aside
-    this.injector.get(RoomLight).rest();
+    this.injector.get(RoomLight).leave();
   }
 
   override shouldAttach(route: ActivatedRouteSnapshot): boolean {
@@ -76,9 +83,7 @@ export class KeptPages extends BaseRouteReuseStrategy {
   /** Whether the navigation that is running brings back a page that was kept. */
   waits(url: string): boolean {
     const kept = this.pages.get(url.split(/[?#]/)[0]);
-    if (!kept || kept.reader !== this.reader()) return false;
-    const navigation = untracked(this.injector.get(Router).currentNavigation);
-    return navigation?.trigger === 'popstate';
+    return !!kept && kept.reader === this.reader() && this.goesBack();
   }
 
   /** True once after a page was put back. */
@@ -91,6 +96,14 @@ export class KeptPages extends BaseRouteReuseStrategy {
   /** Lets every page go: the frame they were shown in is gone. */
   clear(): void {
     for (const path of [...this.pages.keys()]) this.drop(path);
+  }
+
+  private keeps(route: ActivatedRouteSnapshot): boolean {
+    return this.browser && route.data['keep'] === true;
+  }
+
+  private goesBack(): boolean {
+    return untracked(this.injector.get(Router).currentNavigation)?.trigger === 'popstate';
   }
 
   private drop(path: string): void {

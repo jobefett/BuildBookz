@@ -82,12 +82,12 @@ export class Row {
 
 /**
  * "Add a book", the one place where books come into the catalogue: search our catalogue and
- * Open Library by title (also a Serbian one Open Library does not know), author or ISBN. A
+ * Open Library by title (in any language, also one Open Library does not know), author or ISBN. A
  * result is a book, whatever its editions; "U biblioteku" asks which one the reader has. Books
  * nobody has here yet have a part of their own, because adding one also puts it into the
  * catalogue of all shelves. Several books go on the shelf without leaving the page; they line up
- * on the shelf "Dodato sada" next to the results. Choosing a result's title opens its book page
- * (an outside hit is stored in the catalogue first, through lookup-book).
+ * on the shelf "Dodato sada" next to the results. Choosing a result's title opens its book page;
+ * for a book nobody has here, a dialog with what Open Library says about it, which stores nothing.
  * Before a search the page says how adding works and shows the newest books of the catalogue.
  */
 @Component({
@@ -131,6 +131,8 @@ export class AddBook {
   /** The query being searched (debounced, trimmed). */
   protected readonly term = signal('');
   protected readonly importing = signal<string | null>(null);
+  /** A title nobody knew: offered as the title of the reader's own edition of a book found next. */
+  protected readonly missed = signal<string | null>(null);
   /** Outside hits stored in the catalogue on this page (by an action), by hit key. */
   private readonly stored = signal<ReadonlyMap<string, { id: string; slug: string }>>(new Map());
 
@@ -202,14 +204,17 @@ export class AddBook {
   /** The first page of outside results failed (later pages offer to try again). */
   protected readonly outsideFailed = computed(() => this.outside.failed() && !this.outside.ready());
   protected readonly searching = computed(() => this.catalogue.loading() || this.outside.loading());
+  /** Open Library answered and has nothing that is not in our catalogue already. */
+  protected readonly nothingOutside = computed(
+    () => !this.waiting() && this.outside.ready() && !this.outer().length,
+  );
   protected readonly nothingFound = computed(
     () =>
       !!this.searchable() &&
-      !this.waiting() &&
+      this.nothingOutside() &&
+      !this.catalogue.pending() &&
       !this.searching() &&
-      this.outside.ready() &&
-      !this.local().length &&
-      !this.outer().length,
+      !this.local().length,
   );
 
   constructor() {
@@ -222,6 +227,15 @@ export class AddBook {
           this.term.set(q);
         }
       });
+    });
+    effect(() => {
+      const term = this.term();
+      const missed = untracked(this.missed) ?? '';
+      if (this.nothingFound() && !/^[\d\s-]+x?$/i.test(term)) this.missed.set(term);
+      // the search is over, or the missed words were only the beginning of a title
+      else if (term !== missed && (term.startsWith(missed) || missed.startsWith(term))) {
+        this.missed.set(null);
+      }
     });
     this.destroyRef.onDestroy(() => clearTimeout(this.timer));
     onReturn(() => this.newestOf.reload());
@@ -260,10 +274,19 @@ export class AddBook {
     });
   }
 
-  protected async choose(row: FoundRow): Promise<void> {
-    if (this.importing() || !row.hit) return;
-    const slug = (await this.store(row.hit))?.slug;
-    if (slug) await this.router.navigate(['/books', slug]);
+  /** More about a book nobody has here; what the reader then chooses is done by its buttons. */
+  protected async look(row: FoundRow, actions: ShelfActions): Promise<void> {
+    if (!row.hit) return;
+    const { openBookInfo } = await import('./book-info-dialog');
+    const data = { hit: row.hit, cover: row.cover };
+    const choice = await openBookInfo(this.dialog, this.destroyRef, data);
+    if (choice === 'editions') await this.browse(row);
+    else if (choice) await actions.put(choice);
+  }
+
+  /** The title for the reader's own edition: one we found the book by, or did not find at all. */
+  protected suggested(row: FoundRow): string | null {
+    return row.hit?.known_as ?? this.missed();
   }
 
   protected shelved({ bookId, status, edition }: ShelfActionChange, row: FoundRow): void {
@@ -273,6 +296,7 @@ export class AddBook {
       // the edition the reader chose stands for the hit from now on
       this.stored.update((map) => new Map(map).set(row.key, { id: bookId, slug }));
     }
+    if (status === 'owned') this.missed.set(null);
     this.shelf.set(row.book.id ?? bookId, status);
     this.added.update((books) => [
       { ...row.cover, ...edition, id: bookId, slug, status },
@@ -288,6 +312,7 @@ export class AddBook {
       bookId: row.book.id,
       hit: row.hit,
       describe,
+      suggested: this.suggested(row),
     }).catch(() => null);
     if (edition) this.shelved({ bookId: edition.id, status: 'owned', edition }, row);
   }
@@ -317,7 +342,8 @@ export class AddBook {
     const id = hit.book_id ?? stored?.id ?? null;
     const { title, authors, cover_url, original_title, first_year } = hit;
     const first = firstPublished(first_year);
-    const cover = { title, authors, cover_url, cover_c1: null, cover_c2: null };
+    const drawn = { publisher: hit.publisher, year: hit.year };
+    const cover = { title, authors, cover_url, cover_c1: null, cover_c2: null, drawn };
     // an edition with a name of its own, or the one the ISBN names
     const named = hit.exact || !!original_title;
     return {

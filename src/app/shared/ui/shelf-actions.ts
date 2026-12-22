@@ -169,6 +169,8 @@ export class ShelfActions {
   protected readonly round = computed(() => this.look() !== 'text');
   /** The search hit the book was found by, when it came from outside. */
   readonly hit = input<LookupHit | null>(null);
+  /** The title "Dodaj svoje izdanje" starts with. */
+  readonly suggested = input<string | null>(null);
   /** The book was found by its ISBN, which says which edition the reader has. */
   readonly exact = input(false);
   /** Stores the search hit in the catalogue and returns its id (null: failed, already told). */
@@ -177,7 +179,8 @@ export class ShelfActions {
 
   protected readonly busy = signal<ShelfStatus | null>(null);
 
-  protected async put(status: ShelfStatus): Promise<void> {
+  /** Also for a page that asks on the reader's behalf, as the dialog about a found book does. */
+  async put(status: ShelfStatus): Promise<void> {
     if (this.busy()) return;
     if (!this.auth.signedIn()) {
       await this.router.navigate(['/login'], { queryParams: { next: this.router.url } });
@@ -202,6 +205,7 @@ export class ShelfActions {
       book: { ...book, id: id ?? hit?.id ?? '' },
       bookId: id,
       hit,
+      suggested: this.suggested(),
     }).catch(() => null);
     if (edition) this.changed.emit({ bookId: edition.id, status: 'owned', edition });
   }

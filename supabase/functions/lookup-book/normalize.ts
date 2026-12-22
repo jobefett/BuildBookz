@@ -67,6 +67,25 @@ export function cleanText(value: string | null | undefined, max: number): string
   return text.length > max ? text.slice(0, max).trimEnd() : text;
 }
 
+const DESCRIPTION_LENGTH = 900;
+
+/**
+ * Open Library descriptions are written in Markdown and often end with sources and lists of other
+ * books: only the text before them, without marks, cut at a word.
+ */
+export function cleanDescription(value: string | null | undefined): string | null {
+  const text = (value ?? '')
+    .split(
+      /\n\s*(?:-{3,}|\*{3,}|_{3,})|\(?\[(?:source|1)\][[(:]|\n\s*(?:contains|also contained in|see also):?/i,
+    )[0]
+    .replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/(\*\*|__|[*_`#>])(?=\S)|(?<=\S)(\*\*|__|[*_`])/g, '');
+  const clean = cleanText(text, DESCRIPTION_LENGTH + 1);
+  if (!clean || clean.length <= DESCRIPTION_LENGTH) return clean;
+  return `${clean.slice(0, DESCRIPTION_LENGTH).replace(/[\s,;:.]+\S*$/, '')}…`;
+}
+
 /**
  * Distinct, trimmed author names (at most 10). Library placeholders in brackets, such as
  * "[author not identified]" or "[Unknown]", are not names and are dropped.

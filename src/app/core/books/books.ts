@@ -33,11 +33,19 @@ export interface ListBook {
   /** The cover's main and accent colour, or null when they are not known. */
   cover_c1: string | null;
   cover_c2: string | null;
+  /** What the cover is drawn from when there is no picture (books.drawn). */
+  drawn?: unknown;
   pages: number | null;
   genres: string[];
   /** "Berkley, 1978", where the title alone does not say which edition this is. */
   edition?: string | null;
 }
+
+/** A book on the wall of covers behind a page's header. */
+export type WallBook = Pick<
+  ListBook,
+  'id' | 'title' | 'authors' | 'cover_url' | 'cover_c1' | 'cover_c2'
+>;
 
 /** What the catalogue knows about a book's readers. */
 export interface BookFacts {
@@ -149,14 +157,23 @@ export interface LookupHit {
   editions: number | null;
   /** Found by its ISBN: exactly the edition the reader has in mind. */
   exact: boolean;
-  /** The work has an edition in the reader's language. */
-  in_language: boolean;
   /** The edition of the book that is in the catalogue, or null. */
   slug: string | null;
   book_id: string | null;
   story_id: string | null;
-  /** The Serbian title the reader typed, when none of the book's editions carries it. */
+  /**
+   * The title the reader typed, in whatever language, when the hit does not carry it: another
+   * source knew whose it is.
+   */
   known_as: string | null;
+}
+
+/** What Open Library says about a book nobody has here yet. */
+export interface BookPreview {
+  cover_url: string | null;
+  genres: string[];
+  /** In whatever language Open Library has it. */
+  description: string | null;
 }
 
 /** Hits per lookup-book page (PAGE_SIZE in supabase/functions/lookup-book/lookup.ts). */
@@ -186,14 +203,17 @@ export interface RankedBook extends BookCard {
 const READER_COLUMNS = 'id, username, display_name, city, avatar_url';
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const BASIC_COLUMNS =
-  'id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, avg_rating';
+  'id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres, avg_rating';
 /** Every edition as an entry of its own. */
 const CARD_COLUMNS =
   `${BASIC_COLUMNS}, owner_count, edition_count, publisher, published_year, lead` as const;
 /** A book once, whatever its editions (with `lead`): owners of any of them. */
 const STORY_COLUMNS = `${BASIC_COLUMNS}, owner_count:story_owner_count` as const;
 const LISTED_COLUMNS =
-  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, updated_at, readers, publisher, published_year';
+  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres, updated_at, readers, publisher, published_year';
+const WALL_COLUMNS = 'story_id, title, authors, cover_url, cover_c1, cover_c2';
+/** Books a wall needs before the same cover comes round too soon. */
+const FULL_WALL = 12;
 const EMPTY_STATS: BookStats = {
   owner_count: 0,
   wishlist_count: 0,
@@ -262,7 +282,7 @@ export class Books {
       const { data, count } = await this.supabase.db
         .from('user_books')
         .select(
-          `available_for_trade, condition, edition_chosen, reader:profiles!inner(${READER_COLUMNS}), edition:books!user_books_book_id_fkey!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, publisher, published_year, language)`,
+          `available_for_trade, condition, edition_chosen, reader:profiles!inner(${READER_COLUMNS}), edition:books!user_books_book_id_fkey!inner(id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, publisher, published_year, language)`,
           { count: 'exact' },
         )
         .eq('story_id', storyId)
@@ -323,18 +343,42 @@ export class Books {
     });
   }
 
-  /** The newest books offered for trade, for the wall of covers (`viewer` as above). */
-  async offeredCovers(viewer: string | null, limit: number): Promise<ListBook[]> {
+  /**
+   * The wall of covers of the trade pages (`viewer` as above): the newest books offered for
+   * trade, then those readers want. With only a few of them the most owned books of the
+   * catalogue fill it up, so that the wall never shows one book over and over.
+   */
+  async tradeCovers(viewer: string | null, limit: number): Promise<WallBook[]> {
     if (!this.supabase.client) return [];
     return this.supabase.cached(`listed.covers.${viewer ?? 'guest'}`, async () => {
-      const { data } = await this.supabase.db
-        .from('trade_board')
-        .select(LISTED_COLUMNS)
-        .eq('kind', 'offers')
-        .order('updated_at', { ascending: false })
-        .order('book_id', { ascending: true })
-        .limit(limit);
-      return (data ?? []).flatMap((row) => toListed(row, false)).map(({ book }) => book);
+      const db = this.supabase.db;
+      const listed = (kind: TradeListing) =>
+        db
+          .from('trade_board')
+          .select(`id:book_id, ${WALL_COLUMNS}`)
+          .eq('kind', kind)
+          .order('updated_at', { ascending: false })
+          .order('book_id', { ascending: true })
+          .limit(limit);
+      const [offers, wanted] = await Promise.all([listed('offers'), listed('wanted')]);
+      const books = new Map<string, WallBook>();
+      const add = (rows: (WallBook & { story_id: string })[] | null) => {
+        for (const row of rows ?? []) if (!books.has(row.story_id)) books.set(row.story_id, row);
+      };
+      add(offers.data);
+      add(wanted.data);
+      if (books.size < FULL_WALL) {
+        const { data } = await db
+          .from('book_cards')
+          .select(`id, ${WALL_COLUMNS}`)
+          .eq('listed', true)
+          .eq('lead', true)
+          .order('story_owner_count', { ascending: false })
+          .order('id', { ascending: true })
+          .limit(FULL_WALL + books.size);
+        for (const book of data ?? []) if (books.size < FULL_WALL) add([book]);
+      }
+      return [...books.values()].slice(0, limit);
     });
   }
 
@@ -539,6 +583,15 @@ export class Books {
       : result;
   }
 
+  /** More about an Open Library record; nothing is stored. */
+  async preview(id: string): Promise<LookupResult<BookPreview>> {
+    const result = await callLookup<{ book: BookPreview }>(this.supabase.client, {
+      action: 'preview',
+      id,
+    });
+    return result.ok ? { ok: true, value: result.value.book } : result;
+  }
+
   /** Stores an Open Library record (or finds it) in the catalogue and returns its entry. */
   async import(id: string): Promise<LookupResult<{ id: string; slug: string }>> {
     const result = await callLookup<{ book: { id: string; slug: string } }>(this.supabase.client, {
@@ -558,6 +611,7 @@ function toListed(
     cover_url: string | null;
     cover_c1: string | null;
     cover_c2: string | null;
+    drawn: unknown;
     pages: number | null;
     genres: string[] | null;
     updated_at: string | null;
@@ -579,6 +633,7 @@ function toListed(
         cover_url: row.cover_url,
         cover_c1: row.cover_c1,
         cover_c2: row.cover_c2,
+        drawn: row.drawn,
         pages: row.pages,
         genres: row.genres ?? [],
         edition: named ? editionLine(row) : null,
@@ -601,6 +656,7 @@ interface CardRow {
   cover_url: string | null;
   cover_c1: string | null;
   cover_c2: string | null;
+  drawn: unknown;
   pages: number | null;
   genres: string[];
   avg_rating: number | null;
@@ -612,10 +668,10 @@ interface CardRow {
 
 /** An entry of the catalogue; it names its edition when readers have several of the book. */
 function toCard(row: CardRow): BookCard {
-  const { id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres } = row;
+  const { id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres } = row;
   const several = (row.edition_count ?? 0) > 1;
   return {
-    ...{ id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres },
+    ...{ id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres },
     owner_count: row.owner_count ?? 0,
     avg_rating: row.avg_rating,
     edition: several

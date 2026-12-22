@@ -241,7 +241,7 @@ export class Shelf {
 }
 
 const SHELF_COLUMNS =
-  'book_id, status, available_for_trade, condition, edition_chosen, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, publisher, published_year, edition_count';
+  'book_id, status, available_for_trade, condition, edition_chosen, created_at, rating, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres, publisher, published_year, edition_count';
 
 function toLibraryEntry(row: {
   book_id: string | null;
@@ -257,6 +257,7 @@ function toLibraryEntry(row: {
   cover_url: string | null;
   cover_c1: string | null;
   cover_c2: string | null;
+  drawn: unknown;
   pages: number | null;
   genres: string[] | null;
   publisher: string | null;
@@ -282,6 +283,7 @@ function toLibraryEntry(row: {
         cover_url: row.cover_url,
         cover_c1: row.cover_c1,
         cover_c2: row.cover_c2,
+        drawn: row.drawn,
         pages: row.pages,
         genres: row.genres ?? [],
         edition: (row.edition_count ?? 0) > 1 ? editionLine(row) : null,

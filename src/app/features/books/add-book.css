@@ -54,7 +54,6 @@ ol {
   height: 20px;
 }
 .how b {
-  display: block;
   font: 600 18px/1.25 var(--font-voice);
 }
 .how b::before {

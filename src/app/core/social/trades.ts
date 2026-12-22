@@ -33,6 +33,7 @@ export interface TradeBook {
   cover_url: string | null;
   cover_c1: string | null;
   cover_c2: string | null;
+  drawn?: unknown;
   pages: number | null;
   /** "Berkley, 1978", where it matters which edition this is. */
   edition?: string | null;
@@ -139,7 +140,7 @@ export interface WishedOffer {
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
 const NO_OPEN: OpenRequests = { asked: new Map(), offered: new Map() };
 const SHELF_COLUMNS =
-  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, available_for_trade, condition, publisher, published_year, edition_count';
+  'book_id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, available_for_trade, condition, publisher, published_year, edition_count';
 
 /**
  * Trade requests (table trade_requests, view trade_cards) and the reader's own trade contact
@@ -259,6 +260,7 @@ export class Trades {
           cover_url: row.cover_url,
           cover_c1: row.cover_c1,
           cover_c2: row.cover_c2,
+          drawn: row.drawn,
           pages: row.pages,
         },
         condition: toCondition(row.condition),
@@ -394,7 +396,7 @@ export class Trades {
     return this.supabase.cached(`trades.unsaid.${me}`, async () => {
       const { data } = await this.supabase.db
         .from('shelf_entries')
-        .select('book_id, slug, title, authors, cover_url, cover_c1, cover_c2, pages')
+        .select('book_id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages')
         .eq('user_id', me)
         .eq('status', 'owned')
         .eq('available_for_trade', true)
@@ -477,6 +479,7 @@ interface CardRow {
   book_cover_url: string | null;
   book_cover_c1: string | null;
   book_cover_c2: string | null;
+  book_drawn: unknown;
   book_pages: number | null;
   book_publisher: string | null;
   book_year: number | null;
@@ -489,6 +492,7 @@ interface CardRow {
   offered_cover_url: string | null;
   offered_cover_c1: string | null;
   offered_cover_c2: string | null;
+  offered_drawn: unknown;
   offered_pages: number | null;
   offered_publisher: string | null;
   offered_year: number | null;
@@ -529,6 +533,7 @@ function toCard(row: CardRow): TradeCard {
       cover_url: row.book_cover_url,
       cover_c1: row.book_cover_c1,
       cover_c2: row.book_cover_c2,
+      drawn: row.book_drawn,
       pages: row.book_pages,
       edition: editionLine({ publisher: row.book_publisher, published_year: row.book_year }),
       kept: !!row.book_kept,
@@ -544,6 +549,7 @@ function toCard(row: CardRow): TradeCard {
             cover_url: row.offered_cover_url,
             cover_c1: row.offered_cover_c1,
             cover_c2: row.offered_cover_c2,
+            drawn: row.offered_drawn,
             pages: row.offered_pages,
             edition: editionLine({
               publisher: row.offered_publisher,

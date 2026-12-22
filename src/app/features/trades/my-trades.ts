@@ -84,7 +84,7 @@ export class MyTrades {
 
   private readonly wallOf = resource({
     params: () => ({ me: this.me() ?? null }),
-    loader: ({ params }) => this.books.offeredCovers(params.me, WALL),
+    loader: ({ params }) => this.books.tradeCovers(params.me, WALL),
   });
   protected readonly wall = computed(() => (this.wallOf.hasValue() ? this.wallOf.value() : []));
 

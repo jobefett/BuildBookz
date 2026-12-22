@@ -49,7 +49,15 @@ export interface EditionDescription {
   language: string | null;
   pages: number | null;
   isbn: string | null;
+  /**
+   * The edition whose cover it shows, visibly cut; null for none. Left out of a correction it
+   * stays as it was.
+   */
+  cover_of?: EditionRef | null;
 }
+
+/** An edition stored in the catalogue, or an Open Library record. */
+export type EditionRef = { book: string } | { id: string };
 
 export interface StoredBook {
   id: string;
@@ -63,7 +71,7 @@ export interface IsbnAnswer {
 }
 
 const EDITION_COLUMNS =
-  'id, slug, title, authors, cover_url, cover_c1, cover_c2, pages, genres, publisher, published_year, language, isbn13, external_id, external_source, work_id, story_id, first_year';
+  'id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres, publisher, published_year, language, isbn13, external_id, external_source, work_id, story_id, first_year';
 
 /**
  * The editions of one book: those in the catalogue (public), those Open Library knows, and new
@@ -128,10 +136,7 @@ export class Editions {
   }
 
   /** Stores an edition described by the reader, of a book that is stored or only found. */
-  async describe(
-    base: { book: string } | { id: string },
-    edition: EditionDescription,
-  ): Promise<LookupResult<StoredBook>> {
+  async describe(base: EditionRef, edition: EditionDescription): Promise<LookupResult<StoredBook>> {
     return this.saved({ action: 'add_edition', base, ...edition });
   }
 

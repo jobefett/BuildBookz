@@ -18,6 +18,7 @@ import { distinctUntilChanged, map } from 'rxjs';
 import { editionName, languageName } from '../../core/books/edition-name';
 import {
   type EditionDescription,
+  type EditionRef,
   Editions,
   type SiteEdition,
   type StoredBook,
@@ -28,7 +29,9 @@ import type { NamedEdition } from '../../core/books/lookup-function';
 import { injectLang } from '../../core/i18n/locale';
 import { editionSchema } from '../../core/validation/schemas';
 import { errorOf, zodValidator } from '../forms/zod-validator';
-import { BookCover, type CoverBook } from './book-cover';
+import { BookCover, type CoverBook, mediumCover } from './book-cover';
+import type { Drawn } from './book-drawing';
+import type { CoverChoice } from './edition-rows';
 
 export interface DescribedEdition {
   stored: StoredBook;
@@ -45,6 +48,11 @@ type Known =
   | { kind: 'other'; edition: NamedEdition };
 
 /** The languages of this region's bookshops; an edition in another one says "drugi jezik". */
+/** How many covers to borrow are shown at first. */
+const COVERS = 11;
+/** The cover an edition borrowed before stays. */
+const KEPT = 'kept';
+
 const LANGUAGES = ['sr', 'hr', 'bs', 'cnr', 'sl', 'mk', 'en', 'de', 'fr', 'it', 'es', 'ru', 'hu'];
 
 /**
@@ -73,10 +81,12 @@ export class EditionForm implements OnInit {
   /** The title the reader searched by, when no edition carries it. */
   readonly suggested = input('');
   /** An edition of the book, stored or found outside. */
-  readonly base = input.required<{ book: string } | { id: string }>();
+  readonly base = input.required<EditionRef>();
   readonly work = input.required<string | null>();
   /** The edition to correct, or null for a new one. */
   readonly edited = input<SiteEdition | null>(null);
+  /** Covers of the book's other editions, one of which this edition may borrow. */
+  readonly covers = input<CoverChoice[]>([]);
   /** What went wrong after the edition was stored. */
   readonly error = input<string | null>(null);
 
@@ -91,8 +101,12 @@ export class EditionForm implements OnInit {
     year: ['', zodValidator(editionSchema.shape.year)],
     language: [this.lang as string],
     pages: ['', zodValidator(editionSchema.shape.pages)],
+    /** The address of a cover to borrow, KEPT, or nothing. */
+    cover: [''],
   });
-  private readonly title = toSignal(this.form.controls.title.valueChanges, { initialValue: '' });
+  private readonly typed = toSignal(this.form.valueChanges, {
+    initialValue: this.form.value,
+  });
 
   protected readonly errorOf = errorOf;
   protected readonly busy = signal(false);
@@ -109,16 +123,51 @@ export class EditionForm implements OnInit {
       .map((genre) => genreLabel(genre).toLocaleLowerCase(this.locale))
       .join(', '),
   );
-  /** The cover the site draws until there is a picture. */
+  /** The cover a corrected edition borrowed before. */
+  protected readonly kept = computed(() => {
+    const { cover, cut } = (this.edited()?.drawn ?? {}) as Drawn;
+    return cut && cover ? cover : null;
+  });
+  protected readonly allCovers = signal(false);
+  protected readonly offered = computed(() => {
+    const others = this.covers().filter(({ url }) => url !== this.kept());
+    return this.allCovers() ? others : others.slice(0, COVERS);
+  });
+  protected readonly hiddenCovers = computed(
+    () => this.covers().length - Number(!!this.kept()) - this.offered().length,
+  );
+  /** Nothing to borrow for an edition with a picture of its own. */
+  protected readonly borrows = computed(
+    () => !this.edited()?.cover_url && (this.covers().length > 0 || !!this.kept()),
+  );
+  protected readonly thumb = mediumCover;
+
+  private readonly borrowed = computed(() =>
+    this.covers().find(({ url }) => url === this.typed().cover),
+  );
+  /** The cover as the site is going to draw it: with a borrowed picture, or in its shade. */
   protected readonly cover = computed<CoverBook>(() => {
     const edited = this.edited();
+    const { title, publisher, year, cover } = this.typed();
+    const from = this.borrowed();
+    const cut = !!from || (cover === KEPT && !!this.kept());
+    const shade = this.covers()[0];
+    const colors = from ?? (cut ? edited : null) ?? shade ?? edited;
+    const drawn: Drawn = {
+      publisher: publisher?.trim() || null,
+      year: /^\d{4}$/.test(year?.trim() ?? '') ? Number(year) : null,
+      genres: this.genres(),
+      cover: from?.url ?? (cut ? this.kept() : (shade?.url ?? null)),
+      cut,
+    };
     return {
       id: edited?.id ?? 'described',
-      title: this.title().trim() || edited?.title || this.suggested() || '…',
+      title: title?.trim() || edited?.title || this.suggested() || '…',
       authors: this.authors(),
       cover_url: edited?.cover_url ?? null,
-      cover_c1: edited?.cover_c1 ?? null,
-      cover_c2: edited?.cover_c2 ?? null,
+      cover_c1: colors?.cover_c1 ?? null,
+      cover_c2: colors?.cover_c2 ?? null,
+      drawn,
     };
   });
 
@@ -143,6 +192,7 @@ export class EditionForm implements OnInit {
             year: String(edited.published_year ?? ''),
             language: edited.language ?? '',
             pages: String(edited.pages ?? ''),
+            cover: this.kept() ? KEPT : '',
           }
         : { title: this.suggested() },
     );
@@ -166,6 +216,13 @@ export class EditionForm implements OnInit {
     this.found.set(match === 'none' || !edition ? { kind: 'new' } : { kind: match, edition });
   }
 
+  /** What to tell the server about the borrowed cover; nothing when it stays as it was. */
+  private coverOf(): EditionRef | null | undefined {
+    const chosen = this.form.controls.cover.value;
+    if (chosen === KEPT) return undefined;
+    return this.borrowed()?.of ?? (this.kept() ? null : undefined);
+  }
+
   protected async save(): Promise<void> {
     this.form.markAllAsTouched();
     const parsed = editionSchema.safeParse(this.form.getRawValue());
@@ -184,6 +241,7 @@ export class EditionForm implements OnInit {
       language: language || null,
       pages: pages ? Number(pages) : null,
       isbn: toIsbn13(isbn),
+      cover_of: this.coverOf(),
     };
     this.busy.set(true);
     this.failure.set(null);

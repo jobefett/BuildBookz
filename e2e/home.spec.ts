@@ -122,6 +122,15 @@ test('the database refuses nothing a page asks for', async ({ page }) => {
   expect(refused).toEqual([]);
 });
 
+test('the wall behind the trades is full of different books', async ({ page }) => {
+  await openHydrated(page, '/sr/trades');
+  const titles = await page
+    .locator('bb-cover-wall [data-title]')
+    .evaluateAll((covers) => covers.map((cover) => cover.getAttribute('data-title')));
+  // offered and wanted ones, filled up from the catalogue when they are few
+  expect(new Set(titles).size).toBeGreaterThanOrEqual(12);
+});
+
 test('the covers in the background can stand still or go away', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   const wall = page.locator('bb-cover-wall');

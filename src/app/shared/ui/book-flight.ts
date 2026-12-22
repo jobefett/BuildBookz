@@ -18,7 +18,7 @@ const LONGEST_WAIT_MS = 1200;
  * A cover flies from the list it was clicked in to its place on the book page (a view
  * transition of the browser). The list already knows the cover, the title and the authors, so
  * the book page shows them at once and the rest when it arrives (`coming`). Going back to a list
- * that was kept (see KeptPages), it flies to the place it came from (`back`).
+ * or a book that was kept (see KeptPages), it flies to the place it came from (`back`).
  *
  * Nothing flies without a click on a book, with animations turned off, or in a browser that
  * cannot do it; the page then simply opens.
@@ -33,8 +33,14 @@ export class BookFlight {
   /** The link that was clicked last; null when the last click was on something else. */
   private clicked: HTMLAnchorElement | null = null;
 
-  /** The books in lists that were opened, by slug: where they land on the way back. */
-  private readonly left = new Map<string, WeakRef<HTMLElement>>();
+  /**
+   * The books in lists that were opened, by slug: where they land on the way back. The same book
+   * may have been opened from several pages that wait.
+   */
+  private readonly left = new Map<string, WeakRef<HTMLElement>[]>();
+  /** What moves in the flight that is running. */
+  private moving: HTMLElement | null = null;
+  private flight = 0;
   /** The browser has already moved the page itself (a swipe back on a phone). */
   private swiped = false;
 
@@ -75,7 +81,8 @@ export class BookFlight {
     this.known.set(book ? { slug, book } : null);
     if (!cover || !book) return;
     const book3d = cover.closest<HTMLElement>('bb-book') ?? cover;
-    this.left.set(slug, new WeakRef(book3d));
+    const before = (this.left.get(slug) ?? []).filter((place) => place.deref());
+    this.left.set(slug, [...before, new WeakRef(book3d)]);
     if (!this.flies(cover)) return;
     // the page's code and the cover's image first: the old page must not freeze while they load
     const navigation = this.router.currentNavigation()?.id;
@@ -86,14 +93,23 @@ export class BookFlight {
     await this.fly(book3d, () => this.document.querySelector<HTMLElement>(LANDING));
   }
 
-  /** The same way back. Resolves when the list may take the place of the book page. */
+  /**
+   * The same way back. Resolves when the list may take the place of the book page. A book page
+   * the reader came back to is scrolled down to its similar books: the big cover then flies in
+   * from above the screen.
+   */
   async back(slug: string): Promise<void> {
     const from = this.document.querySelector<HTMLElement>(LANDING);
-    if (this.swiped || !from || !this.flies(from)) return;
+    if (this.swiped || !from || !this.canFly()) return;
     await this.fly(from, () => {
-      const book = this.left.get(slug)?.deref();
+      const books = this.left.get(slug)?.map((place) => place.deref()) ?? [];
+      const book = books.filter((place) => place?.isConnected).at(-1);
+      // a line of covers that was put aside starts from its first book again
+      if (book?.closest('.strip')) {
+        book.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
       // on the shelf the cover is put away again, so the book lands as its spine
-      const places = book?.isConnected ? [book, book.closest<HTMLElement>('a')] : [];
+      const places = book ? [book, book.closest<HTMLElement>('a')] : [];
       return places.find((place) => place && this.flies(place)) ?? null;
     });
   }
@@ -111,10 +127,13 @@ export class BookFlight {
     );
   }
 
+  private canFly(): boolean {
+    return typeof this.document.startViewTransition === 'function' && this.look.moves();
+  }
+
   private flies(cover: HTMLElement): boolean {
     const view = this.document.defaultView;
-    if (!view || typeof this.document.startViewTransition !== 'function') return false;
-    if (!this.look.moves()) return false;
+    if (!view || !this.canFly()) return false;
     const { top, bottom, left, right } = cover.getBoundingClientRect();
     const seen = bottom > 0 && right > 0 && top < view.innerHeight && left < view.innerWidth;
     return seen && cover.checkVisibility({ opacityProperty: true, visibilityProperty: true });
@@ -130,26 +149,33 @@ export class BookFlight {
   /** Resolves once the browser has its picture of the old page; `landing` is asked on the new. */
   private fly(from: HTMLElement, landing: () => HTMLElement | null): Promise<void> {
     return new Promise((leave) => {
-      let to: HTMLElement | null = null;
-      from.style.viewTransitionName = NAME;
+      const flight = ++this.flight;
+      // a reader in a hurry starts the next flight before this one lands, with the same cover
+      const moves = (element: HTMLElement | null) => {
+        if (this.flight === flight) this.moves(element);
+      };
+      moves(from);
       const transition = this.document.startViewTransition(async () => {
-        from.style.viewTransitionName = '';
+        moves(null);
         const opened = this.opened();
         leave();
         await opened;
         this.app.tick();
-        to = landing();
-        if (to) to.style.viewTransitionName = NAME;
+        moves(landing());
       });
-      const over = () => {
-        from.style.viewTransitionName = '';
-        if (to) to.style.viewTransitionName = '';
-      };
+      const over = () => moves(null);
       // a flight the browser gives up (another one started, the window is hidden) is no error
       transition.ready.catch(() => undefined);
       transition.updateCallbackDone.catch(() => undefined);
       transition.finished.then(over, over);
     });
+  }
+
+  /** Only one element at a time may have the name; the one before loses it. */
+  private moves(element: HTMLElement | null): void {
+    if (this.moving) this.moving.style.viewTransitionName = '';
+    if (element) element.style.viewTransitionName = NAME;
+    this.moving = element;
   }
 
   /** The new page is open and scrolled to its top (or the navigation came to nothing). */

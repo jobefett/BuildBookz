@@ -103,4 +103,52 @@ describe('BookCover', () => {
       if (width) Object.defineProperty(proto, 'naturalWidth', width);
     }
   });
+
+  describe('without a picture', () => {
+    const other = 'https://covers.openlibrary.org/b/id/2-L.jpg';
+    const drawn = { publisher: 'Laguna', year: 2020, genres: ['fiction', 'crime'], cut: false };
+    const colors = { cover_c1: '#e9e4d8', cover_c2: '#c04a2b' };
+
+    it('says which edition it is, over a drawing for its genre', async () => {
+      const { host } = await setup({ ...BOOK, cover_url: null, drawn });
+      expect(host.querySelector('img')).toBeNull();
+      expect(host.querySelector('.edition')?.textContent?.trim()).toBe('Laguna, 2020');
+      const motif = host.querySelector('.solid')?.getAttribute('d');
+      const fantasy = await setup({
+        ...{ ...BOOK, cover_url: null },
+        drawn: { ...drawn, genres: ['fantasy'] },
+      });
+      expect(motif).toBeTruthy();
+      expect(fantasy.host.querySelector('.solid')?.getAttribute('d')).not.toBe(motif);
+    });
+
+    it('takes the shade of another edition, dark enough for its words', async () => {
+      const { host } = await setup({
+        ...{ ...BOOK, ...colors, cover_url: null },
+        drawn: { ...drawn, cover: other },
+      });
+      const cover = host.querySelector<HTMLElement>('.drawn')!;
+      expect(cover.classList).toContain('veiled');
+      expect(parseInt(cover.style.getPropertyValue('--shade'))).toBeGreaterThanOrEqual(50);
+      expect(host.querySelector('.other')?.getAttribute('src')).toBe(
+        'https://covers.openlibrary.org/b/id/2-S.jpg',
+      );
+    });
+
+    it('shows a borrowed picture cut by its own title', async () => {
+      const { host } = await setup({
+        ...{ ...BOOK, ...colors, cover_url: null },
+        drawn: { ...drawn, cover: other, cut: true },
+      });
+      expect(host.querySelector('.cut b')?.textContent).toBe('Dina');
+      expect(host.querySelector('.other')?.getAttribute('src')).toBe(
+        'https://covers.openlibrary.org/b/id/2-M.jpg',
+      );
+    });
+
+    it('draws nothing more under a picture of its own', async () => {
+      const { host } = await setup({ ...BOOK, drawn });
+      expect(host.querySelector('.drawn :is(svg, img, .edition)')).toBeNull();
+    });
+  });
 });

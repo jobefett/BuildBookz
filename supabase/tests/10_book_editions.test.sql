@@ -1,8 +1,8 @@
 -- Improvements group 3: the match key of a story (title + first author, book_works), and a
--- catalogue that lists only books someone keeps (catalogue_listed). Editions: 16_editions.
+-- catalogue that lists only books someone has (catalogue_listed, drawn_covers). Editions: 16_editions.
 -- Every seeded book is on a shelf; the tests add their own unused book.
 begin;
-select plan(17);
+select plan(18);
 
 -- ---------------------------------------------------------------------------
 -- book_match_key(): the same examples as matchKey() in lookup-book/normalize.test.ts
@@ -53,7 +53,7 @@ select is((select count(*)::int from public.match_books(null)), 0, 'match_books(
 -- listed catalogue
 -- ---------------------------------------------------------------------------
 select is((select listed from public.book_cards where slug = 'unused-poems'), false,
-  'a book nobody keeps is not listed');
+  'a book nobody has is not listed');
 select is((select count(*)::int from public.book_cards where not listed), 1,
   'every seeded book is listed');
 select is((select book_count from public.site_totals),
@@ -63,12 +63,16 @@ select is((select coalesce(sum(book_count), 0)::int from public.genre_counts whe
   (select count(*)::int from public.books where 'poetry' = any(genres)) - 1,
   'genre_counts counts only listed books');
 
--- a wish lists the book
+-- a wish does not list the book, a copy does
 insert into public.user_books (user_id, book_id, status)
   select '00000000-0000-4000-8000-000000000001', id, 'wishlist'
   from public.books where slug = 'unused-poems';
+select is((select listed from public.book_cards where slug = 'unused-poems'), false,
+  'a book somebody only wishes for is not listed');
+update public.user_books set status = 'owned'
+  where book_id = (select id from public.books where slug = 'unused-poems');
 select is((select listed from public.book_cards where slug = 'unused-poems'), true,
-  'a wished-for book is listed');
+  'a book is listed as soon as somebody has it');
 
 -- clients read the new column
 set local role anon;

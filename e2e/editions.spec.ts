@@ -95,11 +95,17 @@ test('a reader describes an edition no source has', async ({ page }) => {
           ...{ id: 'OL46125W', work: 'OL46125W', title: 'Foundation', authors: ['Isaac Asimov'] },
           ...{ year: null, publisher: null, isbn13: null, language: null, cover_url: null },
           ...{ first_year: 1951, original_title: null, editions: 101, exact: false },
-          ...{ in_language: false, slug: null, book_id: null, story_id: null },
+          ...{ slug: null, book_id: null, story_id: null },
           known_as: 'Zadužbina',
         },
       ],
       hasMore: false,
+    }),
+    editions: () => ({
+      editions: PRINTED.map((edition) => ({
+        ...edition,
+        cover_url: `https://covers.openlibrary.org/b/id/${edition.year}-L.jpg`,
+      })),
     }),
     isbn: () => ({
       match: 'other',
@@ -119,7 +125,7 @@ test('a reader describes an edition no source has', async ({ page }) => {
   // ana.cita is signed out everywhere by another test
   await signIn(page, 'milica@example.test');
   await openHydrated(page, '/sr/books/add?q=zadu%C5%BEbina%20asimov');
-  await expect(page.getByText('„Zadužbina“ je srpski naslov ove knjige.')).toBeVisible();
+  await expect(page.getByText('Našli smo je po naslovu „Zadužbina“.')).toBeVisible();
   await page.getByRole('button', { name: 'dodaj svoje' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Dodaj svoje izdanje' });
@@ -137,13 +143,76 @@ test('a reader describes an edition no source has', async ({ page }) => {
   await expect(dialog.getByText('Proveri godinu izdanja.')).toBeVisible();
   expect(sent).toEqual([]);
   await dialog.getByLabel('Godina izdanja').fill('1991');
+  // the cover of another edition, cut by this title; the keyboard moves between them
+  await dialog.getByRole('radio', { name: 'Bez slike' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('radio', { name: 'Ace Books, 1987' })).toBeChecked();
+  await expect(dialog.locator('.preview .cut b')).toHaveText('Zadužbina');
   await dialog.getByRole('button', { name: 'Dodaj na moju policu' }).click();
   await expect.poll(() => sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({
     base: { id: 'OL46125W' },
     ...{ title: 'Zadužbina', publisher: 'Polaris', year: 1991, language: 'sr' },
+    cover_of: { id: 'OL22597282M' },
   });
   // the stub stored nothing: the dialog says so and keeps what was typed
   await expect(dialog.getByRole('alert')).toContainText('Nije uspelo');
   await expect(dialog.getByLabel('Izdavač')).toHaveValue('Polaris');
+});
+
+test('looking at a book nobody has here stores nothing', async ({ page }) => {
+  const asked: string[] = [];
+  const hit = {
+    ...{ id: 'OL2W', work: 'OL2W', title: 'Red Mars', authors: ['Kim Stanley Robinson'] },
+    ...{ year: null, publisher: null, isbn13: null, language: null, cover_url: null },
+    ...{ first_year: 1992, original_title: null, editions: 37, exact: false },
+    ...{ slug: null, book_id: null, story_id: null, known_as: 'Crveni mars' },
+  };
+  await page.route('https://covers.openlibrary.org/**', (route) => route.abort());
+  await stubLookup(page, {
+    search: ({ query }) => ({ results: query === 'crveni mars' ? [hit] : [], hasMore: false }),
+    preview: () => {
+      asked.push('preview');
+      return {
+        book: { cover_url: null, genres: ['science_fiction'], description: 'The red planet.' },
+      };
+    },
+    import: () => {
+      asked.push('import');
+      return {};
+    },
+    editions: () => ({ editions: PRINTED }),
+  });
+  await signIn(page, 'milica@example.test');
+  await openHydrated(page, '/sr/books/add');
+  const search = page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' });
+  const outside = page.getByRole('region', { name: 'Izvan našeg sajta' });
+
+  // a title nobody knows: the part from outside the site is there and says so
+  await search.fill('crvena zvezda marsa');
+  await expect(outside).toContainText('Nismo našli ništa za „crvena zvezda marsa“.');
+  await search.fill('crveni mars');
+  await expect(outside).toContainText('Našli smo je po naslovu „Crveni mars“.');
+  await expect(page.getByText('Tražiš „crvena zvezda marsa“?')).toBeVisible();
+
+  await outside.getByRole('button', { name: 'Red Mars', exact: true }).click();
+  const info = page.getByRole('dialog', { name: 'Red Mars' });
+  await expect(info).toContainText('The red planet.');
+  await expect(info).toContainText('Prvi put objavljeno 1992. 37 izdanja u Open Library.');
+  const result = await new AxeBuilder({ page })
+    .include('app-book-info-dialog')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(result.violations).toEqual([]);
+  await info.getByRole('button', { name: 'Zatvori' }).click();
+  await expect(info).toHaveCount(0);
+  await expect(page).toHaveURL(/\/sr\/books\/add\?q=crveni%20mars$/);
+  expect(asked).toEqual(['preview']);
+
+  // its buttons do the same as those next to the result
+  await outside.getByRole('button', { name: 'Red Mars', exact: true }).click();
+  await info.getByRole('button', { name: 'U biblioteku' }).click();
+  const ask = page.getByRole('dialog', { name: 'Koje izdanje imaš?' });
+  await expect(ask.getByRole('listitem')).toHaveCount(2);
+  expect(asked).not.toContain('import');
 });

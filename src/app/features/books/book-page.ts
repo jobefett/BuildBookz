@@ -32,6 +32,7 @@ import { Editions } from '../../core/books/editions';
 import { genreLabel } from '../../core/books/genres';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
+import { onReturn } from '../../core/layout/kept-pages';
 import { NavHistory } from '../../core/layout/nav-history';
 import { AppSettled } from '../../core/data/settled';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
@@ -336,13 +337,25 @@ export class BookPage {
     const room = inject(RoomLight);
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.timer);
-      room.page(null);
+      room.page(null, this);
+    });
+    // back on this page: its light and title again, and what the reader did meanwhile
+    const returns = signal(0);
+    onReturn(() => {
+      returns.update((value) => value + 1);
+      this.loaded.reload();
+      this.mine.reload();
+      this.myReview.reload();
+      this.openOf.reload();
+      this.storyOf.reload();
     });
     effect(() => {
+      returns();
       const book = this.shown();
-      room.page(book ? bookColors(book).c2 : null);
+      room.page(book ? bookColors(book).c2 : null, this);
     });
     effect(() => {
+      returns();
       const book = this.page()?.book;
       if (book) {
         const authors = book.authors.join(', ');
@@ -564,8 +577,6 @@ export class BookPage {
     }).catch(() => null);
     if (!edition) return;
     if (edition.id !== book.id) {
-      // the page changes only its book: everything about the reader is asked for again
-      this.mine.reload();
       await this.router.navigate(['/books', edition.slug]);
       return;
     }

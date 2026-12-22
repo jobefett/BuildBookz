@@ -32,8 +32,8 @@
           <span class="ico"><svg lucideSearch aria-hidden="true"></svg></span>
           <b i18n="@@addBook.how.find">Potraži je</b>
           <p i18n="@@addBook.how.find.text">
-            Po naslovu, piscu ili ISBN-u. Srpski naslov je dovoljan i za stranu knjigu. Gledamo kod
-            nas i u Open Library, sa milionima knjiga.
+            Po naslovu, piscu ili ISBN-u. Dovoljan je i naslov prevoda, onaj sa tvojih korica.
+            Gledamo kod nas i u Open Library, sa milionima knjiga.
           </p>
         </li>
         <li>
@@ -71,6 +71,14 @@
         </section>
       }
     } @else {
+      @if (missed(); as title) {
+        @if (local().length || outer().length) {
+          <p class="bb-notice" i18n="@@addBook.missed">
+            Tražiš „{{ title }}“? Ako je to neka od ovih knjiga, izaberi „U biblioteku“, pa „Dodaj
+            svoje izdanje“: taj naslov te tamo čeka već upisan.
+          </p>
+        }
+      }
       @if ((catalogue.pending() || waiting()) && !catalogue.items().length) {
         <bb-skeleton [rows]="3" />
       }
@@ -93,13 +101,16 @@
         </section>
       }
 
-      @if (outer().length || outside.pending()) {
+      @if (searchable() || waiting()) {
+        <!-- always there after a search, so that the reader knows we looked outside too -->
         <section class="outside" aria-labelledby="add-outside">
           <div class="outside-head">
             <span class="globe"><bb-globe-icon /></span>
             <div>
               <h2 id="add-outside" i18n="@@addBook.outside">Izvan našeg sajta</h2>
-              @if (exact()) {
+              @if (nothingOutside() || outsideFailed()) {
+                <p i18n="@@addBook.outside.looked">Tražili smo i u Open Library.</p>
+              } @else if (exact()) {
                 <p i18n="@@addBook.outside.exact">Tačno ovo izdanje, po ISBN-u.</p>
               } @else if (local().length) {
                 <p i18n="@@addBook.outside.others">
@@ -121,6 +132,30 @@
               }
             </ul>
             <bb-load-more [list]="outside" />
+          } @else if (outsideFailed()) {
+            <p class="bb-notice" data-tone="error">
+              <ng-container i18n="@@addBook.error.outside"
+                >Open Library trenutno ne odgovara.</ng-container
+              >&ngsp;<button
+                type="button"
+                class="bb-link"
+                (click)="outside.retry()"
+                i18n="@@list.retry"
+              >
+                Pokušaj ponovo
+              </button>
+            </p>
+          } @else if (nothingFound()) {
+            <p class="mt-4 max-w-[62ch]" i18n="@@addBook.nothing">
+              Nismo našli ništa za „{{ term() }}“. Probaj originalni naslov, samo prezime pisca ili
+              ISBN sa poleđine. Kad nađeš knjigu, uz nju možeš da dodaš svoje izdanje, sa naslovom
+              kakav je na tvojim koricama.
+            </p>
+          } @else if (nothingOutside() && local().length) {
+            <p class="mt-4 max-w-[62ch]" i18n="@@addBook.outside.none">
+              Van sajta nismo našli nijednu drugu knjigu. Ostala izdanja knjiga iznad su pod „Sva
+              izdanja“.
+            </p>
           } @else {
             <bb-skeleton [rows]="3" />
           }
@@ -136,15 +171,6 @@
         ) {
           <p class="mt-8 text-sm text-muted" i18n="@@addBook.searching">Tražim…</p>
         }
-      } @else if (outsideFailed()) {
-        <p class="bb-notice max-w-[580px]" data-tone="error" i18n="@@addBook.error.search">
-          Open Library trenutno ne odgovara. Pokušaj ponovo za koji trenutak.
-        </p>
-      } @else if (nothingFound()) {
-        <p class="mt-2 max-w-[52ch] text-muted" i18n="@@addBook.nothing">
-          Nismo našli ništa za „{{ term() }}“. Probaj drugačiji naslov, samo prezime autora ili ISBN
-          sa poleđine knjige.
-        </p>
       }
     }
   </div>
@@ -187,8 +213,8 @@
       @if (row.slug) {
         <a [routerLink]="['/books', row.slug]">{{ row.book.title }}</a>
       } @else {
-        <!-- not in the catalogue yet: opening it stores it first -->
-        <button type="button" [disabled]="importing() !== null" (click)="choose(row)">
+        <!-- nobody has it here: what Open Library says about it, without storing it -->
+        <button type="button" aria-haspopup="dialog" (click)="look(row, actions)">
           {{ row.book.title }}
         </button>
       }
@@ -211,29 +237,28 @@
       </button>
     </div>
     <bb-shelf-actions
+      #actions
       [book]="row.book"
       [status]="row.book.id ? shelf.of(row.book.id) : null"
       [hit]="row.hit"
       [exact]="row.exact"
+      [suggested]="suggested(row)"
       [resolve]="row.resolve"
       (changed)="shelved($event, row)"
     />
     @if (row.hit?.known_as; as title) {
-      @if (!row.hit?.in_language) {
-        <p class="bb-notice col-span-full mt-0!">
-          <ng-container i18n="@@addBook.knownAs"
-            >„{{ title }}“ je srpski naslov ove knjige. Srpsko izdanje nismo našli: izaberi strano
-            ili</ng-container
-          >&ngsp;<button
-            type="button"
-            class="bb-link"
-            (click)="browse(row, true)"
-            i18n="@@addBook.knownAs.own"
-          >
-            dodaj svoje</button
-          >.
-        </p>
-      }
+      <p class="bb-notice col-span-full mt-0!">
+        <ng-container i18n="@@addBook.knownAs"
+          >Našli smo je po naslovu „{{ title }}“. Ako među izdanjima nema tvog,</ng-container
+        >&ngsp;<button
+          type="button"
+          class="bb-link"
+          (click)="browse(row, true)"
+          i18n="@@addBook.knownAs.own"
+        >
+          dodaj svoje</button
+        >.
+      </p>
     }
   </li>
 </ng-template>

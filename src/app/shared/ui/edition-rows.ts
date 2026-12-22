@@ -1,6 +1,8 @@
-import type { PrintedEdition, SiteEdition } from '../../core/books/editions';
+import type { EditionRef, PrintedEdition, SiteEdition } from '../../core/books/editions';
+import { editionName } from '../../core/books/edition-name';
 import { plainText } from '../../core/search/words';
 import type { CoverBook } from './book-cover';
+import type { Drawn } from './book-drawing';
 
 /** One edition in the list a reader chooses from, stored in the catalogue or not. */
 export interface EditionRow {
@@ -33,14 +35,20 @@ export function siteRow(edition: SiteEdition): EditionRow {
   };
 }
 
-export function printedRow(edition: PrintedEdition, authors: string[]): EditionRow {
+/** `book` is a cover of the same book, for the shade of those without a picture. */
+export function printedRow(
+  edition: PrintedEdition,
+  authors: string[],
+  book: string | null = null,
+): EditionRow {
   const { id, title, publisher, year, language, pages, isbn13, cover_url } = edition;
+  const drawn: Drawn = { publisher, year, cover: book };
   return {
     ...{ title, publisher, published_year: year, language, pages, isbn13 },
     key: id,
     stored: null,
     record: id,
-    cover: { id, title, authors, cover_url, cover_c1: null, cover_c2: null },
+    cover: { id, title, authors, cover_url, cover_c1: null, cover_c2: null, drawn },
     owners: 0,
     byReader: false,
   };
@@ -54,7 +62,7 @@ export function outsideRows(
   printed: readonly PrintedEdition[],
   site: readonly EditionRow[],
   authors: string[],
-  shown: { id: string | null; title: string },
+  shown: { id: string | null; title: string; cover?: string | null },
   lang: string,
 ): EditionRow[] {
   const records = new Set(site.map((row) => row.record));
@@ -66,8 +74,30 @@ export function outsideRows(
     (plainText(row.title) === title ? 1 : 0);
   return printed
     .filter(({ id, isbn13 }) => !records.has(id) && !(isbn13 && isbns.has(isbn13)))
-    .map((edition) => printedRow(edition, authors))
+    .map((edition) => printedRow(edition, authors, shown.cover))
     .sort((a, b) => likely(b) - likely(a));
+}
+
+/** The cover of an edition, for a described one that has no picture. */
+export interface CoverChoice {
+  of: EditionRef;
+  /** "Ace, 1987" */
+  name: string;
+  url: string;
+  cover_c1: string | null;
+  cover_c2: string | null;
+}
+
+/** The covers of these editions, each picture once, without the edition that asks. */
+export function coversOf(rows: readonly EditionRow[], without: string | null): CoverChoice[] {
+  const covers = new Map<string, CoverChoice>();
+  for (const { key, stored, cover, ...facts } of rows) {
+    const { cover_url: url, cover_c1 = null, cover_c2 = null } = cover;
+    if (!url || key === without || covers.has(url)) continue;
+    const of = stored ? { book: stored.id } : { id: key };
+    covers.set(url, { of, name: editionName(facts), url, cover_c1, cover_c2 });
+  }
+  return [...covers.values()];
 }
 
 /** The languages of a list, the site's own first, then the most frequent, at most `max`. */

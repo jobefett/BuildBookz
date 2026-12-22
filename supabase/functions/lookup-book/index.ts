@@ -5,6 +5,7 @@
  *
  * POST { action: 'search', query, lang, page? }    → { results: SearchHit[], hasMore }
  * POST { action: 'editions', work }                → { editions: Edition[] }
+ * POST { action: 'preview', id }                   → { book: BookPreview }  (stores nothing)
  * POST { action: 'import', id }                    → { book: { id, slug } }
  * POST { action: 'isbn', isbn, book?, work? }      → { match, edition }
  * POST { action: 'add_edition', base, title, … }   → { book: { id, slug } }
@@ -27,11 +28,21 @@ import {
   editions,
   importBook,
   markStored,
+  preview,
   requestSchema,
   search,
   whoseIsbn,
 } from './lookup.ts';
 import type { Edition } from './sources.ts';
+import { wikimedia } from './titles.ts';
+
+/**
+ * The site's address, told to Wikidata and Wikipedia as their rules ask. After a move to another
+ * domain: change it here and deploy, or set the function's secret SITE_URL.
+ */
+const SITE_URL = Deno.env.get('SITE_URL') || 'https://buildbookz.vercel.app';
+/** One for the worker, so that a "wait" holds for every request. */
+const askWikimedia = wikimedia(fetch, SITE_URL);
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SECRET_KEY = secretKey();
@@ -49,8 +60,8 @@ const admin = createClient(SUPABASE_URL, SECRET_KEY, {
 
 const STORED_COLUMNS =
   'id, slug, isbn13, external_source, external_id, work_id, match_key, story_id';
-const EDITION_COLUMNS = `${STORED_COLUMNS}, title, work_title, authors, genres, first_year, publisher, published_year, language`;
-/** A title Wikidata did not know is asked again after a month. */
+const EDITION_COLUMNS = `${STORED_COLUMNS}, title, work_title, authors, genres, first_year, publisher, published_year, language, cover_url`;
+/** A title neither Wikidata nor Wikipedia knew is asked again after a month. */
 const ASK_AGAIN_MS = 30 * 24 * 60 * 60 * 1000;
 
 const store: BookStore = {
@@ -190,7 +201,7 @@ Deno.serve(async (request) => {
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json({ error: 'invalid_request' }, 400);
 
-  const deps: LookupDeps = { fetch, store, decodeJpeg };
+  const deps: LookupDeps = { fetch, wikimedia: askWikimedia, store, decodeJpeg };
   const asked = parsed.data;
   try {
     switch (asked.action) {
@@ -211,6 +222,8 @@ Deno.serve(async (request) => {
         remember(editionsCache, asked.work, found, EDITIONS_CACHE_SIZE);
         return json({ editions: found });
       }
+      case 'preview':
+        return json({ book: await preview(deps, asked.id) });
       case 'import':
         return json({ book: await importBook(deps, asked.id) });
       case 'isbn':
