@@ -303,6 +303,9 @@
     color: var(--bb-ink);
     /* a focused element never ends up under the floating bar or the bottom bar */
     scroll-padding: 104px 0 32px;
+    /* the page's own, or the browser takes the body's for the window and leaves the body without:
+       the parts 100vw wide reach under the scrollbar and the page is wider than it shows */
+    overflow-x: clip;
   }
   @media (max-width: 860px) {
     html {
