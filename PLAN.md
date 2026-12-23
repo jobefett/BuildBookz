@@ -385,7 +385,7 @@ Group 3: **done**, PR #36 (merged 2026-12-21; details in CLAUDE.md): the guide i
 
 Details that were not in the talks: audio and electronic books are left out and an ISBN is shown once ("Dune": 156 → 128); "Promeni izdanje" moves the reader's copy with its condition and offer (needed for today's shelves, whose editions the site picked); the publisher and year stand under a book in lists only when it has several editions on the site; "Ko je ima" shows this edition first, then the others; an edition entered by a reader may be corrected while only they have it.
 
-**Corrections after it went live** (2026-12-22, seven remarks by the user, branch `corrections-after-group-5`, before group 4; details in CLAUDE.md):
+**Corrections after it went live** (2026-12-22, seven remarks by the user, before group 4; done, PR #39, live since 2026-12-23; details in CLAUDE.md):
 1. The quick guide names the main search too, and speaks of a title "in your language", not only Serbian.
 2. The way back through a chain of similar books keeps every page, and the cover flies to its place each time.
 3. Covers without a picture: the edition is written on them, over the shade of another edition's cover or a motif of the genre (variant D, with C inside it).
@@ -404,7 +404,7 @@ Third round, the same day, after the user tried the preview:
 2. "Izvan našeg sajta" no longer shows the results of the previous search while the new one is running.
 3. A cover over the picture of another edition has its title at the top again, and the author and the edition at the bottom.
 
-Going live, each step after the user's OK: `npx supabase db push --remote` (migrations `drawn_covers` and `title_lookups_work`) and `npx supabase functions deploy lookup-book` (version 6, then version 7 for the third round) were done on 2026-12-22. Left: the merge.
+Went live, each step after the user's OK: `npx supabase db push --remote` (migrations `drawn_covers` and `title_lookups_work`) and `npx supabase functions deploy lookup-book` (version 6, then version 7 for the third round) on 2026-12-22, the merge on 2026-12-23.
 
 **What the history says:** the merge was asked for on 2026-12-14 (improvement 2) and built on 2026-12-18 (PR #27, migration `book_works`). Before it, search already showed one hit per Open Library work, through its best edition; several editions appeared only because Open Library keeps some books as several works. So going back needs something new: a way to choose the edition. The 36 production books each already hold one edition (record, publisher, year), so none has to be split.
 
