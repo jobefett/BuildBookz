@@ -44,7 +44,7 @@ test('the settings behind the gear change the view too', async ({ page }) => {
   ).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the catalogue is sorted by the address', async ({ page }) => {
+test('the catalogue is sorted by the address @once', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   await page.getByRole('combobox', { name: 'Redosled' }).selectOption({ label: 'Po naslovu' });
   await expect(page).toHaveURL(/\/sr\/books\?sort=title$/);
@@ -89,7 +89,7 @@ test('the shelf: arrows move along it; a tap takes a book out, the next one open
   await expect(page).toHaveURL(/\/sr\/books\/[a-z0-9-]+$/);
 });
 
-test('"Iznenadi me" opens some book of the catalogue', async ({ page }) => {
+test('"Iznenadi me" opens some book of the catalogue @once', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   await page.getByRole('button', { name: 'Iznenadi me' }).click();
   await expect(page).toHaveURL(/\/sr\/books\/[a-z0-9-]+$/);

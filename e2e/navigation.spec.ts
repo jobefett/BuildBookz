@@ -43,11 +43,10 @@ test('a guest sees the public menu groups and a note about the rest', async ({
   );
 });
 
-test('once a menu is open, the mouse opens the next one by moving to it', async ({
+test('once a menu is open, the mouse opens the next one by moving to it @once', async ({
   page,
-  isMobile,
 }) => {
-  test.skip(isMobile, 'the menu is a sheet on phones');
+  // on phones the menu is a sheet
   await signIn(page, 'boban@example.test');
   const group = (name: string) => nav(page).getByRole('button', { name });
   const open = async () => {
@@ -95,7 +94,7 @@ test('a book opened from the library leads back to it, and the menu stays there'
   await expect(page).toHaveURL(/\/sr\/library$/);
 });
 
-test('search results lead back to the same search', async ({ page }) => {
+test('search results lead back to the same search @once', async ({ page }) => {
   await openHydrated(page, '/sr/search?q=dina');
   await page.getByRole('main').locator('a[href="/sr/books/dune"]').first().click();
   await expect(page).toHaveURL(/\/sr\/books\/dune$/);
@@ -103,7 +102,7 @@ test('search results lead back to the same search', async ({ page }) => {
   await expect(page).toHaveURL(/\/sr\/search\?q=dina$/);
 });
 
-test('a book page opened directly leads to the catalogue', async ({ page }) => {
+test('a book page opened directly leads to the catalogue @once', async ({ page }) => {
   await page.goto('/sr/books/dune');
   await expect(page.getByRole('link', { name: 'Sve knjige', exact: true })).toHaveAttribute(
     'href',
@@ -164,7 +163,9 @@ test('the palette and the theme are kept and used before the first paint', async
   await expect(html).toHaveAttribute('data-theme', 'light');
 });
 
-test('animations can be turned off, whatever the device says, and stay off', async ({ page }) => {
+test('animations can be turned off, whatever the device says, and stay off @once', async ({
+  page,
+}) => {
   await openHydrated(page, '/sr/books');
   const html = page.locator('html');
   const wall = page.locator('bb-cover-wall .track').first();

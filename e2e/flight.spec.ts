@@ -165,7 +165,7 @@ test('from book to book to book, every cover flies back to where it came from', 
   await expect.poll(() => flights(page)).toHaveLength(6);
 });
 
-test('from book to book, every page remembers where it was opened from', async ({ page }) => {
+test('from book to book, every page remembers where it was opened from @once', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   const main = page.getByRole('main');
   await main.locator('bb-book-gallery a[href$="/books/dune"]').first().click();
@@ -197,7 +197,7 @@ test('a kept list knows what the reader did on the book page', async ({ page, is
   await shelve(page, 'solaris', 'none');
 });
 
-test('the book page shows the clicked book before the database answers', async ({ page }) => {
+test('the book page shows the clicked book before the database answers @once', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   const { promise: held, resolve: answer } = Promise.withResolvers<void>();
   await page.route('**/rest/v1/books?*', async (route) => {
@@ -214,7 +214,7 @@ test('the book page shows the clicked book before the database answers', async (
   await expect(page.getByRole('tablist', { name: 'O knjizi' })).toBeVisible();
 });
 
-test('a reader who changes their mind is not held up', async ({ page }) => {
+test('a reader who changes their mind is not held up @once', async ({ page }) => {
   await watchFlights(page);
   await openHydrated(page, '/sr/books');
   // the code of the next pages is slow
@@ -235,7 +235,7 @@ test('a reader who changes their mind is not held up', async ({ page }) => {
   expect(await flights(page)).toEqual([]);
 });
 
-test('nothing flies with reduced motion', async ({ page }) => {
+test('nothing flies with reduced motion @once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await watchFlights(page);
   await openHydrated(page, '/sr/books');

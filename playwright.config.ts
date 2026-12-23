@@ -21,7 +21,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Tests with @once in their name check something no screen changes (addresses, headers, the
+    // server's HTML, what is stored) or only a computer has, so the phone leaves them out.
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, grepInvert: /@once/ },
   ],
   webServer: {
     command: 'npm run serve:ssr:bookz',

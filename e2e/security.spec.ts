@@ -29,7 +29,7 @@ async function watchCsp(page: Page) {
   };
 }
 
-test('pages and files carry the security headers', async ({ request }) => {
+test('pages and files carry the security headers @once', async ({ request }) => {
   const page = await request.get('/sr/books/dune');
   const headers = page.headers();
   expect(headers['content-security-policy']).toMatch(/script-src 'self' 'nonce-[^']+'/);
@@ -50,7 +50,7 @@ test('pages and files carry the security headers', async ({ request }) => {
   expect(file.headers()['x-content-type-options']).toBe('nosniff');
 });
 
-test('the email confirmation link never redirects to another site', async ({ request }) => {
+test('the email confirmation link never redirects to another site @once', async ({ request }) => {
   for (const next of ['//evil.example', '/\t/evil.example', 'https://evil.example']) {
     const response = await request.get(`/auth/callback?next=${encodeURIComponent(next)}`, {
       maxRedirects: 0,
@@ -60,7 +60,7 @@ test('the email confirmation link never redirects to another site', async ({ req
   }
 });
 
-test('a guest browses without CSP violations', async ({ page }) => {
+test('a guest browses without CSP violations @once', async ({ page }) => {
   const csp = await watchCsp(page);
   for (const url of ['/sr/', '/sr/books/dune', '/en/search?q=dune', '/sr/u/boban', '/sr/books']) {
     await openHydrated(page, url);
@@ -73,9 +73,9 @@ test('a guest browses without CSP violations', async ({ page }) => {
   expect(csp.found).toEqual([]);
 });
 
-test('a reader works without CSP violations', async ({ page, isMobile }) => {
+test('a reader works without CSP violations @once', async ({ page }) => {
   const csp = await watchCsp(page);
-  await signIn(page, isMobile ? 'nikolar@example.test' : 'milica@example.test');
+  await signIn(page, 'milica@example.test');
   await csp.check();
   // every signed-in page also opens the Realtime websocket (connect-src)
   for (const url of [

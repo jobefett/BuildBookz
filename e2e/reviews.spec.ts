@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { signIn } from './support';
 
-test('a guest sees the average and written reviews; rating leads to sign-in', async ({ page }) => {
+test('a guest sees the average and written reviews; rating leads to sign-in @once', async ({
+  page,
+}) => {
   await page.goto('/sr/books/dune');
   // three ratings, but only Boban wrote text: the list shows written reviews only
   await expect(page.getByText('3 ocene, za sva izdanja', { exact: true })).toBeVisible();

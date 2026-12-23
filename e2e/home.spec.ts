@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { openHydrated, signIn } from './support';
 
-test('Serbian home page renders on the server', async ({ page }) => {
+test('Serbian home page renders on the server @once', async ({ page }) => {
   await page.goto('/sr/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Pogledaj šta čitaju ljudi oko tebe.',
@@ -15,7 +15,7 @@ test('Serbian home page renders on the server', async ({ page }) => {
   expect(html).toContain('bb-cover-wall');
 });
 
-test('English home page renders on the server', async ({ page }) => {
+test('English home page renders on the server @once', async ({ page }) => {
   await page.goto('/en/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'See what people around you are reading.',
@@ -23,7 +23,7 @@ test('English home page renders on the server', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-test('the language switch keeps the page', async ({ page }) => {
+test('the language switch keeps the page @once', async ({ page }) => {
   await page.goto('/sr/u/boban');
   await page.getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/u\/boban$/);
@@ -75,7 +75,7 @@ test('a reader sees the latest from their shelf and from friends', async ({ page
   await expect(page).toHaveURL(/\/sr\/u\//);
 });
 
-test('the database refuses nothing a page asks for', async ({ page }) => {
+test('the database refuses nothing a page asks for @once', async ({ page }) => {
   test.slow();
   // the services show an empty list when a query fails, so a mistake in one is not seen
   const refused: string[] = [];
@@ -122,7 +122,7 @@ test('the database refuses nothing a page asks for', async ({ page }) => {
   expect(refused).toEqual([]);
 });
 
-test('the wall behind the trades is full of different books', async ({ page }) => {
+test('the wall behind the trades is full of different books @once', async ({ page }) => {
   await openHydrated(page, '/sr/trades');
   const titles = await page
     .locator('bb-cover-wall bb-drawn-cover b')
@@ -131,7 +131,7 @@ test('the wall behind the trades is full of different books', async ({ page }) =
   expect(new Set(titles).size).toBeGreaterThanOrEqual(12);
 });
 
-test('the covers in the background can stand still or go away', async ({ page }) => {
+test('the covers in the background can stand still or go away @once', async ({ page }) => {
   await openHydrated(page, '/sr/books');
   const wall = page.locator('bb-cover-wall');
   await expect(wall).toHaveCount(1);

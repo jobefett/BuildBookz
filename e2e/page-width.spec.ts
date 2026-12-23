@@ -3,10 +3,10 @@ import { expect, test } from '@playwright/test';
 import { openHydrated } from './support';
 
 // Playwright hides scrollbars; with a real one 100vw is wider than the page
+// (on phones they take no room)
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
-test('no page can be moved sideways', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'scrollbars on phones take no room');
+test('no page can be moved sideways @once', async ({ page }) => {
   for (const path of ['/sr/', '/sr/books', '/sr/books/dune', '/sr/people', '/sr/trades']) {
     await openHydrated(page, path);
     const { bar, moved } = await page.evaluate(() => {

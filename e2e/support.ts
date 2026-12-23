@@ -87,3 +87,24 @@ export async function shelve(page: Page, slug: string, state: 'owned' | 'wishlis
     await expect(page.getByText('Na listi želja', { exact: true })).toBeVisible();
   }
 }
+
+/** Every palette in both themes; a page opens in the first one. */
+export const LOOKS = ['lampa', 'papir', 'mahovina'].flatMap((tone) =>
+  ['light', 'dark'].map((theme) => ({ tone, theme })),
+);
+
+/**
+ * Changes the look of an open page, as the settings do. Its colours flow into each other for about
+ * a second; that is brought to its end at once (what a fading colour hands down fades in turn, so
+ * until nothing does).
+ */
+export async function putOn(page: Page, look: (typeof LOOKS)[number]): Promise<void> {
+  await page.evaluate((chosen) => {
+    Object.assign(document.documentElement.dataset, chosen);
+    const fading = () =>
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition && a.playState === 'running');
+    for (let left = fading(); left.length; left = fading()) left.forEach((a) => a.finish());
+  }, look);
+}

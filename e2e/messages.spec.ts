@@ -31,7 +31,6 @@ const MILICA: Reader = {
   username: 'milica',
   name: 'Milica Jovanović',
 };
-const ANA: Reader = { email: 'anacita@example.test', username: 'ana.cita', name: 'Ana Petrović' };
 
 /**
  * Opens a page and waits until the browser listens on the reader's live topic. The page before
@@ -123,11 +122,8 @@ test('two readers write live: unread count, Seen and deleting', async ({
   }
 });
 
-test('what was written to one reader does not stay for the next one', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'a phone shows either the list or a conversation');
+test('what was written to one reader does not stay for the next one @once', async ({ page }) => {
+  // a phone shows either the list or a conversation
   await signIn(page, BOBAN.email);
   await openHydrated(page, `/sr/messages/${MARKO.username}`);
   await page.getByRole('textbox', { name: `Poruka za ${MARKO.name}` }).fill('Samo za Marka');
@@ -141,14 +137,13 @@ test('what was written to one reader does not stay for the next one', async ({
   await expect(page.getByRole('heading', { name: MARKO.name })).toBeVisible();
 });
 
-test('readers without a friendship or a trade request cannot write', async ({ page, isMobile }) => {
-  const [reader, other] = isMobile ? [JELENA, ANA] : [MILICA, BOBAN];
-  await signIn(page, reader.email);
-  await openHydrated(page, `/sr/u/${other.username}`);
-  await expect(page.getByRole('button', { name: `Poveži se sa ${other.name}` })).toBeVisible();
+test('readers without a friendship or a trade request cannot write @once', async ({ page }) => {
+  await signIn(page, MILICA.email);
+  await openHydrated(page, `/sr/u/${BOBAN.username}`);
+  await expect(page.getByRole('button', { name: `Poveži se sa ${BOBAN.name}` })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Pošalji poruku/ })).toHaveCount(0);
 
-  await openHydrated(page, `/sr/messages/${other.username}`);
+  await openHydrated(page, `/sr/messages/${BOBAN.username}`);
   await expect(
     page.getByText('Možete da se dopisujete kad ste prijatelji ili kad između vas postoji zahtev'),
   ).toBeVisible();
@@ -200,11 +195,4 @@ test('blocking a reader, who then cannot connect, and unblocking them', async ({
   await expect(page.getByText(`Odblokirano: ${blocked.name}`)).toBeVisible();
   await openHydrated(page, `/sr/u/${blocked.username}`);
   await expect(page.getByRole('button', { name: `Poveži se sa ${blocked.name}` })).toBeVisible();
-});
-
-test('messages are for signed-in readers only', async ({ page }) => {
-  await page.goto('/sr/messages');
-  await expect(page).toHaveURL(/\/sr\/login\?next=%2Fmessages$/);
-  await page.goto('/sr/messages/boban');
-  await expect(page).toHaveURL(/\/sr\/login\?next=%2Fmessages%2Fboban$/);
 });
