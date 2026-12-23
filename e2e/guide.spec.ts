@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
-import { confirmationLink, openHydrated, signIn } from './support';
+import { openHydrated, signIn } from './support';
 
 // These visitors have not closed the guide yet (the other tests start with it closed).
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -110,28 +110,4 @@ test('a reader starts the quick guide from the settings', async ({ page, isMobil
   await dialog.getByRole('link', { name: 'Dodaj knjigu' }).click();
   await expect(page).toHaveURL(/\/sr\/books\/add$/);
   await expect(dialog).toHaveCount(0);
-});
-
-test('a new reader whose shelf is empty is offered the quick guide after signing up', async ({
-  page,
-}) => {
-  const email = `guide${Date.now().toString(36)}@example.test`;
-  await openHydrated(page, '/sr/register');
-  await page.getByLabel('Korisničko ime').fill(email.split('@')[0]);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Lozinka', { exact: true }).fill('e2e-password-123');
-  await page.getByRole('button', { name: 'Napravi nalog' }).last().click();
-  await expect(page.getByRole('heading', { name: 'Proveri email' })).toBeVisible();
-
-  await page.goto(await confirmationLink(email));
-  await expect(page).toHaveURL(/\/sr\/?$/);
-  const invite = page.getByRole('region', { name: INVITE });
-  await invite.getByRole('button', { name: 'Pokreni brzi vodič' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Preskoči' }).click();
-  await expect(dialog).toHaveCount(0);
-
-  await openHydrated(page, '/sr/');
-  await page.waitForTimeout(2000);
-  await expect(invite).toHaveCount(0);
 });

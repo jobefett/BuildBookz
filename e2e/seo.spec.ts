@@ -6,7 +6,7 @@ function attr(html: string, pattern: RegExp): string | undefined {
   return pattern.exec(html)?.[1];
 }
 
-test('a book page tells crawlers what it is, in both languages', async ({ request }) => {
+test('a book page tells crawlers what it is, in both languages @once', async ({ request }) => {
   const html = await (await request.get('/en/books/dune')).text();
   expect(html).toContain('<html lang="en"');
   expect(attr(html, /<title>([^<]*)<\/title>/)).toBe('Dina · BuildBookz');
@@ -24,7 +24,9 @@ test('a book page tells crawlers what it is, in both languages', async ({ reques
   expect(html).not.toContain('name="robots"');
 });
 
-test('behind a proxy the addresses use its protocol (Vercel serves https)', async ({ request }) => {
+test('behind a proxy the addresses use its protocol (Vercel serves https) @once', async ({
+  request,
+}) => {
   const headers = { 'x-forwarded-proto': 'https' };
   const html = await (await request.get('/sr/books/dune', { headers })).text();
   expect(attr(html, /<link rel="canonical" href="([^"]*)"/)).toBe(
@@ -37,7 +39,7 @@ test('behind a proxy the addresses use its protocol (Vercel serves https)', asyn
   expect(xml).toContain('<loc>https://localhost:4000/sr/</loc>');
 });
 
-test('pages for one reader stay out of search engines', async ({ request }) => {
+test('pages for one reader stay out of search engines @once', async ({ request }) => {
   for (const url of ['/sr/login', '/sr/search?q=dina', '/sr/no-such-page']) {
     const html = await (await request.get(url)).text();
     expect(html, url).toContain('<meta name="robots" content="noindex">');
@@ -45,7 +47,7 @@ test('pages for one reader stay out of search engines', async ({ request }) => {
   }
 });
 
-test('robots.txt and the sitemap list the public pages', async ({ request }) => {
+test('robots.txt and the sitemap list the public pages @once', async ({ request }) => {
   const robots = await request.get('/robots.txt');
   expect(await robots.text()).toContain('Sitemap: http://localhost:4000/sitemap.xml');
 

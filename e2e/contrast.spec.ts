@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 
-import { openHydrated, signIn } from './support';
+import { LOOKS, openHydrated, putOn, signIn } from './support';
 
 /**
  * Words that lie over covers: the wall behind a page's header and the light of a book page.
@@ -36,6 +36,14 @@ async function standsStill(page: Page): Promise<void> {
   });
 }
 
+/** What `faintWords` hides for its photograph. */
+async function prepare(page: Page): Promise<void> {
+  await page.addStyleTag({
+    content: `.no-words :is(${WORDS}), .no-words :is(${WORDS}) * { color: transparent !important; text-decoration: none !important; transition: none !important }
+      .no-words :is(.top bb-stars, svg, app-dock, nav[aria-label="Brza navigacija"]) { visibility: hidden !important }`,
+  });
+}
+
 async function faintWords(page: Page): Promise<string[]> {
   const words = await page.evaluate((selector) => {
     const context = document.createElement('canvas').getContext('2d')!;
@@ -65,10 +73,7 @@ async function faintWords(page: Page): Promise<string[]> {
   }, WORDS);
   expect(words.length).toBeGreaterThan(1);
 
-  await page.addStyleTag({
-    content: `:is(${WORDS}), :is(${WORDS}) * { color: transparent !important; text-decoration: none !important; transition: none !important }
-      .top bb-stars, svg, app-dock, nav[aria-label="Brza navigacija"] { visibility: hidden !important }`,
-  });
+  await page.evaluate(() => document.documentElement.classList.add('no-words'));
   await page.waitForFunction(
     (selector) =>
       [...document.querySelectorAll(selector)].every(
@@ -76,7 +81,9 @@ async function faintWords(page: Page): Promise<string[]> {
       ),
     WORDS,
   );
-  const photo = (await page.screenshot()).toString('base64');
+  // one pixel for each of the page's: a phone has seven, which take longer and tell no more
+  const photo = (await page.screenshot({ scale: 'css' })).toString('base64');
+  await page.evaluate(() => document.documentElement.classList.remove('no-words'));
 
   return page.evaluate(
     async ({ words, photo }) => {
@@ -117,50 +124,53 @@ async function faintWords(page: Page): Promise<string[]> {
 // photographs keep the processor busy: one at a time, next to the other tests
 test.describe.configure({ mode: 'default' });
 
-for (const theme of ['light', 'dark'] as const) {
-  for (const tone of ['lampa', 'papir', 'mahovina']) {
-    test(`words over covers are readable, ${tone} ${theme}`, async ({ page }) => {
-      // a dozen pages, two photographs' worth of work on each
-      test.slow();
-      const url = 'http://localhost:4000';
-      await page.context().addCookies([
-        { name: 'bb-theme', value: theme, url },
-        { name: 'bb-tone', value: tone, url },
-      ]);
-      const check = async (path: string) => {
-        await openHydrated(page, path);
-        await page.waitForFunction(() =>
-          // covers further down or to the side load only when the reader scrolls to them
-          [...document.images].every((image) => {
-            const { top, bottom, left, right } = image.getBoundingClientRect();
-            const away = bottom < 0 || top > innerHeight || right < 0 || left > innerWidth;
-            return image.complete || away;
-          }),
-        );
-        await standsStill(page);
-        expect.soft(await faintWords(page), path).toEqual([]);
-      };
-      for (const path of [
-        '/sr/',
-        '/sr/books',
-        '/sr/u/boban',
-        '/sr/books/dune',
-        '/sr/trades',
-        '/sr/people',
-        '/sr/stats',
-      ])
-        await check(path);
-      await signIn(page, 'boban@example.test');
-      for (const path of [
-        '/sr/',
-        '/sr/library',
-        '/sr/books/solaris',
-        '/sr/trades',
-        '/sr/trades/mine',
-        '/sr/similar',
-        '/sr/friends',
-      ])
-        await check(path);
-    });
+async function expectReadable(page: Page, path: string): Promise<void> {
+  await openHydrated(page, path);
+  await page.waitForFunction(() =>
+    // covers further down or to the side load only when the reader scrolls to them
+    [...document.images].every((image) => {
+      const { top, bottom, left, right } = image.getBoundingClientRect();
+      const away = bottom < 0 || top > innerHeight || right < 0 || left > innerWidth;
+      return image.complete || away;
+    }),
+  );
+  await prepare(page);
+  // a page is opened once; its look changes in place
+  for (const look of LOOKS) {
+    await putOn(page, look);
+    await standsStill(page);
+    expect.soft(await faintWords(page), `${path}, ${look.tone} ${look.theme}`).toEqual([]);
   }
 }
+
+test('words over covers are readable for a guest', async ({ page }) => {
+  // half a dozen pages, six photographs of each
+  test.slow();
+  for (const path of [
+    '/sr/',
+    '/sr/books',
+    '/sr/u/boban',
+    '/sr/books/dune',
+    '/sr/trades',
+    '/sr/people',
+    '/sr/stats',
+  ]) {
+    await expectReadable(page, path);
+  }
+});
+
+test('words over covers are readable for a reader', async ({ page }) => {
+  test.slow();
+  await signIn(page, 'boban@example.test');
+  for (const path of [
+    '/sr/',
+    '/sr/library',
+    '/sr/books/solaris',
+    '/sr/trades',
+    '/sr/trades/mine',
+    '/sr/similar',
+    '/sr/friends',
+  ]) {
+    await expectReadable(page, path);
+  }
+});

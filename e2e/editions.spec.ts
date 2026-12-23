@@ -42,9 +42,8 @@ test('a book page says which edition it is, and who has another one', async ({ p
   await expect(page).toHaveURL(/\/sr\/books\/dune$/);
 });
 
-test('a reader leaves the edition for later, then chooses it', async ({ page, isMobile }) => {
-  // jelena is the only reader without Dune whom no other test signs out; one project is enough
-  test.skip(isMobile, 'desktop only');
+test('a reader leaves the edition for later, then chooses it @once', async ({ page }) => {
+  // jelena is the only reader without Dune whom no other test signs out
   await stubLookup(page, { editions: () => ({ editions: PRINTED }) });
   await signIn(page, 'jelena@example.test');
   // an interrupted run may have left either edition on the shelf
@@ -160,7 +159,7 @@ test('a reader describes an edition no source has', async ({ page }) => {
   await expect(dialog.getByLabel('Izdavač')).toHaveValue('Polaris');
 });
 
-test('a title nobody can place offers the books of the author it is named with', async ({
+test('a title nobody can place offers the books of the author it is named with @once', async ({
   page,
 }) => {
   const book = {
@@ -193,7 +192,9 @@ test('a title nobody can place offers the books of the author it is named with',
   );
 });
 
-test('the results of the last search do not stay next to those of a new one', async ({ page }) => {
+test('the results of the last search do not stay next to those of a new one @once', async ({
+  page,
+}) => {
   const hit = (id: string, title: string) => ({
     ...{ id, work: id, title, authors: ['Somebody'], year: null, publisher: null, isbn13: null },
     ...{ language: null, cover_url: null, first_year: 1990, original_title: null, editions: 3 },
@@ -275,7 +276,7 @@ test('words on a cover over the picture of another edition stay on it', async ({
   }
 });
 
-test('looking at a book nobody has here stores nothing', async ({ page }) => {
+test('looking at a book nobody has here stores nothing @once', async ({ page }) => {
   const asked: string[] = [];
   const hit = {
     ...{ id: 'OL2W', work: 'OL2W', title: 'Red Mars', authors: ['Kim Stanley Robinson'] },

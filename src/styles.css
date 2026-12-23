@@ -605,7 +605,8 @@
   }
   .bb-pill-accent {
     background: color-mix(in oklab, var(--bb-accent) 18%, transparent);
-    color: var(--bb-accent-text);
+    /* it also stands on the page itself, where the accent alone is too pale (Papir 4.2:1) */
+    color: color-mix(in oklab, var(--bb-accent-text) 85%, var(--bb-ink));
   }
   .bb-count {
     display: inline-grid;

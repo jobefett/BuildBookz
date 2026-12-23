@@ -30,7 +30,7 @@ test('a guest searches books and readers, without accents', async ({ page }) => 
   await expect(page.getByText('Nema rezultata za „nema toga“.')).toBeVisible();
 });
 
-test('the searches take Serbian words however they are typed', async ({ page }) => {
+test('the searches take Serbian words however they are typed @once', async ({ page }) => {
   await openHydrated(page, '/sr/search');
   const field = page.getByRole('searchbox', { name: 'Pojam za pretragu' });
   for (const typed of ['Na Drini ćuprija', 'na drini cuprija', 'На Дрини ћуприја']) {
@@ -52,7 +52,7 @@ test('the searches take Serbian words however they are typed', async ({ page }) 
   }
 });
 
-test('search results are rendered on the server', async ({ page }) => {
+test('search results are rendered on the server @once', async ({ page }) => {
   const html = await (await page.request.get('/sr/search?q=dina')).text();
   expect(html).toContain('Frank Herbert');
 });
@@ -98,7 +98,7 @@ test('a guest sees the statistics and switches between the lists', async ({ page
   await expect(page).toHaveURL(/\/sr\/books\?genre=science_fiction$/);
 });
 
-test('statistics are rendered on the server in English', async ({ page }) => {
+test('statistics are rendered on the server in English @once', async ({ page }) => {
   const html = await (await page.request.get('/en/stats?tab=rated')).text();
   expect(html).toContain('Best rated');
   expect(html).toContain('Only books with at least 2 ratings.');
@@ -126,7 +126,7 @@ test('similar taste asks a guest to sign in and shows a reader their matches', a
   await expect(shelf.getByRole('link').last()).not.toHaveAccessibleName(/zajednička knjiga$/);
 });
 
-test('a signed-in reader sees readers from their own city', async ({ page }) => {
+test('a signed-in reader sees readers from their own city @once', async ({ page }) => {
   await signIn(page, 'boban@example.test');
   await page.goto('/sr/people');
   await page.getByRole('link', { name: 'Iz mog grada' }).click();

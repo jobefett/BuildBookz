@@ -1,12 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
-import { openHydrated, signIn } from './support';
+import { LOOKS, openHydrated, putOn, signIn } from './support';
 
 /**
- * WCAG 2.1 A/AA checks with axe on every page in the light and the dark theme, and the contrast
- * of every page in the other two palettes (on phones of a few pages). Both come from cookies (`bb-theme`, `bb-tone`), which
- * index.html reads before the first paint.
+ * WCAG 2.1 A/AA checks with axe on every page. Each page is opened once: the first look (palette
+ * and theme) gets every rule, the others only the rules about colours, because a look changes
+ * nothing else (all of them are variables under `data-tone` and `data-theme` on `<html>`).
  */
 const GUEST_PAGES = [
   '/sr/',
@@ -49,13 +49,7 @@ const READER_PAGES = [
   '/sr/books/dune',
 ];
 
-async function useTheme(page: Page, theme: 'light' | 'dark', tone = 'lampa'): Promise<void> {
-  const url = 'http://localhost:4000';
-  await page.context().addCookies([
-    { name: 'bb-theme', value: theme, url },
-    { name: 'bb-tone', value: tone, url },
-  ]);
-}
+type Violations = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'];
 
 /** Books as a list or on a shelf; every other test sees covers. */
 async function useView(page: Page, view: 'list' | 'shelf'): Promise<void> {
@@ -77,127 +71,108 @@ async function still(page: Page): Promise<void> {
   );
 }
 
-async function expectAccessible(page: Page, url: string, open = true): Promise<void> {
-  if (open) {
-    await page.goto(url);
-    await page.waitForFunction(() => !document.querySelector('[ngh]'));
+/** Checks what the page shows now, in every look. */
+async function expectAccessible(page: Page, name: string): Promise<void> {
+  // a page that has just opened may still ask for its data
+  await page.waitForTimeout(700);
+  for (const [index, look] of LOOKS.entries()) {
+    await putOn(page, look);
+    await still(page);
+    const violations = index === 0 ? await everyRule(page) : await colourRules(page);
+    const problems = violations.map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes
+          .map((n) => `${n.target.join(' ')}: ${n.any[0]?.message ?? ''}`)
+          .join('\n  ')}`,
+    );
+    const where = `${name}, ${look.tone} ${look.theme}`;
+    expect(problems, `${where}\n${problems.join('\n')}`).toEqual([]);
   }
-  await page.waitForTimeout(1200);
-  await still(page);
-  await check(url, new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']));
 }
 
-async function check(url: string, axe: AxeBuilder): Promise<void> {
-  const results = await axe.analyze();
-  const problems = results.violations.map(
-    (v) =>
-      `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes
-        .map((n) => `${n.target.join(' ')}: ${n.any[0]?.message ?? ''}`)
-        .join('\n  ')}`,
-  );
-  expect(problems, `${url}\n${problems.join('\n')}`).toEqual([]);
+async function everyRule(page: Page): Promise<Violations> {
+  const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  return (await axe.analyze()).violations;
 }
 
-for (const theme of ['light', 'dark'] as const) {
-  test.describe(`accessibility, ${theme} theme`, () => {
-    test.beforeEach(async ({ page }) => useTheme(page, theme));
-
-    for (const url of GUEST_PAGES) {
-      test(`guest ${url}`, async ({ page }) => {
-        await expectAccessible(page, url);
-      });
-    }
-
-    test('signed-in reader pages', async ({ page }) => {
-      test.setTimeout(180_000);
-      await signIn(page, 'boban@example.test');
-      for (const url of READER_PAGES) await expectAccessible(page, url);
-    });
-
-    for (const view of ['list', 'shelf'] as const) {
-      test(`books in the view "${view}"`, async ({ page }) => {
-        test.setTimeout(90_000);
-        await useView(page, view);
-        await signIn(page, 'boban@example.test');
-        for (const url of ['/sr/books', '/sr/library', '/sr/u/marko_sf', '/sr/similar?tab=books']) {
-          await expectAccessible(page, url);
-        }
-      });
-    }
-
-    test('the trade request dialog', async ({ page }) => {
-      await signIn(page, 'boban@example.test');
-      await page.goto('/sr/books/lefthand');
-      await page.waitForFunction(() => !document.querySelector('[ngh]'));
-      await page.getByRole('tab', { name: /Ko je ima/ }).click();
-      await page.getByRole('button', { name: /^Zatraži razmenu/ }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await expectAccessible(page, 'trade dialog', false);
-    });
-
-    test('the dialog that asks for the condition of a copy', async ({ page }) => {
-      await signIn(page, 'boban@example.test');
-      await openHydrated(page, '/sr/books/1984');
-      await page.getByRole('button', { name: 'Ponudi za razmenu' }).click();
-      await page.getByRole('button', { name: 'Ponudi', exact: true }).click();
-      await expect(page.getByRole('alert')).toBeVisible();
-      await expectAccessible(page, 'condition dialog', false);
-    });
-
-    test('the open menus and the search dialog', async ({ page, isMobile }) => {
-      await signIn(page, 'boban@example.test');
-      if (isMobile) {
-        await page.getByRole('button', { name: /^Meni/ }).click();
-        await expectAccessible(page, 'menu sheet', false);
-        await page.getByRole('button', { name: 'Izgled', exact: true }).click();
-      } else {
-        await page.getByRole('button', { name: /^Društvo/ }).click();
-        await expectAccessible(page, 'menu group', false);
-        await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();
-      }
-      await expect(page.getByRole('radio', { name: 'Mahovina' })).toBeAttached();
-      await expect(page.getByText('Mahovina')).toBeVisible();
-      await expectAccessible(page, 'look settings', false);
-      await page.keyboard.press('Escape');
-      await page.keyboard.press('Control+k');
-      await page.getByRole('combobox').fill('an');
-      await expect(page.getByRole('group', { name: 'Čitaoci' })).toBeVisible();
-      await expectAccessible(page, 'search dialog', false);
-    });
+/**
+ * The only rules whose answer depends on the colours. AxeBuilder has left axe in the page, and
+ * asking it directly is about four times faster than another AxeBuilder.
+ */
+async function colourRules(page: Page): Promise<Violations> {
+  return page.evaluate(async () => {
+    const { axe } = window as unknown as {
+      axe: { run(options: object): Promise<{ violations: Violations }> };
+    };
+    const runOnly = ['color-contrast', 'link-in-text-block'];
+    return (await axe.run({ runOnly, resultTypes: ['violations'] })).violations;
   });
 }
 
-/*
- * The other two palettes change only colours, so each page is opened once and its contrast is
- * measured in both themes without loading it again.
- */
-const FEW_PAGES = [
-  '/sr/',
-  '/sr/books',
-  '/sr/books/dune',
-  '/sr/friends',
-  '/sr/trades',
-  '/sr/trades/mine',
-];
-
-for (const tone of ['papir', 'mahovina']) {
-  for (const reader of [false, true]) {
-    const who = reader ? 'signed-in reader' : 'guest';
-    test(`palette ${tone}, ${who}`, async ({ page, isMobile }) => {
-      test.setTimeout(240_000);
-      await useTheme(page, 'light', tone);
-      if (reader) await signIn(page, 'boban@example.test');
-      const pages = reader ? READER_PAGES : GUEST_PAGES;
-      for (const url of isMobile ? pages.filter((page) => FEW_PAGES.includes(page)) : pages) {
-        await openHydrated(page, url);
-        await page.waitForTimeout(700);
-        for (const theme of ['light', 'dark']) {
-          await page.evaluate((name) => (document.documentElement.dataset['theme'] = name), theme);
-          await still(page);
-          const axe = new AxeBuilder({ page }).withRules(['color-contrast', 'link-in-text-block']);
-          await check(`${url}, ${tone} ${theme}`, axe);
-        }
-      }
-    });
-  }
+async function expectPageAccessible(page: Page, url: string): Promise<void> {
+  await openHydrated(page, url);
+  await expectAccessible(page, url);
 }
+
+for (const url of GUEST_PAGES) {
+  test(`guest ${url}`, async ({ page }) => {
+    await expectPageAccessible(page, url);
+  });
+}
+
+test('signed-in reader pages', async ({ page }) => {
+  test.setTimeout(180_000);
+  await signIn(page, 'boban@example.test');
+  for (const url of READER_PAGES) await expectPageAccessible(page, url);
+});
+
+for (const view of ['list', 'shelf'] as const) {
+  test(`books in the view "${view}"`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await useView(page, view);
+    await signIn(page, 'boban@example.test');
+    for (const url of ['/sr/books', '/sr/library', '/sr/u/marko_sf', '/sr/similar?tab=books']) {
+      await expectPageAccessible(page, url);
+    }
+  });
+}
+
+test('the trade request dialog', async ({ page }) => {
+  await signIn(page, 'boban@example.test');
+  await openHydrated(page, '/sr/books/lefthand');
+  await page.getByRole('tab', { name: /Ko je ima/ }).click();
+  await page.getByRole('button', { name: /^Zatraži razmenu/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expectAccessible(page, 'trade dialog');
+});
+
+test('the dialog that asks for the condition of a copy', async ({ page }) => {
+  await signIn(page, 'boban@example.test');
+  await openHydrated(page, '/sr/books/1984');
+  await page.getByRole('button', { name: 'Ponudi za razmenu' }).click();
+  await page.getByRole('button', { name: 'Ponudi', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expectAccessible(page, 'condition dialog');
+});
+
+test('the open menus and the search dialog', async ({ page, isMobile }) => {
+  test.slow();
+  await signIn(page, 'boban@example.test');
+  if (isMobile) {
+    await page.getByRole('button', { name: /^Meni/ }).click();
+    await expectAccessible(page, 'menu sheet');
+    await page.getByRole('button', { name: 'Izgled', exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: /^Društvo/ }).click();
+    await expectAccessible(page, 'menu group');
+    await page.getByRole('button', { name: 'Podešavanja izgleda' }).click();
+  }
+  await expect(page.getByRole('radio', { name: 'Mahovina' })).toBeAttached();
+  await expect(page.getByText('Mahovina')).toBeVisible();
+  await expectAccessible(page, 'look settings');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('an');
+  await expect(page.getByRole('group', { name: 'Čitaoci' })).toBeVisible();
+  await expectAccessible(page, 'search dialog');
+});

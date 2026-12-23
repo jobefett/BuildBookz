@@ -10,7 +10,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A merge that brings exactly the code its pull request was checked with needs no second check.
+  tested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      already: ${{ steps.compare.outputs.already }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          already=false
+          # the second parent of a merge commit is the last commit of the branch
+          if [ "$GITHUB_EVENT_NAME" = push ] && branch=$(git rev-parse --verify -q HEAD^2) &&
+            git diff --quiet "$branch" HEAD; then
+            # no answer from GitHub counts as "not checked"
+            passed=$(gh run list --workflow ci.yml --event pull_request --commit "$branch" \
+              --status success --json databaseId --jq length || true)
+            if [ "${passed:-0}" -gt 0 ]; then already=true; fi
+          fi
+          echo "already=$already" | tee -a "$GITHUB_OUTPUT"
+
   check:
+    needs: tested
+    if: needs.tested.outputs.already != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,6 +92,8 @@ jobs:
           if-no-files-found: ignore
 
   database:
+    needs: tested
+    if: needs.tested.outputs.already != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

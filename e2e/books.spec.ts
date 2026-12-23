@@ -55,7 +55,7 @@ test('the book page leads to the readers who offer the book and to similar books
   await expect(page).toHaveURL(/\/sr\/books\/dune$/);
 });
 
-test('book pages are rendered on the server, in both languages', async ({ page }) => {
+test('book pages are rendered on the server, in both languages @once', async ({ page }) => {
   const sr = await (await page.request.get('/sr/books/dune')).text();
   expect(sr).toContain('Frank Herbert');
   expect(sr).toContain('Ko je ima');
@@ -64,7 +64,7 @@ test('book pages are rendered on the server, in both languages', async ({ page }
   expect(en).toContain('Science fiction');
 });
 
-test('an unknown book gets a 404 page', async ({ page }) => {
+test('an unknown book gets a 404 page @once', async ({ page }) => {
   const response = await page.goto('/sr/books/no-such-book');
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Knjiga nije pronađena');
@@ -99,8 +99,8 @@ test('a reader adds a book, finds it in the library and removes it', async ({ pa
   await expect(page.getByRole('tab', { name: 'Ko je ima 2' })).toBeVisible();
 });
 
-test('adding a book searches our own catalogue first', async ({ page, isMobile }) => {
-  await signIn(page, isMobile ? 'jelena@example.test' : 'markosf@example.test');
+test('adding a book searches our own catalogue first @once', async ({ page }) => {
+  await signIn(page, 'markosf@example.test');
   await openHydrated(page, '/sr/books/add');
   await page.getByRole('searchbox', { name: 'Naslov, autor ili ISBN' }).fill('andric');
   await expect(page).toHaveURL(/\/sr\/books\/add\?q=andric$/);

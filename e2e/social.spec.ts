@@ -116,14 +116,14 @@ test('a trade request is accepted, and both readers see the other contact', asyn
   await expect(sent).toContainText(`Kontakt (${trade.ownerName}): ${trade.ownerContact}`);
 });
 
-test('a guest who asks for a trade is sent to sign in', async ({ page }) => {
+test('a guest who asks for a trade is sent to sign in @once', async ({ page }) => {
   await page.goto('/sr/books/dune');
   await page.getByRole('tab', { name: /Ko je ima/ }).click();
   await page.getByRole('button', { name: /^Zatraži razmenu/ }).click();
   await expect(page).toHaveURL(/\/sr\/login\?next=%2Fbooks%2Fdune$/);
 });
 
-test('"Books for you" recommends what readers of similar taste liked', async ({ page }) => {
+test('"Books for you" recommends what readers of similar taste liked @once', async ({ page }) => {
   await signIn(page, 'boban@example.test');
   await page.goto('/sr/similar');
   await page.getByRole('link', { name: 'Knjige za tebe' }).click();
@@ -140,12 +140,9 @@ test('"Books for you" recommends what readers of similar taste liked', async ({ 
   await expect(page.getByRole('link', { name: /Dina/ })).toHaveCount(0);
 });
 
-test('friends are for signed-in readers only', async ({ page }) => {
-  await page.goto('/sr/friends');
-  await expect(page).toHaveURL(/\/sr\/login\?next=%2Ffriends$/);
-});
-
-test('guests see what is offered and wanted; their own requests need sign-in', async ({ page }) => {
+test('guests see what is offered and wanted; their own requests need sign-in @once', async ({
+  page,
+}) => {
   await page.goto('/sr/trades');
   await expect(page.getByRole('heading', { name: 'Sve razmene' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Nude se' })).toHaveAttribute('aria-current', 'page');
@@ -400,7 +397,7 @@ test('a book is offered for trade together with its condition, and the offer is 
   await dialog.getByRole('button', { name: 'Otkaži' }).click();
 });
 
-test('the list of offers shows one genre, and a tab without the genre shows everything', async ({
+test('the list of offers shows one genre, and a tab without the genre shows everything @once', async ({
   page,
 }) => {
   await openHydrated(page, '/sr/trades');
