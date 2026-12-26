@@ -1,6 +1,6 @@
 name: Keep Supabase awake
 
-# Supabase Free pauses a project after 7 days without database activity (PLAN.md, improvement 15).
+# Supabase Free pauses a project after 7 days without database activity.
 # Every 3 days this job makes one small real query through the REST API of the production
 # database, and fails when the database does not answer (GitHub then emails a failed run).
 # GitHub disables scheduled workflows in a public repository after 60 days without commits;

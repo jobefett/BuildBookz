@@ -7,7 +7,7 @@ export const MAILPIT = 'http://127.0.0.1:54324';
 /**
  * Opens a page and waits until Angular has hydrated it (it then removes the `ngh` markers of
  * the server-rendered HTML). Typing or submitting earlier is lost: text is reset, and a form
- * submitted before hydration reloads the page (a known limit, see CLAUDE.md).
+ * submitted before hydration reloads the page (a known limit of hydration).
  */
 export async function openHydrated(page: Page, url: string): Promise<void> {
   await page.goto(url);

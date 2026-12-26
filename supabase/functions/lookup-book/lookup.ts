@@ -11,11 +11,13 @@
  *  - add_edition / edit_edition: an edition no source has, described by its owner; always of a
  *    book that was found. It can be corrected while only that reader has it. Without a picture of
  *    its own it may show the cover of another edition of the same book (`cover_of`).
+ * What costs something (a question to another site, a new row) is counted first (limits.ts).
  */
 import { z } from 'npm:zod@4';
 
 import { type Pixels, readCoverColors } from './colors.ts';
 import type { GenreId } from './genres.ts';
+import type { Use } from './limits.ts';
 import { matchKey, plain, slugCandidates, spellingsOf, toIsbn13 } from './normalize.ts';
 import {
   type BookPreview,
@@ -233,6 +235,14 @@ export interface LookupDeps {
   store: BookStore;
   /** Turns a JPEG into pixels (a library the pure modules do not import). */
   decodeJpeg: (jpeg: Uint8Array) => Pixels;
+  /** Counts one use by the reader, or returns the seconds they have to wait. */
+  count: (use: Use) => Promise<number>;
+}
+
+/** Goes on when the reader may, otherwise says how long to wait. */
+async function counted(deps: LookupDeps, use: Use): Promise<void> {
+  const wait = await deps.count(use);
+  if (wait > 0) throw new LookupError('too_many', undefined, wait);
 }
 
 /** A candidate with the stored edition of the same book (slug and id), if any. */
@@ -263,6 +273,7 @@ export async function search(
   lang: string,
   page = 1,
 ): Promise<SearchPage> {
+  await counted(deps, 'search');
   const isbn = toIsbn13(query);
   if (isbn) {
     const found = page === 1 ? await searchIsbn(deps, isbn) : [];
@@ -639,6 +650,7 @@ const titleAuthor = (book: { title: string; authors: string[] }): TitleAuthor =>
 });
 
 export async function editions(deps: LookupDeps, work: string): Promise<Edition[]> {
+  await counted(deps, 'editions');
   return openLibraryEditions(deps.fetch, work).catch(() => {
     throw new LookupError('upstream');
   });
@@ -646,6 +658,7 @@ export async function editions(deps: LookupDeps, work: string): Promise<Edition[
 
 /** What Open Library says about a book, before anything is stored. */
 export async function preview(deps: LookupDeps, id: string): Promise<BookPreview> {
+  await counted(deps, 'search');
   const book = await openLibraryPreview(deps.fetch, id).catch(() => {
     throw new LookupError('upstream');
   });
@@ -664,6 +677,7 @@ async function storyOf(store: BookStore, record: BookRecord): Promise<StoredEdit
 export async function importBook(deps: LookupDeps, id: string): Promise<SavedBook> {
   const existing = (await deps.store.findByExternal([id]))[0];
   if (existing) return pick(existing);
+  await counted(deps, 'import');
 
   let record: BookRecord | null;
   try {
@@ -789,6 +803,7 @@ export async function whoseIsbn(
       edition: { id: null, book_id: local.id, ...described(local) },
     };
   }
+  await counted(deps, 'search');
   const found = await openLibraryByIsbn(deps.fetch, isbn).catch(() => null);
   if (!found) return { match: 'none', edition: null };
   return {
@@ -859,6 +874,7 @@ export async function addEdition(
 
   const twin = await twinOf(store, story.id, request);
   if (twin) throw new LookupError(twin.code, twin.book);
+  await counted(deps, 'manual');
   const { cover_of } = request;
   return insert(
     store,
@@ -890,6 +906,7 @@ export async function editEdition(
   if (!(await store.mayCorrect(book.id, reader))) throw new LookupError('not_yours');
   const twin = await twinOf(store, book.story_id, request, book.id);
   if (twin) throw new LookupError(twin.code, twin.book);
+  await counted(deps, 'manual');
   const { cover_of } = request;
   const change = {
     ...editionChange(request),
@@ -908,7 +925,7 @@ export interface SavedBook {
 const pick = (book: StoredBook): SavedBook => ({ id: book.id, slug: book.slug });
 
 export type LookupErrorCode =
-  'upstream' | 'not_found' | 'conflict' | 'exists' | 'other_book' | 'not_yours';
+  'upstream' | 'not_found' | 'conflict' | 'exists' | 'other_book' | 'not_yours' | 'too_many';
 
 export class LookupError extends Error {
   /** The edition in the way (`exists`, `other_book`), as the browser shows it. */
@@ -917,6 +934,8 @@ export class LookupError extends Error {
   constructor(
     readonly code: LookupErrorCode,
     book?: StoredEdition,
+    /** Seconds until the reader may go on (`too_many`). */
+    readonly wait?: number,
   ) {
     super(code);
     this.edition = book ? { id: null, book_id: book.id, ...described(book) } : null;

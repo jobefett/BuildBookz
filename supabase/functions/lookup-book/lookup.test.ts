@@ -17,6 +17,7 @@ import {
   search,
   whoseIsbn,
 } from './lookup.ts';
+import type { Use } from './limits.ts';
 import { matchKey } from './normalize.ts';
 import type { Fetch } from './sources.ts';
 import { type KnownTitle, wikimedia } from './titles.ts';
@@ -124,7 +125,12 @@ const OL_ROUTES = {
   'openlibrary.org/search.json': { docs: [{ first_publish_year: 1965 }] },
 };
 
-const deps = (fetch: Fetch, store: BookStore): LookupDeps => ({
+const deps = (
+  fetch: Fetch,
+  store: BookStore,
+  count: LookupDeps['count'] = async () => 0,
+): LookupDeps => ({
+  count,
   fetch,
   wikimedia: wikimedia(fetch, 'https://books.example'),
   store,
@@ -590,6 +596,77 @@ describe('editions described by a reader', () => {
     expect(await ask('9780441172719', null, 'OL893414W')).toMatchObject({ match: 'same' });
     expect(await ask('9780441172719', null, 'OL5W')).toMatchObject({ match: 'other' });
     expect(await ask('9780804429573', ID(1), null)).toEqual({ match: 'none', edition: null });
+  });
+});
+
+describe('what a reader may ask', () => {
+  const DESCRIBED = {
+    ...{ title: 'Dina', publisher: 'Laguna', year: 2020, language: 'sr', pages: null, isbn: null },
+  };
+  /** Counts every use, and refuses the named ones for a minute. */
+  function counter(...refused: Use[]) {
+    const uses: Use[] = [];
+    const count = async (use: Use) => {
+      uses.push(use);
+      return refused.includes(use) ? 60 : 0;
+    };
+    return { uses, count };
+  }
+  const isbn = '9780441172719';
+
+  it('counts an import only when the book is not in the catalogue yet', async () => {
+    const { store } = memoryStore();
+    const { uses, count } = counter();
+    const from = deps(fakeFetch(OL_ROUTES), store, count);
+    const book = await importBook(from, 'OL22597282M');
+    expect(uses).toEqual(['import']);
+    expect(await importBook(from, 'OL22597282M')).toEqual(book);
+    expect(uses).toEqual(['import']);
+  });
+
+  it('counts a described edition, and the book it stores first', async () => {
+    const { store, books } = memoryStore();
+    const { uses, count } = counter();
+    const from = deps(fakeFetch(OL_ROUTES), store, count);
+    const request = { action: 'add_edition' as const, base: { id: 'OL22597282M' }, ...DESCRIBED };
+    const { id } = await addEdition(from, 'ana', request);
+    expect(uses).toEqual(['import', 'manual']);
+    // known already: nothing is stored, nothing is counted
+    await expect(
+      addEdition(from, 'ana', { ...request, base: { book: books[0].id } }),
+    ).rejects.toMatchObject({ code: 'exists' });
+    expect(uses).toEqual(['import', 'manual']);
+    await editEdition(from, 'ana', { action: 'edit_edition', book: id, ...DESCRIBED, year: 2021 });
+    expect(uses).toEqual(['import', 'manual', 'manual']);
+  });
+
+  it('counts questions to Open Library: searches, lists of editions, previews and ISBNs', async () => {
+    const { store } = memoryStore([row({ id: ID(1), isbn13: isbn })]);
+    const { uses, count } = counter();
+    const from = deps(fakeFetch(OL_ROUTES), store, count);
+    await whoseIsbn(from, isbn, null, null);
+    expect(uses).toEqual([]);
+    await whoseIsbn(from, '9780306406157', null, null);
+    await preview(from, 'OL893414W').catch(() => null);
+    await search(from, 'Dune', 'en').catch(() => null);
+    await editions(from, 'OL893414W').catch(() => null);
+    expect(uses).toEqual(['search', 'search', 'search', 'editions']);
+  });
+
+  it('asks nobody and stores nothing for a reader who has to wait', async () => {
+    const { store, inserted } = memoryStore([row({ id: ID(1) })]);
+    const calls: string[] = [];
+    const { count } = counter('search', 'editions', 'import', 'manual');
+    const from = deps(fakeFetch(OL_ROUTES, calls), store, count);
+    const described = { action: 'add_edition' as const, base: { book: ID(1) }, ...DESCRIBED };
+    const refused = { code: 'too_many', wait: 60 };
+    await expect(search(from, 'Dune', 'en')).rejects.toMatchObject(refused);
+    await expect(editions(from, 'OL893414W')).rejects.toMatchObject(refused);
+    await expect(preview(from, 'OL893414W')).rejects.toMatchObject(refused);
+    await expect(importBook(from, 'OL22597282M')).rejects.toMatchObject(refused);
+    await expect(addEdition(from, 'ana', described)).rejects.toMatchObject(refused);
+    expect(calls).toEqual([]);
+    expect(inserted).toEqual([]);
   });
 });
 

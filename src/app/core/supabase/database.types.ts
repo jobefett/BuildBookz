@@ -359,6 +359,31 @@ export type Database = {
           },
         ];
       };
+      lookup_usage: {
+        Row: {
+          kind: string;
+          reader_id: string;
+          seconds: number;
+          started_at: string;
+          used: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          reader_id: string;
+          seconds: number;
+          started_at: string;
+          used: number;
+        };
+        Update: {
+          kind?: string;
+          reader_id?: string;
+          seconds?: number;
+          started_at?: string;
+          used?: number;
+        };
+        Relationships: [];
+      };
       messages: {
         Row: {
           body: string | null;
@@ -551,6 +576,7 @@ export type Database = {
           checked_at: string;
           original_title: string | null;
           title: string;
+          work_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -558,12 +584,14 @@ export type Database = {
           checked_at?: string;
           original_title?: string | null;
           title: string;
+          work_id?: string | null;
         };
         Update: {
           author?: string | null;
           checked_at?: string;
           original_title?: string | null;
           title?: string;
+          work_id?: string | null;
         };
         Relationships: [];
       };
@@ -1474,6 +1502,7 @@ export type Database = {
           title: string;
         }[];
       };
+      take_lookup: { Args: { kind: string; reader: string; rules: Json }; Returns: number };
       unread_message_count: { Args: Record<PropertyKey, never>; Returns: number };
       wished_offers: {
         Args: Record<PropertyKey, never>;

@@ -364,6 +364,27 @@
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="addBook.error.unavailable" datatype="html">
+        <source>Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/lookup-problem.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lookup.tooMany.minutes" datatype="html">
+        <source>Previše zahteva za kratko vreme. Nastavi za oko <x id="minutes" equiv-text="minutes"/> min.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/lookup-problem.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="lookup.tooMany.hours" datatype="html">
+        <source>Previše zahteva za kratko vreme. Nastavi za oko <x id="hours" equiv-text="Math.round(minutes / 60)"/> h.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/books/lookup-problem.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="guide.label" datatype="html">
         <source>Brzi vodič</source>
         <context-group purpose="location">
@@ -2151,63 +2172,63 @@
         <source>Tražili smo i u Open Library.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">114,115</context>
+          <context context-type="linenumber">116,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.outside.exact" datatype="html">
         <source>Tačno ovo izdanje, po ISBN-u.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">116,117</context>
+          <context context-type="linenumber">118,119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.outside.others" datatype="html">
         <source> Ostale knjige koje odgovaraju pretrazi. Još ih niko ovde nema. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">119,120</context>
+          <context context-type="linenumber">121,122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.outside.note" datatype="html">
         <source> Ove knjige još niko ovde nema. Dodaj jednu i ona staje na tvoju policu i u katalog svih polica. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">123,124</context>
+          <context context-type="linenumber">125,126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.outside.source" datatype="html">
         <source>Izvor: Open Library</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">128,130</context>
+          <context context-type="linenumber">130,132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.maybe" datatype="html">
         <source> Naslov „<x id="INTERPOLATION" equiv-text="{{ term() }}"/>“ ne umemo da spojimo sa knjigom, ali se pominje uz ime <x id="INTERPOLATION_1" equiv-text="{{ guessedAuthor() }}"/>. Ako je to neka od ovih knjiga, izaberi „U biblioteku“, pa „Dodaj svoje izdanje“: tvoj naslov te tamo čeka već upisan. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">132,135</context>
+          <context context-type="linenumber">134,137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.maybe.others" datatype="html">
         <source>Ostalo što liči na tvoju pretragu:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">142,145</context>
+          <context context-type="linenumber">144,147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.error.outside" datatype="html">
         <source>Open Library trenutno ne odgovara.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">155,156</context>
+          <context context-type="linenumber">160,162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="list.retry" datatype="html">
         <source> Pokušaj ponovo </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">162,163</context>
+          <context context-type="linenumber">169,170</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/messages/conversation.html</context>
@@ -2215,7 +2236,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">226,227</context>
+          <context context-type="linenumber">231,232</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/load-more.ts</context>
@@ -2226,50 +2247,50 @@
         <source> Nismo našli ništa za „<x id="INTERPOLATION" equiv-text="{{ term() }}"/>“. Probaj originalni naslov, samo prezime pisca ili ISBN sa poleđine. Kad nađeš knjigu, uz nju možeš da dodaš svoje izdanje, sa naslovom kakav je na tvojim koricama. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">169,171</context>
+          <context context-type="linenumber">176,178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.outside.none" datatype="html">
         <source> Van sajta nismo našli nijednu drugu knjigu. Ostala izdanja knjiga iznad su pod „Sva izdanja“. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">175,177</context>
+          <context context-type="linenumber">182,184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.searching" datatype="html">
         <source>Tražim…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">191,195</context>
+          <context context-type="linenumber">198,202</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.added" datatype="html">
         <source>Dodato sada</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">199,200</context>
+          <context context-type="linenumber">206,207</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">204,205</context>
+          <context context-type="linenumber">211,212</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.added.owned" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ n }}"/> <x id="ICU" equiv-text="{n, plural, one {knjiga} few {knjige} other {knjiga}}" xid="2705521060984748228"/> u biblioteci</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">210,212</context>
+          <context context-type="linenumber">217,219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2705521060984748228" datatype="html">
         <source>{VAR_PLURAL, plural, one {knjiga} few {knjige} other {knjiga}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">210,211</context>
+          <context context-type="linenumber">217,218</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">215</context>
+          <context context-type="linenumber">222</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
@@ -2316,46 +2337,46 @@
         <source><x id="INTERPOLATION" equiv-text="{{ n }}"/> <x id="ICU" equiv-text="{n, plural, one {knjiga} few {knjige} other {knjiga}}" xid="2705521060984748228"/> na listi želja</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">215,217</context>
+          <context context-type="linenumber">222,224</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.added.none" datatype="html">
         <source>Ovde se ređaju knjige koje sada dodaš.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">221,223</context>
+          <context context-type="linenumber">228,230</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.toLibrary" datatype="html">
         <source>Moja biblioteka</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">223,227</context>
+          <context context-type="linenumber">230,234</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.adding" datatype="html">
         <source>Dodajem…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">243,245</context>
+          <context context-type="linenumber">250,252</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.editions.count" datatype="html">
         <source>Sva izdanja (<x id="INTERPOLATION" equiv-text="{{ count }}"/>)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">251,252</context>
+          <context context-type="linenumber">258,259</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.title.look" datatype="html">
         <source>Sva izdanja</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">253,255</context>
+          <context context-type="linenumber">260,262</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">113,115</context>
+          <context context-type="linenumber">116,118</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.html</context>
@@ -2370,64 +2391,49 @@
         <source>Našli smo je po naslovu „<x id="INTERPOLATION" equiv-text="{{ title }}"/>“. Ako među izdanjima nema tvog,</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">271,272</context>
+          <context context-type="linenumber">278,279</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.knownAs.own" datatype="html">
         <source> dodaj svoje</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.html</context>
-          <context context-type="linenumber">278,280</context>
+          <context context-type="linenumber">285,287</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.editionsHere" datatype="html">
         <source>Na sajtu: <x id="count" equiv-text="book.edition_count"/> izdanja</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">341</context>
+          <context context-type="linenumber">348</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.alsoKnownAs" datatype="html">
         <source>Poznato i kao <x id="title" equiv-text="original_title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">378</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="addBook.error.unavailable" datatype="html">
-        <source>Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">405</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">293</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/edition-form.ts</context>
-          <context context-type="linenumber">269</context>
+          <context context-type="linenumber">385</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.error.failed" datatype="html">
         <source>Knjigu nije moguće dodati. Pokušaj ponovo.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">406</context>
+          <context context-type="linenumber">413</context>
         </context-group>
       </trans-unit>
       <trans-unit id="addBook.firstPublished" datatype="html">
         <source>prvi put objavljeno <x id="year" equiv-text="year"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/add-book.ts</context>
-          <context context-type="linenumber">420</context>
+          <context context-type="linenumber">428</context>
         </context-group>
       </trans-unit>
       <trans-unit id="dialog.close" datatype="html">
         <source>Zatvori</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">34,35</context>
+          <context context-type="linenumber">35,36</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.html</context>
@@ -2454,14 +2460,14 @@
         <source>Poznato i kao <x id="INTERPOLATION" equiv-text="{{ title }}"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">43,45</context>
+          <context context-type="linenumber">44,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.firstPublished" datatype="html">
         <source>Prvi put objavljeno <x id="INTERPOLATION" equiv-text="{{ year }}"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">48,49</context>
+          <context context-type="linenumber">49,50</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
@@ -2472,74 +2478,74 @@
         <source><x id="INTERPOLATION" equiv-text="{{ count }}"/> <x id="ICU" equiv-text="{count, plural, one {izdanje} few {izdanja} other {izdanja}}" xid="4837667974357204956"/> u Open Library.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">53,55</context>
+          <context context-type="linenumber">54,56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4837667974357204956" datatype="html">
         <source>{VAR_PLURAL, plural, one {izdanje} few {izdanja} other {izdanja}}</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">54,55</context>
+          <context context-type="linenumber">55,56</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">238,239</context>
+          <context context-type="linenumber">243,244</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.unavailable" datatype="html">
         <source> Open Library trenutno ne odgovara, pa opis ne vidiš. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">66,68</context>
+          <context context-type="linenumber">69,71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.description" datatype="html">
         <source>Originalni opis</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">71,72</context>
+          <context context-type="linenumber">74,75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.description.note" datatype="html">
         <source> Iz Open Library, na jeziku na kom je tamo napisan. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">73,75</context>
+          <context context-type="linenumber">76,78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.noDescription" datatype="html">
         <source>Open Library nema opis ove knjige.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">78,80</context>
+          <context context-type="linenumber">81,83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.source" datatype="html">
         <source>Više na Open Library</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">81,82</context>
+          <context context-type="linenumber">84,85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.newTab" datatype="html">
         <source>(otvara se u novoj kartici)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">82,84</context>
+          <context context-type="linenumber">85,87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="bookInfo.note" datatype="html">
         <source> Ovu knjigu još niko ovde nema. U katalog ulazi tek kad je neko stavi na svoju policu. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">88,90</context>
+          <context context-type="linenumber">91,93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shelfActions.own" datatype="html">
         <source> U biblioteku </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">97,99</context>
+          <context context-type="linenumber">100,102</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
@@ -2550,7 +2556,7 @@
         <source> Želim </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-info-dialog.ts</context>
-          <context context-type="linenumber">105,107</context>
+          <context context-type="linenumber">108,110</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/shelf-actions.ts</context>
@@ -3141,11 +3147,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">342</context>
+          <context context-type="linenumber">340</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-form.ts</context>
-          <context context-type="linenumber">270</context>
+          <context context-type="linenumber">271</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/friend-button.ts</context>
@@ -3251,7 +3257,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">181</context>
+          <context context-type="linenumber">183</context>
         </context-group>
       </trans-unit>
       <trans-unit id="book.toast.owned" datatype="html">
@@ -3327,7 +3333,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="catalogue.sub" datatype="html">
-        <source>Sve što čitaoci drže na policama ili žele.</source>
+        <source>Sve što čitaoci drže na policama.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/catalogue.html</context>
           <context context-type="linenumber">5,7</context>
@@ -6282,7 +6288,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">274,276</context>
+          <context context-type="linenumber">279,281</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.title.change" datatype="html">
@@ -6427,14 +6433,14 @@
         <source>Open Library trenutno ne odgovara, pa ostala izdanja ne vidiš.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">219,220</context>
+          <context context-type="linenumber">222,224</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.noMatch" datatype="html">
         <source> Nijedno izdanje ne odgovara. Probaj drugačije ili dodaj svoje. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">231,234</context>
+          <context context-type="linenumber">236,239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.count" datatype="html">
@@ -6445,63 +6451,63 @@
           }" xid="4837667974357204956"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">237,244</context>
+          <context context-type="linenumber">242,249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.later" datatype="html">
         <source> Izaberi izdanje kasnije </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">261,263</context>
+          <context context-type="linenumber">266,268</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.notListed" datatype="html">
         <source>Nema tvog izdanja na listi?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">264,267</context>
+          <context context-type="linenumber">269,272</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.toast.later" datatype="html">
         <source>„<x id="title" equiv-text="book.title"/>“ je na tvojoj polici. Izdanje možeš da izabereš kasnije, na stranici knjige ili u svojoj biblioteci.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">235</context>
+          <context context-type="linenumber">237</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.toast.corrected" datatype="html">
         <source>Podaci o izdanju su ispravljeni.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">255</context>
+          <context context-type="linenumber">257</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.toast.owned" datatype="html">
         <source>Na tvojoj polici: <x id="title" equiv-text="title"/>, <x id="edition" equiv-text="name"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">302</context>
+          <context context-type="linenumber">300</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.error.owned" datatype="html">
         <source>To izdanje već imaš na polici, kao poseban primerak.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">308</context>
+          <context context-type="linenumber">306</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.toast.chosen" datatype="html">
         <source>Izdanje je izabrano: <x id="title" equiv-text="title"/>, <x id="edition" equiv-text="name"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">315</context>
+          <context context-type="linenumber">313</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.toast.changed" datatype="html">
         <source>Tvoj primerak je sada: <x id="title" equiv-text="title"/>, <x id="edition" equiv-text="name"/>. Stanje i ponuda za razmenu ostaju.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-dialog.ts</context>
-          <context context-type="linenumber">316</context>
+          <context context-type="linenumber">314</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.form.shared" datatype="html">
@@ -6669,7 +6675,7 @@
         <source>Ovo izdanje sada ima još neko, pa podatke više ne možeš da menjaš.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/edition-form.ts</context>
-          <context context-type="linenumber">267</context>
+          <context context-type="linenumber">268</context>
         </context-group>
       </trans-unit>
       <trans-unit id="friend.friend" datatype="html">

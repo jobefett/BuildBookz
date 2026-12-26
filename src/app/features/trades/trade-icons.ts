@@ -1,7 +1,7 @@
 import type { LucideIconData } from '@lucide/angular';
 
 // Icons only the trade pages use, as data for `[lucideIcon]`: an icon component would put every
-// icon into the first load (see CLAUDE.md, 2026-12-20).
+// icon into the first load (see CLAUDE.md, "The first load").
 
 export const GIFT_ICON: LucideIconData = {
   name: 'gift',

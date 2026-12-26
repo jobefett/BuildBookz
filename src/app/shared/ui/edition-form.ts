@@ -26,6 +26,7 @@ import {
 import { genreLabel } from '../../core/books/genres';
 import { toIsbn13 } from '../../core/books/isbn';
 import type { NamedEdition } from '../../core/books/lookup-function';
+import { lookupProblem } from '../../core/books/lookup-problem';
 import { injectLang } from '../../core/i18n/locale';
 import { editionSchema } from '../../core/validation/schemas';
 import { errorOf, zodValidator } from '../forms/zod-validator';
@@ -265,9 +266,10 @@ export class EditionForm implements OnInit {
       this.failure.set(
         result?.code === 'not_yours'
           ? $localize`:@@edition.error.shared:Ovo izdanje sada ima još neko, pa podatke više ne možeš da menjaš.`
-          : result?.code === 'unavailable'
-            ? $localize`:@@addBook.error.unavailable:Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.`
-            : $localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`,
+          : lookupProblem(
+              result ?? { code: 'failed' },
+              $localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`,
+            ),
       );
     }
   }

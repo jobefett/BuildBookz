@@ -215,9 +215,14 @@
       <bb-skeleton class="mt-4 block" [rows]="4" />
     } @else if (unavailable()) {
       <p class="bb-notice" data-tone="error">
-        <ng-container i18n="@@edition.unavailable"
-          >Open Library trenutno ne odgovara, pa ostala izdanja ne vidiš.</ng-container
-        >&ngsp;<button
+        @if (tooMany(); as text) {
+          {{ text }}
+        } @else {
+          <ng-container i18n="@@edition.unavailable"
+            >Open Library trenutno ne odgovara, pa ostala izdanja ne vidiš.</ng-container
+          >
+        }
+        &ngsp;<button
           type="button"
           class="bb-link"
           (click)="printedOf.reload()"

@@ -21,6 +21,7 @@ import { LucideBookPlus, LucideLibrary, LucideSearch } from '@lucide/angular';
 import { Books, type FoundBook, LOOKUP_PAGE_SIZE, type LookupHit } from '../../core/books/books';
 import { editionLine, languageName } from '../../core/books/edition-name';
 import { toIsbn13 } from '../../core/books/isbn';
+import { LookupProblem, lookupProblem, tooManyOf } from '../../core/books/lookup-problem';
 import type { ShelfStatus } from '../../core/books/shelf';
 import { shelfLookup } from '../../core/books/shelf-lookup';
 import { pagedResource } from '../../core/data/paged';
@@ -144,13 +145,19 @@ export class AddBook {
     load: (term, page) => this.books.searchCatalogue(term, page),
   });
 
+  /** The reader searched more than one reader may: what the page says in place of results. */
+  protected readonly tooMany = signal<string | null>(null);
   /** Outside sources only from the browser: the server page does not wait for them. */
   protected readonly outside = pagedResource({
     params: () => (this.browser ? this.searchable() : undefined),
     pageSize: LOOKUP_PAGE_SIZE,
     load: async (term, page) => {
       const result = await this.books.lookup(term, this.lang, page.offset / page.limit + 1);
-      if (!result.ok) throw new Error(result.code);
+      if (!result.ok) {
+        const problem = new LookupProblem(result);
+        this.tooMany.set(tooManyOf(problem));
+        throw problem;
+      }
       return { rows: result.value.results, hasMore: result.value.hasMore, total: null };
     },
     refreshes: false,
@@ -401,9 +408,10 @@ export class AddBook {
         return result.value;
       }
       this.toasts.show(
-        result.code === 'unavailable'
-          ? $localize`:@@addBook.error.unavailable:Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.`
-          : $localize`:@@addBook.error.failed:Knjigu nije moguće dodati. Pokušaj ponovo.`,
+        lookupProblem(
+          result,
+          $localize`:@@addBook.error.failed:Knjigu nije moguće dodati. Pokušaj ponovo.`,
+        ),
       );
       return null;
     } finally {

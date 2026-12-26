@@ -67,6 +67,11 @@ Thumbs.db
 /CLAUDE.sr.md
 /PLAN.sr.md
 
+# Full history of decisions and plans; CLAUDE.md and PLAN.md hold the short versions (local only)
+/DECISIONS.local.md
+/PLAN.local.md
+/SERVICES.local.md
+
 # Personal question journal and personal project notes (local only)
 /journal.local.md
 /CLAUDE.local.md

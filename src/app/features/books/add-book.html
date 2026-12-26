@@ -110,6 +110,8 @@
               <h2 id="add-outside" i18n="@@addBook.outside">Izvan našeg sajta</h2>
               @if (!outsideAnswered()) {
                 <p i18n="@@addBook.outside.looking">Tražimo i u Open Library…</p>
+              } @else if (outsideFailed() && tooMany()) {
+                <!-- said below -->
               } @else if ((nothingOutside() && !guesses().length) || outsideFailed()) {
                 <p i18n="@@addBook.outside.looked">Tražili smo i u Open Library.</p>
               } @else if (exact()) {
@@ -151,9 +153,14 @@
             <bb-load-more [list]="outside" />
           } @else if (outsideFailed()) {
             <p class="bb-notice" data-tone="error">
-              <ng-container i18n="@@addBook.error.outside"
-                >Open Library trenutno ne odgovara.</ng-container
-              >&ngsp;<button
+              @if (tooMany(); as text) {
+                {{ text }}
+              } @else {
+                <ng-container i18n="@@addBook.error.outside"
+                  >Open Library trenutno ne odgovara.</ng-container
+                >
+              }
+              &ngsp;<button
                 type="button"
                 class="bb-link"
                 (click)="outside.retry()"
