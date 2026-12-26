@@ -99,7 +99,7 @@ test('a guest sees the statistics and switches between the lists', async ({ page
 });
 
 test('statistics are rendered on the server in English @once', async ({ page }) => {
-  const html = await (await page.request.get('/en/stats?tab=rated')).text();
+  const html = await (await page.request.get('/stats?tab=rated')).text();
   expect(html).toContain('Best rated');
   expect(html).toContain('Only books with at least 2 ratings.');
 });

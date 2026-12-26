@@ -1,8 +1,9 @@
 name: Keep Supabase awake
 
 # Supabase Free pauses a project after 7 days without database activity.
-# Every 3 days this job makes one small real query through the REST API of the production
-# database, and fails when the database does not answer (GitHub then emails a failed run).
+# Every 3 days this job makes one small real query through the REST API of each database, the
+# production one and the one of the previews, and fails when it does not answer (GitHub then
+# emails a failed run).
 # GitHub disables scheduled workflows in a public repository after 60 days without commits;
 # re-enable it on the Actions tab ("Keep Supabase awake" → "Enable workflow").
 
@@ -17,11 +18,24 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      # one database that does not answer must not stop the question to the other
+      fail-fast: false
+      matrix:
+        include:
+          # Public config, not secrets: every page of the site sends these two values to the
+          # browser, and RLS decides what the publishable key may read.
+          - database: production
+            url: https://qdffzxxebepykxwiupbr.supabase.co
+            key: sb_publishable_YgPmcLQNxcg126CQwmtpMg_JgnShMf8
+          # Repository variables: Settings → Secrets and variables → Actions → Variables.
+          - database: preview
+            url: ${{ vars.PREVIEW_SUPABASE_URL }}
+            key: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+    name: ping (${{ matrix.database }})
     env:
-      # Public config, not secrets: every page of the site sends these two values to the browser,
-      # and RLS decides what the publishable key may read.
-      SUPABASE_URL: https://qdffzxxebepykxwiupbr.supabase.co
-      SUPABASE_PUBLISHABLE_KEY: sb_publishable_YgPmcLQNxcg126CQwmtpMg_JgnShMf8
+      SUPABASE_URL: ${{ matrix.url }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ matrix.key }}
     steps:
       - name: Query site_totals
         run: |

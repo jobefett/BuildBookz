@@ -20,7 +20,8 @@
     "serve:ssr:bookz": "node dist/bookz/server/server.mjs",
     "prepare": "husky",
     "test:functions": "vitest run --config vitest.functions.config.mts",
-    "backup:db": "node scripts/backup-db.mjs"
+    "backup:db": "node scripts/backup-db.mjs",
+    "db:preview": "node scripts/preview-db.mjs"
   },
   "private": true,
   "packageManager": "npm@12.2.3",

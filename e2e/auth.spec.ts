@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { openHydrated, signIn } from './support';
+import { confirmationEmail, openHydrated, signIn } from './support';
 
 test('pages for one reader send a guest to sign-in and back @once', async ({ request }) => {
   for (const path of [
@@ -53,4 +53,26 @@ test('wrong password shows an error @once', async ({ page }) => {
   await page.getByLabel('Lozinka', { exact: true }).fill('not-the-password');
   await page.getByRole('button', { name: 'Prijavi se' }).last().click();
   await expect(page.getByText('Pogrešan email ili lozinka.')).toBeVisible();
+});
+
+test('the email speaks the language of the sign-up @once', async ({ page }) => {
+  const username = `mail.${Date.now().toString(36)}`;
+  const email = `${username.replace('.', '')}@example.test`;
+  await openHydrated(page, '/register');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('e2e-password-123');
+  await page.getByRole('button', { name: 'Create account' }).last().click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  const { subject, link } = await confirmationEmail(email);
+  expect(subject).toBe('Confirm your email address');
+  await page.goto(link);
+  await expect(page).toHaveURL(/:4000\/confirm\?token=/);
+});
+
+test('a confirmation link that no longer works leads to sign-in @once', async ({ page }) => {
+  await openHydrated(page, '/auth/callback?next=%2Fsr%2F&token_hash=used-already');
+  await page.getByRole('button', { name: 'Potvrdi adresu' }).click();
+  await expect(page).toHaveURL(/\/sr\/login\?confirmed=failed$/);
+  await expect(page.getByText('Link za potvrdu nije ispravan ili je istekao.')).toBeVisible();
 });

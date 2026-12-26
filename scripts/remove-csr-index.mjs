@@ -9,6 +9,8 @@ import { join, relative } from 'node:path';
 
 const browser = join(import.meta.dirname, '../dist/bookz/browser');
 
+// English is in the root of the folder, the other languages each in their own
+rmSync(join(browser, 'index.csr.html'), { force: true });
 for (const entry of readdirSync(browser, { withFileTypes: true })) {
   if (entry.isDirectory()) rmSync(join(browser, entry.name, 'index.csr.html'), { force: true });
 }

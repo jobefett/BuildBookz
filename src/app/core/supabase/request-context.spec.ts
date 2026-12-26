@@ -3,7 +3,7 @@ import { langPrefix, safeRedirectPath } from './request-context';
 describe('redirect helpers', () => {
   it('only allows paths on this site', () => {
     expect(safeRedirectPath('/sr/', '/')).toBe('/sr/');
-    expect(safeRedirectPath('/en/u/ana', '/')).toBe('/en/u/ana');
+    expect(safeRedirectPath('/u/ana', '/')).toBe('/u/ana');
     expect(safeRedirectPath('/', '/x')).toBe('/');
     for (const bad of [
       '//evil.example',
@@ -22,9 +22,10 @@ describe('redirect helpers', () => {
 
   it('finds the language prefix of a path', () => {
     expect(langPrefix('/sr/')).toBe('/sr');
-    expect(langPrefix('/en/u/ana')).toBe('/en');
-    expect(langPrefix('/en')).toBe('/en');
+    expect(langPrefix('/sr/u/ana')).toBe('/sr');
+    expect(langPrefix('/sr')).toBe('/sr');
+    expect(langPrefix('/u/ana')).toBe('');
     expect(langPrefix('/')).toBe('');
-    expect(langPrefix('/english/')).toBe('');
+    expect(langPrefix('/srpski/')).toBe('');
   });
 });

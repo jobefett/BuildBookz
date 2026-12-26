@@ -64,6 +64,12 @@ export const routes: Routes = [
     title: $localize`:@@title.register:Registracija · BuildBookz`,
   },
   {
+    path: 'confirm',
+    loadComponent: () => import('./features/auth/confirm').then((m) => m.Confirm),
+    data: { noindex: true },
+    title: $localize`:@@title.confirm:Potvrda adrese · BuildBookz`,
+  },
+  {
     path: 'welcome',
     canActivate: [requireMissingUsername],
     data: { noindex: true },

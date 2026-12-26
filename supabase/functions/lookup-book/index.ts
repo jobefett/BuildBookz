@@ -41,7 +41,7 @@ import { wikimedia } from './titles.ts';
  * The site's address, told to Wikidata and Wikipedia as their rules ask. After a move to another
  * domain: change it here and deploy, or set the function's secret SITE_URL.
  */
-const SITE_URL = Deno.env.get('SITE_URL') || 'https://buildbookz.vercel.app';
+const SITE_URL = Deno.env.get('SITE_URL') || 'https://buildbookz.com';
 /** One for the worker, so that a "wait" holds for every request. */
 const askWikimedia = wikimedia(fetch, SITE_URL);
 

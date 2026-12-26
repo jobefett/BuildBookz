@@ -59,7 +59,7 @@ test('book pages are rendered on the server, in both languages @once', async ({ 
   const sr = await (await page.request.get('/sr/books/dune')).text();
   expect(sr).toContain('Frank Herbert');
   expect(sr).toContain('Ko je ima');
-  const en = await (await page.request.get('/en/books/dune')).text();
+  const en = await (await page.request.get('/books/dune')).text();
   expect(en).toContain('Who has it');
   expect(en).toContain('Science fiction');
 });

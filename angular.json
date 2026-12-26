@@ -37,7 +37,7 @@
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": ["localhost", "*.vercel.app"]
+              "allowedHosts": ["localhost", "buildbookz.com", "*.vercel.app"]
             },
             "ssr": {
               "entry": "src/server.ts"
@@ -122,7 +122,7 @@
         "locales": {
           "en": {
             "translation": "src/locale/messages.en.xlf",
-            "subPath": "en"
+            "subPath": ""
           }
         }
       }

@@ -105,7 +105,7 @@ export const requestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('search'),
     query: z.string().trim().min(2).max(200),
-    lang: z.enum(['sr', 'en']).default('sr'),
+    lang: z.enum(['en', 'sr']).default('en'),
     page: z.number().int().min(1).max(MAX_PAGE).default(1),
   }),
   z.object({ action: z.literal('editions'), work: z.string().regex(WORK_ID) }),

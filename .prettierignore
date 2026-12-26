@@ -9,3 +9,4 @@ src/locale/*.xlf
 supabase/.temp
 *.md
 supabase/config.jsonc
+supabase/templates

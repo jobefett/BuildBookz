@@ -6,7 +6,7 @@ import {
   TitleStrategy,
 } from '@angular/router';
 
-import { type AppLang, injectLang } from '../i18n/locale';
+import { APP_LANGS, type AppLang, DEFAULT_LANG, injectLang, langPath } from '../i18n/locale';
 import { isAppRequestContext } from '../supabase/request-context';
 
 export const SITE_NAME = 'BuildBookz';
@@ -64,8 +64,10 @@ export class Seo {
 
   set(page: PageMeta): void {
     const origin = this.origin;
-    const url = (lang: AppLang) => `${origin}/${lang}${this.path}`;
-    const image = page.image?.startsWith('https://') ? page.image : `${origin}/${this.lang}/og.jpg`;
+    const url = (lang: AppLang) => `${origin}${langPath(lang)}${this.path}`;
+    const image = page.image?.startsWith('https://')
+      ? page.image
+      : `${origin}${langPath(this.lang)}/og.jpg`;
     const ownImage = !page.image?.startsWith('https://');
 
     this.title.setTitle(page.title);
@@ -84,10 +86,10 @@ export class Seo {
     this.tag('name', 'twitter:card', ownImage ? 'summary_large_image' : 'summary');
 
     this.link('canonical', null, page.noindex ? null : url(this.lang));
-    for (const lang of ['sr', 'en'] as const) {
+    for (const lang of APP_LANGS) {
       this.link('alternate', lang, page.noindex ? null : url(lang));
     }
-    this.link('alternate', 'x-default', page.noindex ? null : url('sr'));
+    this.link('alternate', 'x-default', page.noindex ? null : url(DEFAULT_LANG));
   }
 
   private tag(attr: 'name' | 'property', key: string, content: string | null): void {
