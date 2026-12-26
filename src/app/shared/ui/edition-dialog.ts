@@ -18,6 +18,7 @@ import { Books, type LookupHit } from '../../core/books/books';
 import { editionName, languageName } from '../../core/books/edition-name';
 import { Editions, type StoredBook } from '../../core/books/editions';
 import type { NamedEdition } from '../../core/books/lookup-function';
+import { LookupProblem, lookupProblem, tooManyOf } from '../../core/books/lookup-problem';
 import { Shelf } from '../../core/books/shelf';
 import { injectLang } from '../../core/i18n/locale';
 import { BookCover, type CoverBook } from './book-cover';
@@ -98,7 +99,7 @@ export class EditionDialog {
     loader: async ({ params }) => {
       if (!params) return [];
       const result = await this.editions.printed(params);
-      if (!result.ok) throw new Error(result.code);
+      if (!result.ok) throw new LookupProblem(result);
       return result.value;
     },
   });
@@ -157,6 +158,7 @@ export class EditionDialog {
     () => this.storyOf.isLoading() || this.printedOf.isLoading(),
   );
   protected readonly unavailable = computed(() => this.printedOf.status() === 'error');
+  protected readonly tooMany = computed(() => tooManyOf(this.printedOf.error()));
 
   protected readonly edited = computed(
     () => this.story()?.editions.find(({ id }) => id === this.data.bookId) ?? null,
@@ -288,11 +290,7 @@ export class EditionDialog {
   private async store(record: string): Promise<StoredBook | null> {
     const result = await this.books.import(record);
     if (result.ok) return result.value;
-    this.error.set(
-      result.code === 'unavailable'
-        ? $localize`:@@addBook.error.unavailable:Izvor knjiga trenutno ne odgovara. Pokušaj kasnije.`
-        : FAILED,
-    );
+    this.error.set(lookupProblem(result, FAILED));
     return null;
   }
 

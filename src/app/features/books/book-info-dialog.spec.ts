@@ -59,4 +59,10 @@ describe('BookInfoDialog', () => {
     expect(el.textContent).toContain('Red Mars');
     expect(el.querySelector('[data-tone=error]')?.textContent).toContain('opis ne vidiš');
   });
+
+  it('says how long to wait when the reader asked too much', async () => {
+    const { el } = await setup({ ok: false, code: 'too_many', edition: null, wait: 120 });
+    const notices = [...el.querySelectorAll('[data-tone=error]')].map((n) => n.textContent);
+    expect(notices).toEqual(['Previše zahteva za kratko vreme. Nastavi za oko 2 min.']);
+  });
 });

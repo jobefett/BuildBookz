@@ -112,6 +112,31 @@ test('adding a book searches our own catalogue first @once', async ({ page }) =>
   await expect(page.getByRole('link', { name: /Na Drini ćuprija/ })).toBeVisible();
 });
 
+test('a reader who searched too much is told how long to wait @once', async ({ page }) => {
+  let limited = true;
+  await page.route('**/functions/v1/lookup-book', (route) =>
+    route.fulfill({
+      status: limited ? 429 : 200,
+      json: limited
+        ? { error: 'too_many', edition: null, wait: 230 }
+        : { results: [], hasMore: false },
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await signIn(page, 'markosf@example.test');
+  await openHydrated(page, '/sr/books/add?q=Dina');
+  // what is on the site is still found
+  await expect(page.getByRole('heading', { name: 'Već u katalogu' })).toBeVisible();
+  const notice = page.getByText('Previše zahteva za kratko vreme. Nastavi za oko 4 min.');
+  await expect(notice).toBeVisible();
+  await expect(page.getByText('Open Library trenutno ne odgovara.')).toHaveCount(0);
+
+  limited = false;
+  await page.getByRole('button', { name: 'Pokušaj ponovo' }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByText('Tražili smo i u Open Library.')).toBeVisible();
+});
+
 test('a reader shelves several books from "Add a book" without leaving the page', async ({
   page,
   isMobile,

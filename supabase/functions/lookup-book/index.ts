@@ -10,11 +10,12 @@
  * POST { action: 'isbn', isbn, book?, work? }      → { match, edition }
  * POST { action: 'add_edition', base, title, … }   → { book: { id, slug } }
  * POST { action: 'edit_edition', book, title, … }  → { book: { id, slug } }
- * An error answers { error: code, edition? }.
+ * An error answers { error: code, edition?, wait? }; `too_many` says how many seconds to wait.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import jpeg from 'npm:jpeg-js@0.4.4';
 
+import { secondsToWait } from './limits.ts';
 import {
   type BookStore,
   type LookupDeps,
@@ -192,6 +193,7 @@ const STATUS: Record<LookupErrorCode, number> = {
   conflict: 409,
   exists: 409,
   other_book: 409,
+  too_many: 429,
 };
 
 Deno.serve(async (request) => {
@@ -210,7 +212,18 @@ Deno.serve(async (request) => {
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json({ error: 'invalid_request' }, 400);
 
-  const deps: LookupDeps = { fetch, wikimedia: askWikimedia, store, decodeJpeg };
+  const deps: LookupDeps = {
+    fetch,
+    wikimedia: askWikimedia,
+    store,
+    decodeJpeg,
+    count: (use) =>
+      secondsToWait(async (kind, rules) => {
+        const { data, error } = await admin.rpc('take_lookup', { reader, kind, rules });
+        if (error) throw error;
+        return data as number;
+      }, use),
+  };
   const asked = parsed.data;
   try {
     switch (asked.action) {
@@ -244,7 +257,8 @@ Deno.serve(async (request) => {
     }
   } catch (error) {
     if (error instanceof LookupError) {
-      return json({ error: error.code, edition: error.edition }, STATUS[error.code]);
+      const { code, edition, wait } = error;
+      return json({ error: code, edition, wait }, STATUS[code]);
     }
     console.error('lookup-book failed', error);
     return json({ error: 'internal' }, 500);

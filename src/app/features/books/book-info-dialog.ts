@@ -5,6 +5,7 @@ import { LucideX } from '@lucide/angular';
 
 import { Books, type LookupHit } from '../../core/books/books';
 import { genreLabel } from '../../core/books/genres';
+import { LookupProblem, tooManyOf } from '../../core/books/lookup-problem';
 import { BookCover, type CoverBook } from '../../shared/ui/book-cover';
 import { Skeleton } from '../../shared/ui/skeleton';
 
@@ -61,6 +62,8 @@ export type BookInfoChoice = 'owned' | 'wishlist' | 'editions';
         }
         @if (previewOf.isLoading()) {
           <bb-skeleton kind="text" [rows]="4" />
+        } @else if (tooMany(); as text) {
+          <p class="bb-notice" data-tone="error">{{ text }}</p>
         } @else if (previewOf.error()) {
           <p class="bb-notice" data-tone="error" i18n="@@bookInfo.unavailable">
             Open Library trenutno ne odgovara, pa opis ne vidiš.
@@ -235,10 +238,11 @@ export class BookInfoDialog {
   protected readonly previewOf = resource({
     loader: async () => {
       const result = await this.books.preview(this.data.hit.id);
-      if (!result.ok) throw new Error(result.code);
+      if (!result.ok) throw new LookupProblem(result);
       return result.value;
     },
   });
+  protected readonly tooMany = computed(() => tooManyOf(this.previewOf.error()));
   protected readonly preview = computed(() =>
     this.previewOf.hasValue() ? this.previewOf.value() : null,
   );
