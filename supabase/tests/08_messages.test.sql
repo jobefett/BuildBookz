@@ -6,7 +6,7 @@
 -- trade, Jelena -> Boban pending trade (one message deleted, one unread), Nikola -> Boban
 -- pending friend request, Ana blocked Nikola.
 begin;
-select plan(57);
+select plan(58);
 
 -- ---------------------------------------------------------------------------
 -- privileges
@@ -23,11 +23,16 @@ select ok(
   'service_role gets no privileges it does not need');
 select ok(
   not has_function_privilege('anon', 'public.can_message(uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.blocked_with(uuid)', 'execute')
   and not has_function_privilege('anon', 'public.my_conversations()', 'execute')
   and not has_function_privilege('anon', 'public.unread_message_count()', 'execute')
   and not has_function_privilege('anon', 'public.mark_conversation_read(uuid)', 'execute'),
   'guests cannot call the message functions');
+select ok(
+  to_regprocedure('public.blocked_with(uuid)') is null
+  and to_regprocedure('private.blocked_with(uuid)') is not null
+  and not has_schema_privilege('anon', 'private', 'usage')
+  and not has_schema_privilege('authenticated', 'private', 'create'),
+  'blocked_with() is for the policies, not for the API');
 select ok(
   not has_function_privilege('authenticated', 'public.notify_reader(uuid, text, jsonb)', 'execute'),
   'readers cannot broadcast through notify_reader()');

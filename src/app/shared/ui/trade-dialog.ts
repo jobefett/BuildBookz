@@ -14,6 +14,8 @@ import { LucideX } from '@lucide/angular';
 
 import type { Condition } from '../../core/books/conditions';
 import { Shelf } from '../../core/books/shelf';
+import { waitOf } from '../../core/data/too-many';
+import { tooManyText } from '../../core/data/too-many-text';
 import { type OwnBook, Trades } from '../../core/social/trades';
 import { TRADE_NOTE_MAX, tradeRequestSchema } from '../../core/validation/schemas';
 import { errorOf, zodValidator } from '../forms/zod-validator';
@@ -177,24 +179,28 @@ type Return = 'book' | 'gift';
 
           @if (failed()) {
             <p class="bb-notice" data-tone="error" role="alert">
-              @switch (data.mode) {
-                @case ('ask') {
-                  <ng-container i18n="@@trade.error"
-                    >Zahtev nije poslat. Možda je knjiga u međuvremenu sklonjena iz razmene ili je
-                    zahtev već poslat. Probaj ponovo za koji trenutak.</ng-container
-                  >
-                }
-                @case ('offer') {
-                  <ng-container i18n="@@trade.offer.error"
-                    >Ponuda nije poslata. Možda je knjiga u međuvremenu sklonjena sa liste želja ili
-                    je ponuda već poslata. Probaj ponovo za koji trenutak.</ng-container
-                  >
-                }
-                @default {
-                  <ng-container i18n="@@trade.answer.error"
-                    >Odgovor nije poslat. Možda je ponuda u međuvremenu povučena. Probaj ponovo za
-                    koji trenutak.</ng-container
-                  >
+              @if (tooMany(); as message) {
+                {{ message }}
+              } @else {
+                @switch (data.mode) {
+                  @case ('ask') {
+                    <ng-container i18n="@@trade.error"
+                      >Zahtev nije poslat. Možda je knjiga u međuvremenu sklonjena iz razmene ili je
+                      zahtev već poslat. Probaj ponovo za koji trenutak.</ng-container
+                    >
+                  }
+                  @case ('offer') {
+                    <ng-container i18n="@@trade.offer.error"
+                      >Ponuda nije poslata. Možda je knjiga u međuvremenu sklonjena sa liste želja
+                      ili je ponuda već poslata. Probaj ponovo za koji trenutak.</ng-container
+                    >
+                  }
+                  @default {
+                    <ng-container i18n="@@trade.answer.error"
+                      >Odgovor nije poslat. Možda je ponuda u međuvremenu povučena. Probaj ponovo za
+                      koji trenutak.</ng-container
+                    >
+                  }
                 }
               }
             </p>
@@ -343,6 +349,8 @@ export class TradeDialog {
   protected readonly missing = signal(false);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  /** Why it failed, when the reader sent too many requests. */
+  protected readonly tooMany = signal<string | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     note: ['', zodValidator(tradeRequestSchema.shape.note)],
@@ -391,7 +399,12 @@ export class TradeDialog {
 
     this.busy.set(true);
     this.failed.set(false);
-    const ok = await this.store(chosen, parsed.data.note).catch(() => false);
+    this.tooMany.set(null);
+    const ok = await this.store(chosen, parsed.data.note).catch((error: unknown) => {
+      const wait = waitOf(error);
+      if (wait !== null) this.tooMany.set(tooManyText(wait));
+      return false;
+    });
     this.busy.set(false);
     if (!ok) {
       this.failed.set(true);

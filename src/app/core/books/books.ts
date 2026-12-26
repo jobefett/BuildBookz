@@ -9,7 +9,29 @@ import { type EditionFacts, editionLine } from './edition-name';
 import { toIsbn13 } from './isbn';
 import { type LookupResult, callLookup } from './lookup-function';
 
-export type Book = Tables<'books'>;
+/** A book on its own page. */
+export type Book = Pick<
+  Tables<'books'>,
+  | 'id'
+  | 'slug'
+  | 'title'
+  | 'work_title'
+  | 'authors'
+  | 'cover_url'
+  | 'cover_c1'
+  | 'cover_c2'
+  | 'drawn'
+  | 'pages'
+  | 'genres'
+  | 'publisher'
+  | 'published_year'
+  | 'first_year'
+  | 'language'
+  | 'isbn13'
+  | 'series'
+  | 'external_source'
+  | 'story_id'
+>;
 
 /** Owners and offers of one edition; wishes and ratings of the book, whichever the edition. */
 export interface BookStats {
@@ -207,6 +229,8 @@ export interface RankedBook extends BookCard {
 
 const READER_COLUMNS = 'id, username, display_name, city, avatar_url';
 const EMPTY_PAGE: Page<never> = { rows: [], hasMore: false, total: 0 };
+const BOOK_COLUMNS =
+  'id, slug, title, work_title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres, publisher, published_year, first_year, language, isbn13, series, external_source, story_id';
 const BASIC_COLUMNS =
   'id, slug, title, authors, cover_url, cover_c1, cover_c2, drawn, pages, genres, avg_rating';
 /** Every edition as an entry of its own. */
@@ -239,7 +263,11 @@ export class Books {
     if (!this.supabase.client) return null;
     return this.supabase.cached(`book.${slug}`, async () => {
       const db = this.supabase.db;
-      const { data: book } = await db.from('books').select('*').eq('slug', slug).maybeSingle();
+      const { data: book } = await db
+        .from('books')
+        .select(BOOK_COLUMNS)
+        .eq('slug', slug)
+        .maybeSingle();
       if (!book) return null;
       const stats = await db.from('book_stats').select('*').eq('book_id', book.id).maybeSingle();
       return {

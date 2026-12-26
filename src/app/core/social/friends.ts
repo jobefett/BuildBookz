@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { Auth } from '../auth/auth';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
+import { throwTooMany } from '../data/too-many';
 import { Supabase } from '../supabase/supabase';
 
 /**
@@ -81,13 +82,14 @@ export class Friends {
     return result;
   }
 
-  /** Sends a request; true when it was stored. */
+  /** Sends a request; true when it was stored. Throws when the reader sent too many. */
   async request(readerId: string): Promise<boolean> {
     const me = this.auth.user()?.id;
     if (!me || me === readerId) return false;
     const { error } = await this.supabase.db
       .from('friendships')
       .insert({ requester_id: me, addressee_id: readerId });
+    throwTooMany(error);
     return !error;
   }
 

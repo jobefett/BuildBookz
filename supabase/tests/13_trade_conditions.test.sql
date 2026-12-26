@@ -82,7 +82,7 @@ select lives_ok(
 
 -- an offer from before conditions existed
 select lives_ok(
-  $$ update public.user_books set read = not read
+  $$ update public.user_books set edition_chosen = not edition_chosen
      where user_id = auth.uid() and book_id = '10000000-0000-4000-8000-000000000004' $$,
   'an old offer without a condition still changes');
 select ok(

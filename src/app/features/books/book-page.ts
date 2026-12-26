@@ -219,6 +219,14 @@ export class BookPage {
     params: () => this.storyId(),
     loader: ({ params }) => this.editions.story(params),
   });
+  /** Whether the reader may correct this edition; asked only about one entered by hand. */
+  protected readonly mayCorrect = resource({
+    params: () => {
+      const book = this.page()?.book;
+      return book?.external_source === 'manual' && this.auth.signedIn() ? book.id : undefined;
+    },
+    loader: ({ params }) => this.editions.mayCorrect(params),
+  });
   /** The book's other editions that readers here have. */
   protected readonly otherEditions = computed(() =>
     (this.storyOf.value()?.editions ?? [])
@@ -552,12 +560,6 @@ export class BookPage {
   protected otherTitle(book: Book): string | null {
     const title = book.work_title;
     return title && plainText(title) !== plainText(book.title) ? title : null;
-  }
-
-  /** The reader entered this edition, and nobody else has it: they may correct it. */
-  protected mayCorrect(book: Book, owners: number): boolean {
-    const me = this.auth.user()?.id;
-    return !!me && book.added_by === me && owners <= (this.entry()?.status === 'owned' ? 1 : 0);
   }
 
   /** "Dodaj u biblioteku" and "Imam je": the dialog asks which edition the reader has. */

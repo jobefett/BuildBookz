@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { Auth } from '../auth/auth';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
+import { throwTooMany } from '../data/too-many';
 import { Supabase } from '../supabase/supabase';
 
 /** One message; a deleted one has no body and a `deleted_at`. */
@@ -78,7 +79,10 @@ export class Messages {
     });
   }
 
-  /** Sends a message; the stored message, or null when the database refused it. */
+  /**
+   * Sends a message; the stored message, or null when the database refused it. Throws when the
+   * reader sent too many.
+   */
   async send(otherId: string, body: string): Promise<Message | null> {
     const me = this.auth.user()?.id;
     const text = body.trim();
@@ -88,6 +92,7 @@ export class Messages {
       .insert({ sender_id: me, recipient_id: otherId, body: text })
       .select(MESSAGE_COLUMNS)
       .single();
+    throwTooMany(error);
     return error || !data ? null : (data as Message);
   }
 

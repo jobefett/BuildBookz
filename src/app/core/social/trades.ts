@@ -4,6 +4,7 @@ import { Auth } from '../auth/auth';
 import { type Condition, toCondition } from '../books/conditions';
 import { editionLine } from '../books/edition-name';
 import { type Page, type PageRequest, rangeOf, toPage } from '../data/paged';
+import { throwTooMany } from '../data/too-many';
 import { Supabase } from '../supabase/supabase';
 import { NONE_WAITING, type TradesWaiting, tradesWaiting } from './trades-waiting';
 
@@ -154,7 +155,7 @@ export class Trades {
 
   /**
    * Asks an owner for a book they offer for trade, with a book in return or as a gift; true when
-   * it was stored.
+   * it was stored. Throws when the reader sent too many.
    */
   async request(input: TradeRequestInput): Promise<boolean> {
     const me = this.auth.user()?.id;
@@ -168,10 +169,14 @@ export class Trades {
       gift: !offered,
       note: input.note?.trim() || null,
     });
+    throwTooMany(error);
     return !error;
   }
 
-  /** The owner offers a book they own to a reader who wishes for it; true when it was stored. */
+  /**
+   * The owner offers a book they own to a reader who wishes for it; true when it was stored.
+   * Throws when the reader sent too many.
+   */
   async offer(requesterId: string, bookId: string, input: TradeOfferInput = {}): Promise<boolean> {
     const me = this.auth.user()?.id;
     if (!me || me === requesterId) return false;
@@ -185,6 +190,7 @@ export class Trades {
       gift,
       note: input.note?.trim() || null,
     });
+    throwTooMany(error);
     return !error;
   }
 

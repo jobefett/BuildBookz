@@ -1,0 +1,33 @@
+# Updates of libraries and GitHub Actions, once a month and in one pull request each. Security
+# updates come on their own, as soon as there is one.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # a new version waits a week, so that a bad release is found before it gets here
+    cooldown:
+      default-days: 7
+    groups:
+      libraries:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # a new major version is a piece of work of its own (Angular: ng update)
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # Angular says which TypeScript it works with
+      - dependency-name: typescript
+        update-types: ['version-update:semver-minor']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

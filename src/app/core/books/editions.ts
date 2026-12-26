@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 
+import { Auth } from '../auth/auth';
 import { Supabase } from '../supabase/supabase';
 import type { ListBook } from './books';
 import type { EditionFacts } from './edition-name';
@@ -80,6 +81,7 @@ const EDITION_COLUMNS =
 @Injectable({ providedIn: 'root' })
 export class Editions {
   private readonly supabase = inject(Supabase);
+  private readonly auth = inject(Auth);
 
   /** The book this edition belongs to with its editions; null for an unknown id. */
   async storyOf(bookId: string): Promise<Story | null> {
@@ -90,6 +92,16 @@ export class Editions {
       .eq('id', bookId)
       .maybeSingle();
     return data ? this.story(data.story_id) : null;
+  }
+
+  /** The signed-in reader entered this edition by hand and nobody else has it: they may correct it. */
+  async mayCorrect(bookId: string): Promise<boolean> {
+    const me = this.auth.user()?.id;
+    if (!me || !this.supabase.client) return false;
+    return this.supabase.cached(`mayCorrect.${me}.${bookId}`, async () => {
+      const { data } = await this.supabase.db.rpc('can_correct_edition', { book: bookId });
+      return data === true;
+    });
   }
 
   async story(storyId: string): Promise<Story | null> {
