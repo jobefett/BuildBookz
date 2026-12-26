@@ -54,10 +54,9 @@ select is(
 -- ---------------------------------------------------------------------------
 select is(
   (select count(*)::int from public.shelf_genre_counts c
-   where (c.owned_count, c.read_count, c.wish_count, c.trade_count) is distinct from (
+   where (c.owned_count, c.wish_count, c.trade_count) is distinct from (
      select (
        count(*) filter (where e.status = 'owned')::int,
-       count(*) filter (where e.read)::int,
        count(*) filter (where e.status = 'wishlist')::int,
        count(*) filter (where e.available_for_trade)::int)
      from public.shelf_entries e where e.user_id = c.user_id and c.genre = any(e.genres))),

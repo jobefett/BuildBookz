@@ -137,6 +137,30 @@ test('what was written to one reader does not stay for the next one @once', asyn
   await expect(page.getByRole('heading', { name: MARKO.name })).toBeVisible();
 });
 
+test('a reader who wrote too much is told when to go on, and keeps the text @once', async ({
+  page,
+}) => {
+  await signIn(page, BOBAN.email);
+  await openHydrated(page, `/sr/messages/${MARKO.username}`);
+  // what the database answers past its limit (pgTAP counts up to it)
+  await page.route('**/rest/v1/messages*', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 429,
+          json: { code: 'PT429', message: 'too_many', details: '600', hint: null },
+          headers: { 'access-control-allow-origin': '*' },
+        })
+      : route.continue(),
+  );
+  const box = page.getByRole('textbox', { name: `Poruka za ${MARKO.name}` });
+  await box.fill('Još jedna');
+  await box.press('Enter');
+  await expect(
+    page.getByText('Previše poruka za kratko vreme. Nastavi za oko 10 min.'),
+  ).toBeVisible();
+  await expect(box).toHaveValue('Još jedna');
+});
+
 test('readers without a friendship or a trade request cannot write @once', async ({ page }) => {
   await signIn(page, MILICA.email);
   await openHydrated(page, `/sr/u/${BOBAN.username}`);

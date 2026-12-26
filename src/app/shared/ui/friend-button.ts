@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 import { Dialog } from '@angular/cdk/dialog';
 
 import { Auth } from '../../core/auth/auth';
+import { waitOf } from '../../core/data/too-many';
+import { tooManyText } from '../../core/data/too-many-text';
 import { Badges } from '../../core/social/badges';
 import { Friends, type Relation } from '../../core/social/friends';
 import { ConfirmDialog, type ConfirmData } from './confirm-dialog';
@@ -151,12 +153,17 @@ export class FriendButton {
     }
     this.busy.set(true);
     try {
-      if (await action().catch(() => false)) {
+      const done = await action().catch((error: unknown) => waitOf(error) ?? false);
+      if (done === true) {
         this.changed.emit(next);
         this.toasts.show(message);
         this.badges.refresh();
       } else {
-        this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
+        this.toasts.show(
+          done === false
+            ? $localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`
+            : tooManyText(done),
+        );
       }
     } finally {
       this.busy.set(false);

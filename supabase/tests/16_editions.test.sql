@@ -2,7 +2,7 @@
 -- description belong to each edition. The seed has two editions of Dune: 'dune' (Serbian; Boban,
 -- Ana and Marko) and 'dune-1978' (English; Milica). The tests add a third one, 'dune-ace'.
 begin;
-select plan(60);
+select plan(63);
 
 create function pg_temp.act_as(name text) returns void language plpgsql as $$
 begin
@@ -135,7 +135,7 @@ select ok(
   and not has_function_privilege('anon', 'public.shelf_statuses(uuid[])', 'execute'),
   'only signed-in readers change editions and ask for statuses');
 create temporary table before_change as
-  select condition, available_for_trade, notes, read, created_at from public.user_books
+  select condition, available_for_trade, created_at from public.user_books
   where user_id = pg_temp.reader('ana.cita') and book_id = pg_temp.book('dune');
 grant select on before_change to authenticated;
 
@@ -153,9 +153,9 @@ select lives_ok($$ select public.change_edition(pg_temp.book('dune'), pg_temp.bo
   'ana.cita changes the edition of her copy');
 select is(pg_temp.shelf('ana.cita'), array['dune-1978 owned'], 'the copy moved');
 select results_eq(
-  $$ select condition, available_for_trade, notes, read, created_at from public.user_books
+  $$ select condition, available_for_trade, created_at from public.user_books
      where user_id = auth.uid() and book_id = pg_temp.book('dune-1978') $$,
-  $$ select * from before_change $$, 'with its condition, offer, notes and date');
+  $$ select * from before_change $$, 'with its condition, offer and date');
 select is((select b.slug from public.reviews r join public.books b on b.id = r.book_id
    where r.user_id = auth.uid() and r.story_id = pg_temp.book('dune')), 'dune-1978',
   'the review follows the copy');
@@ -257,6 +257,18 @@ select is(public.may_correct_edition(pg_temp.book('dune-mine'), pg_temp.reader('
   'another reader may not');
 select is(public.may_correct_edition(pg_temp.book('dune-1978'), pg_temp.reader('milica')), false,
   'editions from a source are not corrected');
+reset role;
+set local role authenticated;
+select pg_temp.act_as('milica');
+select is(public.can_correct_edition(pg_temp.book('dune-mine')), true,
+  'a reader asks about an edition they entered');
+select is(public.can_correct_edition(pg_temp.book('dune-1978')), false,
+  'and about one from a source');
+select pg_temp.act_as('boban');
+select is(public.can_correct_edition(pg_temp.book('dune-mine')), false,
+  'the answer is about the reader who asks');
+reset role;
+set local role service_role;
 select lives_ok(
   $$ insert into public.title_lookups (title, original_title, author) values ('dina', 'Dune', 'Frank Herbert') $$,
   'lookup-book remembers a Serbian title');
@@ -276,6 +288,7 @@ select is(public.may_correct_edition(pg_temp.book('dune-mine'), pg_temp.reader('
   'nor once another reader has it');
 select ok(
   not has_function_privilege('authenticated', 'public.may_correct_edition(uuid, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.can_correct_edition(uuid)', 'execute')
   and not has_table_privilege('authenticated', 'public.title_lookups', 'select')
   and not has_table_privilege('anon', 'public.title_lookups', 'select')
   and not has_table_privilege('authenticated', 'public.books', 'insert')

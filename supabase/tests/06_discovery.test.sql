@@ -8,13 +8,12 @@ select is(
   (select count(*)::int from public.reader_cards), 6,
   'a guest reads reader_cards (every seeded reader)');
 select is(
-  (select array[book_count, owned_count, wishlist_count, read_count, trade_count, review_count]
+  (select array[book_count, owned_count, wishlist_count, trade_count, review_count]
    from public.reader_cards where username = 'boban'),
   (select array[
      (select count(*)::int from public.user_books where user_id = '00000000-0000-4000-8000-000000000001'),
      (select count(*)::int from public.user_books where user_id = '00000000-0000-4000-8000-000000000001' and status = 'owned'),
      (select count(*)::int from public.user_books where user_id = '00000000-0000-4000-8000-000000000001' and status = 'wishlist'),
-     (select count(*)::int from public.user_books where user_id = '00000000-0000-4000-8000-000000000001' and read),
      (select count(*)::int from public.user_books where user_id = '00000000-0000-4000-8000-000000000001' and available_for_trade),
      (select count(*)::int from public.reviews where user_id = '00000000-0000-4000-8000-000000000001' and body is not null)
    ]),
@@ -34,8 +33,8 @@ select set_eq(
 reset role;
 
 -- a reader without a username is not listed
-insert into auth.users (id, aud, role, email, raw_user_meta_data)
-values ('00000000-0000-4000-8000-0000000000aa', 'authenticated', 'authenticated', 'nousername@example.test', '{}');
+insert into auth.users (id, email_confirmed_at, aud, role, email, raw_user_meta_data)
+values ('00000000-0000-4000-8000-0000000000aa', now(), 'authenticated', 'authenticated', 'nousername@example.test', '{}');
 select is(
   (select count(*)::int from public.reader_cards where id = '00000000-0000-4000-8000-0000000000aa'), 0,
   'readers without a username are not in reader_cards');
@@ -113,10 +112,10 @@ select is(
 reset role;
 
 -- the score: identical shelves and ratings give confidence * 1
-insert into auth.users (id, aud, role, email, raw_user_meta_data)
+insert into auth.users (id, email_confirmed_at, aud, role, email, raw_user_meta_data)
 values
-  ('00000000-0000-4000-8000-0000000000b1', 'authenticated', 'authenticated', 'twin1@example.test', '{"username":"twin_one"}'),
-  ('00000000-0000-4000-8000-0000000000b2', 'authenticated', 'authenticated', 'twin2@example.test', '{"username":"twin_two"}');
+  ('00000000-0000-4000-8000-0000000000b1', now(), 'authenticated', 'authenticated', 'twin1@example.test', '{"username":"twin_one"}'),
+  ('00000000-0000-4000-8000-0000000000b2', now(), 'authenticated', 'authenticated', 'twin2@example.test', '{"username":"twin_two"}');
 insert into public.user_books (user_id, book_id, status) values
   ('00000000-0000-4000-8000-0000000000b1', '10000000-0000-4000-8000-000000000013', 'owned'),
   ('00000000-0000-4000-8000-0000000000b2', '10000000-0000-4000-8000-000000000013', 'owned');

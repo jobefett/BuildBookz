@@ -94,7 +94,7 @@
                   <ng-container i18n="@@edition.title.look">Sva izdanja</ng-container>
                 </button>
               }
-              @if (mayCorrect(book, page.stats.owner_count)) {
+              @if (mayCorrect.value()) {
                 <button
                   type="button"
                   class="bb-link"
@@ -103,7 +103,7 @@
                 >
                   Ispravi podatke
                 </button>
-              } @else if (book.external_source === 'manual') {
+              } @else if (book.external_source === 'manual' && !mayCorrect.isLoading()) {
                 <span i18n="@@book.editionByReader">Podatke o ovom izdanju uneo je čitalac.</span>
               }
             </div>

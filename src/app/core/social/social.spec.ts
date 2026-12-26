@@ -72,6 +72,14 @@ describe('Friends', () => {
     expect(await friends.request('me')).toBe(false);
   });
 
+  it('tells a page that the reader sent too many requests', async () => {
+    const refusal = { code: 'PT429', details: '600' };
+    const { friends, trades } = setup({ error: refusal });
+    await expect(friends.request('a')).rejects.toBe(refusal);
+    await expect(trades.request({ ownerId: 'o', bookId: 'b', gift: true })).rejects.toBe(refusal);
+    await expect(trades.offer('r', 'b', { gift: true })).rejects.toBe(refusal);
+  });
+
   it('accepts only a request addressed to the signed-in reader', async () => {
     const { friends, calls } = setup({ error: null, count: 1 });
     expect(await friends.accept('a')).toBe(true);

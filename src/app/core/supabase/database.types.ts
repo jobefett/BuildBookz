@@ -988,7 +988,6 @@ export type Database = {
           display_name: string;
           id: string;
           owned_count: number | null;
-          read_count: number | null;
           review_count: number | null;
           search_text: string | null;
           trade_count: number | null;
@@ -1017,7 +1016,6 @@ export type Database = {
           published_year: number | null;
           publisher: string | null;
           rating: number | null;
-          read: boolean;
           search_vector: unknown;
           slug: string;
           status: string;
@@ -1081,7 +1079,6 @@ export type Database = {
         Row: {
           genre: string | null;
           owned_count: number | null;
-          read_count: number | null;
           trade_count: number | null;
           user_id: string;
           wish_count: number | null;
@@ -1297,9 +1294,9 @@ export type Database = {
       };
     };
     Functions: {
-      blocked_with: { Args: { other: string }; Returns: boolean };
       book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
       book_match_key: { Args: { author: string; title: string }; Returns: string };
+      can_correct_edition: { Args: { book: string }; Returns: boolean };
       can_message: { Args: { other: string }; Returns: boolean };
       change_edition: { Args: { from_book: string; to_book: string }; Returns: undefined };
       complete_trade: { Args: { trade: string }; Returns: string };

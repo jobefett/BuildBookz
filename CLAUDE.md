@@ -68,15 +68,19 @@ scripts/            backup, images, removing HTML from the browser build
 
 - **RLS is enabled on every table.** Profiles, shelves, reviews and books are public to read (`anon`); writing only when `auth.uid() = user_id`. `books` is written only by the Edge Function (service role). Friendships, trades, contacts and messages are readable only by the readers they concern.
 - Every migration **grants explicitly**, column by column where a client writes, also to `service_role`. Views are `security_invoker`. A `security definer` function has `set search_path = ''`, answers only about the caller, and is not executable by `anon`.
+- **A reader is an account with a confirmed email address**: the profile is made at the confirmation (`handle_new_user()`), so whatever starts from `profiles` shows readers only. A test that makes a reader sets `email_confirmed_at`.
+- **`books` and `user_books` are read by column**: `select('*')` is refused, and a new column needs its own `grant select`.
+- Functions for policies, triggers and jobs (`pg_cron`) live in the schema `private`, which the API does not expose.
+- **What a reader sends to others is counted** (trigger `private.limit_writes`, avatars by their policy). The answer past a limit is `PT429` with the seconds to wait: services pass it on with `throwTooMany()`, pages say it with `tooManyText()` (`core/data/`). A new table for writing to others gets the trigger too.
 - Every policy, grant or trigger change gets a pgTAP test in `supabase/tests/`.
-- The schema changes **only** through migrations, never by hand in the dashboard. Order of going live: migration, then the Edge Function, then the merge.
+- The schema changes **only** through migrations, never by hand in the dashboard. Order of going live: migration, then the Edge Function, then the merge; a migration that takes away what the live code reads goes after the merge.
 - Secrets (`service_role`, any API key) never go into frontend code or git; every `.env*` file except `.env.example` is ignored.
 - **`lookup-book`** never trusts data about a book from the browser: it takes an ID and fetches the record itself. Every question to an outside source and every write is counted (`limits.ts`, `take_lookup()`); what the site already has is not.
 - **Content Security Policy:** nonce per response, hashes for the fixed inline scripts (`core/security/headers.ts`). After an Angular update the unit tests and `e2e/security.spec.ts` show the new hashes. Zod runs `jitless`, because it would otherwise need `eval`.
 
 ## Data model
 
-`profiles` · `books` (one row per **edition**; `story_id` joins the editions of a book) · `user_books` (`owned` | `wishlist`, condition, offered for trade) · `reviews` (1–5, one per reader and book, whichever the edition) · `friendships` · `trade_requests` · `trade_contacts` · `messages` · `conversation_reads` · `blocks` · `title_lookups` (which book a title in another language belongs to) and `lookup_usage` (how much a reader asked of `lookup-book`), both service role only. Views and functions for reading (`book_cards`, `shelf_entries`, `reader_cards`, `trade_board`, `trade_cards`, `friends_feed()`, `similar_readers()`, …) are described in the migrations.
+`profiles` · `books` (one row per **edition**; `story_id` joins the editions of a book) · `user_books` (`owned` | `wishlist`, condition, offered for trade) · `reviews` (1–5, one per reader and book, whichever the edition) · `friendships` · `trade_requests` · `trade_contacts` · `messages` · `conversation_reads` · `blocks` · `title_lookups` (which book a title in another language belongs to) and `lookup_usage` (how much a reader asked of `lookup-book` and sent to others), both service role only. Views and functions for reading (`book_cards`, `shelf_entries`, `reader_cards`, `trade_board`, `trade_cards`, `friends_feed()`, `similar_readers()`, …) are described in the migrations.
 
 ## Commands
 
@@ -104,6 +108,7 @@ Local accounts come from the seed: `<username without dot and _>@example.test`, 
 - E2E tests that type right after loading a page use `openHydrated()`; tests that sign in must not use `ana.cita` (`auth.spec` signs her out everywhere).
 - Browser tests answer for the Edge Function with `stubLookup()` (`e2e/support.ts`).
 - After a merge CI does not check the same code again (job `tested`).
+- GitHub Actions are named by commit, with the version in a comment; Dependabot proposes updates once a month.
 - The rules for `main` ask for the jobs `tested`, `check` and `database`. Renaming one in `ci.yml` blocks every PR until the rules on GitHub name it too.
 
 ## Main decisions
@@ -126,3 +131,5 @@ Local accounts come from the seed: `<username without dot and _>@example.test`, 
 | 2026-12-22 | A title in another language is found by general steps (Wikidata, then Wikipedia, each checked in Open Library), never by a list of titles in the code. |
 | 2026-12-24 | `lookup-book` has limits per reader and, for what it stores, for the whole site. They leave room for a large collection entered in one go; reading goes on when the counter fails, writing does not. |
 | 2026-12-26 | The SSR server runs in Frankfurt (`regions` in `vercel.json`), next to the database. The code is under the MIT licence. |
+| 2026-12-26 | A profile is made when the email address is confirmed; a username is not reserved before that, and an account not confirmed in 30 days is deleted. |
+| 2026-12-26 | One reader sends at most 200 messages an hour (1000 a day), 30 friend requests and 30 trade requests (100 a day each), and keeps 5 avatar files. |

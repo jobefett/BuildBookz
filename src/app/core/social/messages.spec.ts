@@ -77,6 +77,12 @@ describe('Messages', () => {
     expect(await messages.send('stranger', 'Zdravo')).toBeNull();
   });
 
+  it('tells a page that the reader sent too many', async () => {
+    const refusal = { code: 'PT429', details: '60' };
+    const { messages } = setup({ data: null, error: refusal });
+    await expect(messages.send('other', 'Zdravo')).rejects.toBe(refusal);
+  });
+
   it('reads one conversation in both directions, newest first', async () => {
     const { messages, calls } = setup({ data: [message('m2', 'other', 2)], error: null });
     const page = await messages.thread('other', { offset: 0, limit: 30 });

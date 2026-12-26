@@ -47,23 +47,23 @@ select throws_ok(
   $$ insert into public.books (slug, title, isbn13) values ('test-book', 'Test', '12345') $$,
   '23514', null, 'isbn13 has exactly 13 digits');
 
--- new auth user -> profile (username from metadata when valid and free)
-insert into auth.users (id, email, raw_user_meta_data)
-values ('20000000-0000-4000-8000-000000000001', 'new@example.test', '{"username":"Nova.Citateljka","display_name":"Nova"}');
+-- confirmed account -> profile (username from metadata when valid and free)
+insert into auth.users (id, email_confirmed_at, email, raw_user_meta_data)
+values ('20000000-0000-4000-8000-000000000001', now(), 'new@example.test', '{"username":"Nova.Citateljka","display_name":"Nova"}');
 select results_eq(
   $$ select username, display_name from public.profiles where id = '20000000-0000-4000-8000-000000000001' $$,
   $$ values ('nova.citateljka'::text, 'Nova'::text) $$,
-  'sign-up creates a profile with the lowercased username');
+  'a confirmed account gets a profile with the lowercased username');
 
-insert into auth.users (id, email, raw_user_meta_data)
-values ('20000000-0000-4000-8000-000000000002', 'taken@example.test', '{"username":"boban"}');
+insert into auth.users (id, email_confirmed_at, email, raw_user_meta_data)
+values ('20000000-0000-4000-8000-000000000002', now(), 'taken@example.test', '{"username":"boban"}');
 select results_eq(
   $$ select username, display_name from public.profiles where id = '20000000-0000-4000-8000-000000000002' $$,
   $$ values (null::text, ''::text) $$,
   'a taken username is left empty and the name never comes from the e-mail');
 
-insert into auth.users (id, email, raw_user_meta_data)
-values ('20000000-0000-4000-8000-000000000003', 'secret.name@example.test', '{"username":"free.name"}');
+insert into auth.users (id, email_confirmed_at, email, raw_user_meta_data)
+values ('20000000-0000-4000-8000-000000000003', now(), 'secret.name@example.test', '{"username":"free.name"}');
 select results_eq(
   $$ select username, display_name from public.profiles where id = '20000000-0000-4000-8000-000000000003' $$,
   $$ values ('free.name'::text, 'free.name'::text) $$,
@@ -98,11 +98,12 @@ select is(
   (select count(*)::int from public.books),
   'book_stats has one row per book, also for books nobody owns');
 
--- every auth user has a profile (the trigger creates it; a backfill migration restored lost ones)
+-- every confirmed account has a profile (the trigger creates it; a backfill migration restored lost ones)
 select is(
-  (select count(*) from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id)),
+  (select count(*) from auth.users u where u.email_confirmed_at is not null
+    and not exists (select 1 from public.profiles p where p.id = u.id)),
   0::bigint,
-  'every auth user has a profile');
+  'every confirmed account has a profile');
 
 select * from finish();
 rollback;

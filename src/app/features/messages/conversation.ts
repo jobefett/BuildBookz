@@ -21,6 +21,8 @@ import { Dialog } from '@angular/cdk/dialog';
 
 import { Auth } from '../../core/auth/auth';
 import { pagedResource } from '../../core/data/paged';
+import { waitOf } from '../../core/data/too-many';
+import { tooManyMessagesText } from '../../core/data/too-many-text';
 import { Profiles } from '../../core/profiles/profiles';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { Badges } from '../../core/social/badges';
@@ -226,8 +228,11 @@ export class Conversation {
     if (this.text.invalid) return;
     this.sending.set(true);
     try {
-      const sent = await this.messages.send(id, this.text.value).catch(() => null);
-      if (sent) {
+      const sent = await this.messages.send(id, this.text.value).catch(waitOf);
+      if (typeof sent === 'number') {
+        // the text stays in the box
+        this.toasts.show(tooManyMessagesText(sent));
+      } else if (sent) {
         this.add(sent);
         this.text.reset('');
         this.tried.set(false);

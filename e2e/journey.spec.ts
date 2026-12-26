@@ -26,9 +26,12 @@ test('a new reader signs up, adds a book and rates it; a guest finds it all @onc
     await page.getByLabel('Lozinka', { exact: true }).fill('e2e-password-123');
     await page.getByRole('button', { name: 'Napravi nalog' }).last().click();
     await expect(page.getByRole('heading', { name: 'Proveri email' })).toBeVisible();
+    // a reader is there once the address is confirmed
+    expect((await page.request.get(`/sr/u/${username}`)).status()).toBe(404);
     await page.goto(await confirmationLink(email));
     await expect(page).toHaveURL(/\/sr\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(typed);
+    expect((await page.request.get(`/sr/u/${username}`)).status()).toBe(200);
   });
 
   await test.step('the shelf is empty, so the quick guide is offered, once', async () => {
@@ -53,6 +56,14 @@ test('a new reader signs up, adds a book and rates it; a guest finds it all @onc
     await page.getByRole('button', { name: 'Uredi profil' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Grad').fill('Novi Sad');
+    // more pictures in a row than the folder has room for: each one takes the place of the last
+    const picture = dialog.locator('bb-avatar img');
+    for (let change = 0, shown = ''; change < 7; change++) {
+      await dialog.locator('input[type=file]').setInputFiles('public/apple-touch-icon.png');
+      await expect(picture).toHaveAttribute('src', /\/avatars\/.+\.webp$/);
+      if (shown) await expect(picture).not.toHaveAttribute('src', shown);
+      shown = (await picture.getAttribute('src')) ?? '';
+    }
     await dialog.getByRole('button', { name: 'Sačuvaj' }).click();
     await expect(page.getByText('Profil je sačuvan.')).toBeVisible();
     await page.reload();

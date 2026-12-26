@@ -59,32 +59,40 @@ export class Profiles {
 
     const path = `${user.id}/${Date.now()}.webp`;
     const storage = this.supabase.db.storage.from(AVATAR_BUCKET);
-    const { error } = await storage.upload(path, image, {
-      contentType: 'image/webp',
-      cacheControl: '31536000',
-    });
+    const upload = () =>
+      storage.upload(path, image, { contentType: 'image/webp', cacheControl: '31536000' });
+    let { error } = await upload();
+    const current = this.auth.profile();
+    if (error && current) {
+      // the folder has room for a few files (a database rule): interrupted changes may fill it
+      await this.keepAvatar(user.id, current.avatar_url);
+      ({ error } = await upload());
+    }
     if (error) return { ok: false, code: 'failed' };
 
-    const previous = this.auth.profile()?.avatar_url ?? null;
     const result = await this.update({ avatar_url: this.supabase.publicUrl(AVATAR_BUCKET, path) });
     if (!result.ok) {
       await storage.remove([path]);
       return result;
     }
-    const previousPath = previous?.split(`/object/public/${AVATAR_BUCKET}/`)[1];
-    if (previousPath?.startsWith(`${user.id}/`)) await storage.remove([previousPath]);
+    await this.keepAvatar(user.id, result.profile.avatar_url);
     return result;
   }
 
   async removeAvatar(): Promise<SaveResult> {
-    const user = this.auth.user();
-    const previous = this.auth.profile()?.avatar_url;
     const result = await this.update({ avatar_url: null });
-    const previousPath = previous?.split(`/object/public/${AVATAR_BUCKET}/`)[1];
-    if (result.ok && user && previousPath?.startsWith(`${user.id}/`)) {
-      await this.supabase.db.storage.from(AVATAR_BUCKET).remove([previousPath]);
-    }
+    if (result.ok) await this.keepAvatar(result.profile.id, null);
     return result;
+  }
+
+  /** Removes every file of the reader's folder but the picture with this address. */
+  private async keepAvatar(userId: string, url: string | null): Promise<void> {
+    const storage = this.supabase.db.storage.from(AVATAR_BUCKET);
+    const { data } = await storage.list(userId);
+    const others = (data ?? [])
+      .map((file) => `${userId}/${file.name}`)
+      .filter((path) => !url?.endsWith(`/${AVATAR_BUCKET}/${path}`));
+    if (others.length) await storage.remove(others);
   }
 
   private async update(

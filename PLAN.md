@@ -22,6 +22,7 @@ Stack, conventions and the main decisions are in [CLAUDE.md](CLAUDE.md).
 | 11. Redesign | "Čitaonica": covers in 3D, a shelf of spines, three palettes, swap tickets | 2026-12-20 |
 | Feedback round | Quick guide, trades with an explicit gift, own trades apart from all trades, editions, titles in other languages, drawn covers | 2026-12-23 |
 | 12. Care for the catalogue | A fair share of `lookup-book` for every reader, the server next to the database, MIT licence | 2026-12-26 |
+| 13. Care for the readers | A profile that comes with the confirmed email, a fair share of messages and requests, security policy, monthly library updates | 2026-12-26 |
 
 ## Next
 
