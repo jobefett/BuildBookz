@@ -282,13 +282,13 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // In the language of the sign-up. The hosted project has its own copy of both.
+      "template": {
+        "confirmation": {
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"sr\" }}Potvrdi email adresu{{ else }}Confirm your email address{{ end }}",
+          "content_path": "./supabase/templates/confirmation.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

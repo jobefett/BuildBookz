@@ -62,7 +62,7 @@ test('the email confirmation link never redirects to another site @once', async 
 
 test('a guest browses without CSP violations @once', async ({ page }) => {
   const csp = await watchCsp(page);
-  for (const url of ['/sr/', '/sr/books/dune', '/en/search?q=dune', '/sr/u/boban', '/sr/books']) {
+  for (const url of ['/sr/', '/sr/books/dune', '/search?q=dune', '/sr/u/boban', '/sr/books']) {
     await openHydrated(page, url);
     await csp.check();
   }

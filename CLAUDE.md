@@ -60,7 +60,8 @@ scripts/            backup, images, removing HTML from the browser build
 
 ## i18n
 
-- Languages `sr` (source, default) and `en`; the language is in the URL: `/sr/...`, `/en/...`.
+- Languages: `en`, the **default** (also `x-default` and emails), and `sr`, the language the texts are written in and translated from. The URL says the language: **English has no prefix** (`/books/dune`), Serbian has `/sr` (`/sr/books/dune`); `/en/...` leads to the address without it. Build addresses with `langPath()` (`core/i18n/locale.ts`), never by hand.
+- A language picked in the menu is kept in the cookie `bb-lang`, and only the address `/` follows it (`server.ts`). Every other address opens in the language it names.
 - **Every** user-visible string goes through an `i18n` attribute or `$localize` with a meaningful ID (`@@home.hero.title`).
 - After changing strings: `npm run extract-i18n`, then fill in `messages.en.xlf` by hand.
 
@@ -73,6 +74,8 @@ scripts/            backup, images, removing HTML from the browser build
 - Functions for policies, triggers and jobs (`pg_cron`) live in the schema `private`, which the API does not expose.
 - **What a reader sends to others is counted** (trigger `private.limit_writes`, avatars by their policy). The answer past a limit is `PT429` with the seconds to wait: services pass it on with `throwTooMany()`, pages say it with `tooManyText()` (`core/data/`). A new table for writing to others gets the trigger too.
 - Every policy, grant or trigger change gets a pgTAP test in `supabase/tests/`.
+- **Emails** are `supabase/templates/` with the subject in `config.jsonc`, one file for both languages (`lang` from the sign-up). They never show what a reader typed. The hosted project has its own copy, changed together with the file.
+- **Previews have their own database** with the mock data (`npm run db:preview`), never the production one.
 - The schema changes **only** through migrations, never by hand in the dashboard. Order of going live: migration, then the Edge Function, then the merge; a migration that takes away what the live code reads goes after the merge.
 - Secrets (`service_role`, any API key) never go into frontend code or git; every `.env*` file except `.env.example` is ignored.
 - **`lookup-book`** never trusts data about a book from the browser: it takes an ID and fetches the record itself. Every question to an outside source and every write is counted (`limits.ts`, `take_lookup()`); what the site already has is not.
@@ -90,13 +93,14 @@ scripts/            backup, images, removing HTML from the browser build
 | Lint / format / types | `npm run lint` · `npm run format:check` (`npm run format` fixes) · `npm run typecheck` |
 | Unit tests (Vitest) | `npm test` = Angular tests + `npm run test:functions` (the Edge Function's modules on Node) |
 | E2E (Playwright) | `npm run build`, then `npm run e2e` (server on :4000). Before another full local run: `npx supabase db reset`. On a busy machine: `--workers=4` |
-| Build | `npm run build` → `dist/bookz/browser/{sr,en}` + `dist/bookz/server`; the browser build must contain no HTML |
-| Built app in the preview | configuration `ssr` in `.claude/launch.json` (http://localhost:4000/sr/, /en/) |
+| Build | `npm run build` → `dist/bookz/browser` (English in its root, Serbian in `sr/`) + `dist/bookz/server`; the browser build must contain no HTML |
+| Built app in the preview | configuration `ssr` in `.claude/launch.json` (http://localhost:4000/ and /sr/) |
 | i18n | `npm run extract-i18n` → `messages.sr.xlf` |
 | Local Supabase | `npx supabase start` / `status` / `db reset` (migrations + seed) / `stop`; Studio http://127.0.0.1:54323, emails (Mailpit) http://127.0.0.1:54324 |
 | Database tests | `npx supabase test db` · `npx supabase db lint` (not at the same time) |
 | Types from the schema | `npm run gen:types` after every migration |
 | Cloud Supabase | The CLI targets the **local** stack; cloud needs `--remote`, e.g. `npx supabase db push --remote`. Function: `npx supabase functions deploy lookup-book`; its logs: `npx supabase logs --remote --service functions` |
+| Database of the previews | `npm run db:preview` when a PR opens: makes `buildbookz-preview` again from the migrations and the seed, and deploys its `lookup-book`. The password of its readers is in `.env.preview.local` |
 | Database backup | `npm run backup:db` (cloud) or `-- --local`; the restore order is in `scripts/backup-db.mjs` |
 | Images | `node scripts/make-images.mjs` (link preview, icons) |
 
@@ -133,3 +137,6 @@ Local accounts come from the seed: `<username without dot and _>@example.test`, 
 | 2026-12-26 | The SSR server runs in Frankfurt (`regions` in `vercel.json`), next to the database. The code is under the MIT licence. |
 | 2026-12-26 | A profile is made when the email address is confirmed; a username is not reserved before that, and an account not confirmed in 30 days is deleted. |
 | 2026-12-26 | One reader sends at most 200 messages an hour (1000 a day), 30 friend requests and 30 trade requests (100 a day each), and keeps 5 avatar files. |
+| 2026-12-26 | The site lives at `buildbookz.com`. **English is the default language and has no prefix in the address**, whatever the browser prefers; Serbian is under `/sr` and stays the source of the texts. A picked language is remembered. |
+| 2026-12-26 | The link of the confirmation email opens a page with a button, on any device: mail programs open links by themselves, and the link works once. |
+| 2026-12-26 | Vercel previews use a second Supabase project with mock data, made again by one command on the developer's machine; GitHub holds no key to a database. |

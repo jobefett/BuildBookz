@@ -1,4 +1,4 @@
-import type { AppLang } from '../i18n/locale';
+import { APP_LANGS, DEFAULT_LANG, langPath } from '../i18n/locale';
 
 /** One page of the site, the same path in every language. */
 export interface SitemapEntry {
@@ -14,8 +14,6 @@ export const STATIC_PATHS: readonly string[] = ['/', '/books', '/people', '/stat
 /** A sitemap holds at most 50 000 addresses; each entry is listed once per language. */
 export const MAX_ENTRIES = 25_000;
 
-const LANGS: readonly AppLang[] = ['sr', 'en'];
-
 /** robots.txt: everything public may be crawled; pages for one reader say noindex themselves. */
 export function robotsTxt(origin: string): string {
   return ['User-agent: *', 'Disallow: /auth/', '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
@@ -27,11 +25,11 @@ export function robotsTxt(origin: string): string {
  */
 export function sitemapXml(origin: string, entries: readonly SitemapEntry[]): string {
   const urls = entries.slice(0, MAX_ENTRIES).flatMap((entry) =>
-    LANGS.map((lang) => {
-      const alternates = [...LANGS, 'x-default' as const].map(
+    APP_LANGS.map((lang) => {
+      const alternates = [...APP_LANGS, 'x-default' as const].map(
         (alt) =>
           `    <xhtml:link rel="alternate" hreflang="${alt}" href="${xml(
-            `${origin}/${alt === 'x-default' ? 'sr' : alt}${entry.path}`,
+            `${origin}${langPath(alt === 'x-default' ? DEFAULT_LANG : alt)}${entry.path}`,
           )}"/>`,
       );
       const lastmod = entry.lastModified
@@ -39,7 +37,7 @@ export function sitemapXml(origin: string, entries: readonly SitemapEntry[]): st
         : [];
       return [
         '  <url>',
-        `    <loc>${xml(`${origin}/${lang}${entry.path}`)}</loc>`,
+        `    <loc>${xml(`${origin}${langPath(lang)}${entry.path}`)}</loc>`,
         ...lastmod,
         ...alternates,
         '  </url>',

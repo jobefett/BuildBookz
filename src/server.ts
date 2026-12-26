@@ -1,3 +1,4 @@
+import { isDevMode } from '@angular/core';
 import {
   AngularNodeAppEngine,
   createNodeRequestHandler,
@@ -10,6 +11,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
+import { LANG_COOKIE } from './app/core/i18n/locale';
 import { SECURITY_HEADERS, contentSecurityPolicy } from './app/core/security/headers';
 
 import {
@@ -100,13 +102,41 @@ async function resolveSession(req: Request, res: Response): Promise<AppRequestCo
   };
 }
 
+/** English pages had addresses with /en; the same page is now without it. */
+app.get(/^\/en(\/|$)/, (req, res) => {
+  const rest = req.originalUrl.slice('/en'.length);
+  res.redirect(301, safeRedirectPath(rest.startsWith('/') ? rest : `/${rest}`, '/'));
+});
+
 /**
- * Email confirmation (PKCE): Supabase verifies the email address, then redirects here with
- * `?code=`; the code is exchanged for a session (auth cookies) and the user continues to `next`.
+ * A reader who picked Serbian gets it at the address without a language too. Not when a link of
+ * this site led here: that is the reader going to the English home page. Other addresses say their
+ * language themselves, so a shared link opens as it was sent. The dev server has one language.
+ */
+app.get('/', (req, res, next) => {
+  const picked = parseCookieHeader(req.headers.cookie ?? '').find((c) => c.name === LANG_COOKIE);
+  if (isDevMode() || picked?.value !== 'sr' || req.headers['sec-fetch-site'] === 'same-origin') {
+    next();
+    return;
+  }
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.redirect(302, `/sr${req.originalUrl}`);
+});
+
+/**
+ * Email confirmation. The link of our own email (supabase/templates) brings `?token_hash=`: the
+ * page /confirm asks for a click, because mail programs open links by themselves and the token
+ * works once. Supabase's own email verifies the address first and brings `?code=` (PKCE), which
+ * is exchanged for a session here; the reader continues to `next`.
  */
 app.get('/auth/callback', async (req, res) => {
   const next = safeRedirectPath(req.query['next'], '/');
   const prefix = langPrefix(next);
+  const token = req.query['token_hash'];
+  if (typeof token === 'string' && token) {
+    res.redirect(303, `${prefix}/confirm?token=${encodeURIComponent(token)}`);
+    return;
+  }
   const code = typeof req.query['code'] === 'string' ? req.query['code'] : null;
 
   if (supabaseConfig && code) {

@@ -16,7 +16,7 @@ test('Serbian home page renders on the server @once', async ({ page }) => {
 });
 
 test('English home page renders on the server @once', async ({ page }) => {
-  await page.goto('/en/');
+  await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'See what people around you are reading.',
   );
@@ -26,8 +26,44 @@ test('English home page renders on the server @once', async ({ page }) => {
 test('the language switch keeps the page @once', async ({ page }) => {
   await page.goto('/sr/u/boban');
   await page.getByRole('link', { name: 'English' }).click();
-  await expect(page).toHaveURL(/\/en\/u\/boban$/);
+  await expect(page).toHaveURL(/:4000\/u\/boban$/);
   await expect(page.getByText('reviews').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Srpski' }).click();
+  await expect(page).toHaveURL(/:4000\/sr\/u\/boban$/);
+});
+
+test('the picked language is there the next time, at the address without one @once', async ({
+  page,
+}) => {
+  // a Serbian address that somebody sent is not a choice
+  await openHydrated(page, '/sr/books');
+  await page.goto('/');
+  await expect(page).toHaveURL(/:4000\/$/);
+
+  await openHydrated(page, '/');
+  await page.getByRole('link', { name: 'Srpski' }).click();
+  await expect(page).toHaveURL(/:4000\/sr\/$/);
+  await page.goto('/?from=mail');
+  await expect(page).toHaveURL(/:4000\/sr\/\?from=mail$/);
+  // an English address that somebody sent stays English
+  await page.goto('/books/dune');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  await openHydrated(page, '/sr/');
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL(/:4000\/$/);
+  await page.goto('/');
+  await expect(page).toHaveURL(/:4000\/$/);
+});
+
+test('a click on English opens it even before the page has come to life @once', async ({
+  request,
+}) => {
+  const cookie = 'bb-lang=sr';
+  const typed = await request.get('/', { headers: { cookie }, maxRedirects: 0 });
+  expect([typed.status(), typed.headers()['location']]).toEqual([302, '/sr/']);
+  const headers = { cookie, 'sec-fetch-site': 'same-origin' };
+  expect((await request.get('/', { headers, maxRedirects: 0 })).status()).toBe(200);
 });
 
 test('a guest opens a reader and a book from the shelves in miniature', async ({ page }) => {

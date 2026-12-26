@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 
+import { type AppLang, injectLang } from '../i18n/locale';
 import type { Tables } from '../supabase/database.types';
 import type { SessionUser } from '../supabase/request-context';
 import { Supabase } from '../supabase/supabase';
@@ -18,6 +19,7 @@ export type Profile = Tables<'profiles'>;
 export type AuthErrorCode =
   | 'invalid_credentials'
   | 'email_not_confirmed'
+  | 'otp_expired'
   | 'rate_limited'
   | 'weak_password'
   | 'unavailable'
@@ -37,6 +39,7 @@ export class Auth {
   private readonly supabase = inject(Supabase);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly document = inject(DOCUMENT);
+  private readonly lang = injectLang();
 
   readonly user = signal<SessionUser | null>(this.supabase.initialUser);
   readonly profile = signal<Profile | null>(null);
@@ -127,7 +130,7 @@ export class Auth {
       email,
       password,
       options: {
-        data: signUpMetadata(username, typed),
+        data: signUpMetadata(username, typed, this.lang),
         emailRedirectTo: this.callbackUrl(),
       },
     });
@@ -147,6 +150,17 @@ export class Auth {
     return error ? { ok: false, code: mapError(error.code) } : OK;
   }
 
+  /** The link of the confirmation email, on whichever device it was opened; also signs in. */
+  async confirmEmail(tokenHash: string): Promise<AuthResult> {
+    const client = this.supabase.client;
+    if (!client) return { ok: false, code: 'unavailable' };
+    const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
+    if (error) return { ok: false, code: mapError(error.code) };
+    if (data.user) this.user.set({ id: data.user.id, email: data.user.email ?? null });
+    await this.loadProfile();
+    return OK;
+  }
+
   async signOut(): Promise<void> {
     await this.supabase.client?.auth.signOut();
     this.user.set(null);
@@ -163,6 +177,7 @@ function mapError(code: string | undefined): AuthErrorCode {
   switch (code) {
     case 'invalid_credentials':
     case 'email_not_confirmed':
+    case 'otp_expired':
     case 'weak_password':
       return code;
     case 'over_email_send_rate_limit':
@@ -175,11 +190,13 @@ function mapError(code: string | undefined): AuthErrorCode {
 
 /**
  * Sign-up metadata for handle_new_user(): the username stays lower case (it is the unique handle
- * and the profile address), the display name keeps the case the reader typed ("Boban").
+ * and the profile address), the display name keeps the case the reader typed ("Boban"). `lang` is
+ * the language of the emails (supabase/templates).
  */
 export function signUpMetadata(
   username: string,
   typed: string,
-): { username: string; display_name: string } {
-  return { username, display_name: typed.trim() || username };
+  lang: AppLang,
+): { username: string; display_name: string; lang: AppLang } {
+  return { username, display_name: typed.trim() || username, lang };
 }

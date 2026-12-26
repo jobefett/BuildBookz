@@ -17,10 +17,10 @@ describe('sitemapXml', () => {
     ]);
     expect(xml.match(/<url>/g)).toHaveLength(4);
     expect(xml).toContain('<loc>https://example.test/sr/</loc>');
-    expect(xml).toContain('<loc>https://example.test/en/books/dune</loc>');
+    expect(xml).toContain('<loc>https://example.test/books/dune</loc>');
     expect(xml).toContain('<lastmod>2026-12-10</lastmod>');
     expect(xml).toContain(
-      '<xhtml:link rel="alternate" hreflang="x-default" href="https://example.test/sr/books/dune"/>',
+      '<xhtml:link rel="alternate" hreflang="x-default" href="https://example.test/books/dune"/>',
     );
   });
 

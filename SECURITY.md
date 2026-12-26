@@ -19,7 +19,7 @@ named in the published advisory.
 
 ## What is covered
 
-- the site, <https://buildbookz.vercel.app>;
+- the site, <https://buildbookz.com>;
 - the code in this repository: the app, its server, the database rules and the Edge Function.
 
 The version on `main` is the one that is live, and the only one that gets fixes.

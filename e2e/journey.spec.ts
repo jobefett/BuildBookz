@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { chooseLater, confirmationLink, openHydrated } from './support';
+import { chooseLater, confirmationEmail, openHydrated } from './support';
 
 // A new visitor has not closed the quick guide yet (the other tests start with it closed).
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -28,7 +28,14 @@ test('a new reader signs up, adds a book and rates it; a guest finds it all @onc
     await expect(page.getByRole('heading', { name: 'Proveri email' })).toBeVisible();
     // a reader is there once the address is confirmed
     expect((await page.request.get(`/sr/u/${username}`)).status()).toBe(404);
-    await page.goto(await confirmationLink(email));
+    const { subject, link } = await confirmationEmail(email);
+    expect(subject).toBe('Potvrdi email adresu');
+    // the email is read on another device: nothing there remembers the sign-up
+    await page.context().clearCookies();
+    await openHydrated(page, link);
+    // opening the link is not enough, because mail programs do that too
+    expect((await page.request.get(`/sr/u/${username}`)).status()).toBe(404);
+    await page.getByRole('button', { name: 'Potvrdi adresu' }).click();
     await expect(page).toHaveURL(/\/sr\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(typed);
     expect((await page.request.get(`/sr/u/${username}`)).status()).toBe(200);

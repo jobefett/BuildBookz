@@ -15,7 +15,7 @@ import {
 import { filter, map } from 'rxjs';
 
 import { Dropdown } from '../../shared/ui/dropdown';
-import { injectLang } from '../i18n/locale';
+import { injectLang, langPath, rememberLang } from '../i18n/locale';
 import { type BookView, Look, type Mode, type Motion, type Tone, type Wall } from '../theme/look';
 
 /**
@@ -142,6 +142,7 @@ import { type BookView, Look, type Mode, type Motion, type Tone, type Wall } fro
             [attr.hreflang]="lang.code"
             [attr.lang]="lang.code"
             [attr.aria-current]="lang.current || null"
+            (click)="rememberLang(lang.code)"
             >{{ lang.label }}</a
           >
         }
@@ -202,6 +203,8 @@ export class LookPanel {
     { initialValue: this.router.url },
   );
 
+  protected readonly rememberLang = rememberLang;
+
   protected async startGuide(): Promise<void> {
     this.dropdown?.close(true);
     const { openGuide } = await import('../guide/guide');
@@ -210,12 +213,14 @@ export class LookPanel {
 
   /** The same page in each language (a full page load: each language is its own build). */
   protected readonly langs = computed(() =>
-    [
-      { code: 'sr', label: 'Srpski' },
-      { code: 'en', label: 'English' },
-    ].map((lang) => ({
+    (
+      [
+        { code: 'en', label: 'English' },
+        { code: 'sr', label: 'Srpski' },
+      ] as const
+    ).map((lang) => ({
       ...lang,
-      href: `/${lang.code}${this.url()}`,
+      href: langPath(lang.code) + this.url(),
       current: lang.code === this.lang,
     })),
   );

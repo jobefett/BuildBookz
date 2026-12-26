@@ -14,7 +14,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map } from 'rxjs';
 
 import { Auth } from '../auth/auth';
-import { injectLang } from '../i18n/locale';
+import { type AppLang, injectLang, langPath, rememberLang } from '../i18n/locale';
 import { Badges } from '../social/badges';
 import { ToastHost, Toasts } from '../../shared/ui/toast';
 import { Dock } from './dock';
@@ -40,6 +40,7 @@ export class Shell {
   private readonly toasts = inject(Toasts);
   private readonly injector = inject(Injector);
   private readonly lang = injectLang();
+  protected readonly rememberLang = rememberLang;
   private readonly topBar = viewChild.required(TopBar);
 
   private readonly url = toSignal(
@@ -52,9 +53,9 @@ export class Shell {
 
   /** The same page in the other language (a full page load: each language is its own build). */
   protected readonly otherLang = computed(() => {
-    const other = this.lang === 'sr' ? 'en' : 'sr';
+    const other: AppLang = this.lang === 'sr' ? 'en' : 'sr';
     return {
-      href: `/${other}${this.url()}`,
+      href: langPath(other) + this.url(),
       label: other === 'en' ? 'English' : 'Srpski',
       code: other,
     };

@@ -48,8 +48,8 @@ describe('Seo', () => {
     expect(meta('twitter:card')).toBe('summary');
     expect(meta('robots')).toBeUndefined();
     expect(link('link[rel="canonical"]')).toBe(`${origin}/sr/books/dune`);
-    expect(link('link[hreflang="en"]')).toBe(`${origin}/en/books/dune`);
-    expect(link('link[hreflang="x-default"]')).toBe(`${origin}/sr/books/dune`);
+    expect(link('link[hreflang="en"]')).toBe(`${origin}/books/dune`);
+    expect(link('link[hreflang="x-default"]')).toBe(`${origin}/books/dune`);
   });
 
   it('uses the site image without a https image and keeps noindex pages out', () => {

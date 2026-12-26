@@ -1,0 +1,68 @@
+{{/*
+  The email that confirms a new reader's address, in the language they signed up in (`lang` in
+  the sign-up metadata, core/auth/auth.ts); English for anything else.
+  Nothing a reader typed is ever shown here: anybody can sign up with somebody else's address.
+  The local stack reads this file (config.jsonc); the hosted project keeps its own copy, under
+  Authentication → Emails.
+*/}}
+{{ $sr := eq (printf "%v" .Data.lang) "sr" }}
+{{ $link := printf "%s&token_hash=%s" .RedirectTo .TokenHash }}
+<!doctype html>
+<html lang="{{ if $sr }}sr{{ else }}en{{ end }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f0efec">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f0efec">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 480px; background-color: #ffffff; border-radius: 12px; font-family: Arial, Helvetica, sans-serif; color: #131a2c">
+            <tr>
+              <td style="padding: 0 32px">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding: 20px 18px 16px; background-color: #b34a16; font-size: 20px; color: #ffffff"><strong>Build</strong>Bookz</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 28px 32px 0">
+                <h1 style="margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; line-height: 1.2; font-weight: normal">
+                  {{ if $sr }}Potvrdi email adresu{{ else }}Confirm your email address{{ end }}
+                </h1>
+                <p style="margin: 14px 0 0; font-size: 16px; line-height: 1.5">
+                  {{ if $sr }}BuildBookz je mesto za tvoju zbirku knjiga. Potvrdi da je ova adresa tvoja i nalog je spreman.{{ else }}Welcome to BuildBookz, a home for your book collection. Confirm that this address is yours and your account is ready.{{ end }}
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 32px 0">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="background-color: #131a2c; border-radius: 8px">
+                      <a href="{{ $link }}" style="display: inline-block; padding: 14px 24px; font-size: 16px; font-weight: bold; color: #ffffff; text-decoration: none">{{ if $sr }}Potvrdi adresu{{ else }}Confirm address{{ end }}</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 32px 0; font-size: 13px; line-height: 1.5; color: #57606f">
+                {{ if $sr }}Dugme ne radi? Otvori ovaj link:{{ else }}Button not working? Open this link:{{ end }}<br />
+                <a href="{{ $link }}" style="color: #57606f; word-break: break-all">{{ $link }}</a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 16px 32px 32px; font-size: 13px; line-height: 1.5; color: #57606f">
+                {{ if $sr }}Link radi jednom i važi ograničeno vreme. Ako istekne, prijavi se na sajtu i zatraži novi. Ako ovaj nalog nije tvoj, samo zanemari poruku.{{ else }}The link works once and for a limited time. If it has expired, sign in on the site and ask for a new one. If you did not create this account, just ignore this email.{{ end }}
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

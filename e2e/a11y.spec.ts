@@ -23,9 +23,10 @@ const GUEST_PAGES = [
   '/sr/u/boban',
   '/sr/login',
   '/sr/register',
+  '/sr/confirm',
   '/sr/no-such-page',
   '/sr/u/no-such-reader',
-  '/en/stats',
+  '/stats',
 ];
 
 const READER_PAGES = [
