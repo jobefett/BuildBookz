@@ -17,6 +17,7 @@ import {
 import { KeptPages } from './core/layout/kept-pages';
 import { Shell } from './core/layout/shell';
 
+const authPage = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 const bookPage = () => import('./features/books/book-page').then((m) => m.BookPage);
 
 /**
@@ -52,14 +53,14 @@ export const routes: Routes = [
   {
     path: 'login',
     canActivate: [requireGuest],
-    loadComponent: () => import('./features/auth/auth-page').then((m) => m.AuthPage),
+    loadComponent: authPage,
     data: { mode: 'login', noindex: true },
     title: $localize`:@@title.login:Prijava · BuildBookz`,
   },
   {
     path: 'register',
     canActivate: [requireGuest],
-    loadComponent: () => import('./features/auth/auth-page').then((m) => m.AuthPage),
+    loadComponent: authPage,
     data: { mode: 'register', noindex: true },
     title: $localize`:@@title.register:Registracija · BuildBookz`,
   },
@@ -68,6 +69,30 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/confirm').then((m) => m.Confirm),
     data: { noindex: true },
     title: $localize`:@@title.confirm:Potvrda adrese · BuildBookz`,
+  },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword),
+    data: { noindex: true },
+    title: $localize`:@@title.forgot:Zaboravljena lozinka · BuildBookz`,
+  },
+  {
+    path: 'new-password',
+    loadComponent: () => import('./features/auth/new-password').then((m) => m.NewPassword),
+    data: { noindex: true },
+    title: $localize`:@@title.newPassword:Nova lozinka · BuildBookz`,
+  },
+  {
+    path: 'confirm-email',
+    loadComponent: () => import('./features/auth/confirm-email').then((m) => m.ConfirmEmail),
+    data: { noindex: true },
+    title: $localize`:@@title.confirmEmail:Promena adrese · BuildBookz`,
+  },
+  {
+    path: 'goodbye',
+    loadComponent: () => import('./features/auth/goodbye').then((m) => m.Goodbye),
+    data: { noindex: true },
+    title: 'BuildBookz',
   },
   {
     path: 'welcome',
@@ -186,6 +211,13 @@ export const routes: Routes = [
               import('./features/messages/conversation').then((m) => m.Conversation),
           },
         ],
+      },
+      {
+        path: 'account',
+        canActivate: [requireAuth],
+        loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
+        title: $localize`:@@title.account:Nalog · BuildBookz`,
+        data: { noindex: true },
       },
       {
         path: 'library',

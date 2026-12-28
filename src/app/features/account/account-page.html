@@ -1,0 +1,184 @@
+<h1 class="bb-title" i18n="@@account.title">Nalog</h1>
+<p class="bb-sub" i18n="@@account.sub">
+  Ovu stranicu vidiš samo ti. Ime, sliku i grad menjaš na
+  <a class="bb-link" routerLink="/profile">profilu</a>.
+</p>
+
+<div class="parts">
+  <section aria-labelledby="account-email">
+    <h2 id="account-email" i18n="@@account.email">Email adresa</h2>
+    <div>
+      @if (open() === 'email') {
+        <form (submit)="changeEmail($event)" novalidate>
+          <label class="bb-field">
+            <span i18n="@@account.email.new">Nova email adresa</span>
+            <input
+              id="account-new-email"
+              type="email"
+              autocomplete="email"
+              i18n-placeholder="@@auth.email.placeholder"
+              placeholder="ime@primer.rs"
+              [formControl]="email"
+              [attr.aria-invalid]="!!(errorOf(email) || problem())"
+              aria-describedby="account-email-note"
+            />
+            @if (errorOf(email) || problem(); as message) {
+              <small id="account-email-note" class="bb-error">{{ message }}</small>
+            } @else {
+              <small id="account-email-note" i18n="@@account.email.hint"
+                >Poslaćemo link i na staru i na novu adresu. Promena važi kad potvrdiš obe.</small
+              >
+            }
+          </label>
+          <div class="do">
+            <button
+              type="submit"
+              class="bb-btn bb-btn-primary"
+              [disabled]="busy()"
+              i18n="@@account.email.send"
+            >
+              Pošalji linkove
+            </button>
+            <button
+              type="button"
+              class="bb-btn bb-btn-ghost"
+              (click)="show(null)"
+              i18n="@@dialog.cancel"
+            >
+              Otkaži
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="now">
+          <b>{{ known()?.email ?? auth.user()?.email }}</b>
+          <button
+            type="button"
+            class="bb-btn bb-btn-sm"
+            (click)="show('email')"
+            i18n="@@account.email.change"
+          >
+            Promeni adresu
+          </button>
+        </div>
+        @if (known()?.newEmail; as waiting) {
+          <div class="wait" role="status">
+            <ng-container i18n="@@account.email.waiting"
+              >Nova adresa <b>{{ waiting }}</b> čeka potvrdu. Otvori linkove koje smo poslali na obe
+              adrese. Do tada se prijavljuješ starom.</ng-container
+            >
+            <button
+              type="button"
+              class="bb-link ml-1"
+              [disabled]="busy()"
+              (click)="sendLinks(waiting)"
+              i18n="@@account.email.again"
+            >
+              Pošalji ponovo
+            </button>
+          </div>
+        }
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="account-password">
+    <h2 id="account-password" i18n="@@auth.password">Lozinka</h2>
+    <div>
+      @if (open() === 'password') {
+        <form (submit)="changePassword($event)" novalidate>
+          <bb-password-field
+            fieldId="account-current"
+            [control]="current"
+            i18n-label="@@account.password.current"
+            label="Trenutna lozinka"
+            [error]="errorOf(current) || (wrongCurrent() ? problem() : '')"
+          >
+            <a class="bb-link" routerLink="/forgot-password" i18n="@@auth.forgot"
+              >Zaboravljena lozinka?</a
+            >
+          </bb-password-field>
+          <bb-password-field
+            fieldId="account-fresh"
+            [control]="fresh"
+            [isNew]="true"
+            i18n-label="@@auth.newPassword"
+            label="Nova lozinka"
+            i18n-hint="@@account.password.hint"
+            hint="Ovaj uređaj ostaje prijavljen, a svi ostali se odjavljuju."
+            [error]="errorOf(fresh) || (wrongCurrent() ? '' : problem())"
+          />
+          <bb-human-check />
+          <div class="do">
+            <button
+              type="submit"
+              class="bb-btn bb-btn-primary"
+              [disabled]="busy()"
+              i18n="@@auth.newPassword.save"
+            >
+              Sačuvaj lozinku
+            </button>
+            <button
+              type="button"
+              class="bb-btn bb-btn-ghost"
+              (click)="show(null)"
+              i18n="@@dialog.cancel"
+            >
+              Otkaži
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="now">
+          <b aria-hidden="true">••••••••••</b>
+          <button
+            type="button"
+            class="bb-btn bb-btn-sm"
+            (click)="show('password')"
+            i18n="@@account.password.change"
+          >
+            Promeni lozinku
+          </button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="account-lang">
+    <h2 id="account-lang" i18n="@@account.lang">Jezik mejlova</h2>
+    <div class="now">
+      <p i18n="@@account.lang.about">
+        Na ovom jeziku stižu mejlovi o nalogu. Jezik sajta biraš u podešavanjima izgleda.
+      </p>
+      <div class="bb-seg" role="group" aria-labelledby="account-lang">
+        @for (lang of langs; track lang.code) {
+          <button
+            type="button"
+            class="bb-seg-item"
+            [attr.lang]="lang.code"
+            [attr.aria-pressed]="known()?.lang === lang.code"
+            [disabled]="busy()"
+            (click)="setLang(lang.code)"
+          >
+            {{ lang.name }}
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="account-delete">
+    <h2 id="account-delete" i18n="@@account.delete">Brisanje naloga</h2>
+    <div class="now">
+      <p i18n="@@account.delete.about">Briše se sve što je tvoje, odmah i zauvek.</p>
+      <button
+        type="button"
+        class="bb-btn bb-btn-sm danger"
+        (click)="openDelete()"
+        i18n="@@account.delete.open"
+      >
+        Obriši nalog…
+      </button>
+    </div>
+  </section>
+</div>

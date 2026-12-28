@@ -84,6 +84,7 @@ test('a reader works without CSP violations @once', async ({ page }) => {
     '/sr/books/add',
     '/sr/similar',
     '/sr/messages',
+    '/sr/account',
   ]) {
     await openHydrated(page, url);
     await csp.check();

@@ -28,15 +28,18 @@ describe('contentSecurityPolicy', () => {
       `'${THEME_SCRIPT_HASH}'`,
       `'${EVENT_CONTRACT_HASH}'`,
       `'${CSS_LOADER_HASH}'`,
+      'https://challenges.cloudflare.com',
     ]);
+    expect(directive(csp, 'frame-src')).toEqual(['https://challenges.cloudflare.com']);
     expect(csp).not.toContain("'unsafe-eval'");
   });
 
-  it('lets the browser talk to Supabase and nothing else', () => {
+  it('lets the browser talk to Supabase and to the list of leaked passwords', () => {
     expect(directive(csp, 'connect-src')).toEqual([
       "'self'",
       'https://x.supabase.co',
       'wss://x.supabase.co',
+      'https://api.pwnedpasswords.com',
     ]);
     expect(directive(csp, 'img-src')).toContain('https://x.supabase.co');
   });
@@ -50,7 +53,7 @@ describe('contentSecurityPolicy', () => {
 
   it('works without a database', () => {
     const local = contentSecurityPolicy({ nonce: 'n', supabaseUrl: null });
-    expect(directive(local, 'connect-src')).toEqual(["'self'"]);
+    expect(directive(local, 'connect-src')).toEqual(["'self'", 'https://api.pwnedpasswords.com']);
   });
 
   it('a local http Supabase is allowed by its origin', () => {

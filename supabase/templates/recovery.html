@@ -1,0 +1,68 @@
+{{/*
+  "Forgot your password?": the link opens the page /new-password in the language it was asked in; the
+  text is in the language of the reader's emails (`lang` in the metadata, page "Account"). Nothing a
+  reader typed is ever shown here.
+  The local stack reads this file (config.jsonc); the hosted project keeps its own copy, under
+  Authentication → Emails.
+*/}}
+{{ $sr := eq (printf "%v" .Data.lang) "sr" }}
+{{ $link := printf "%s?token=%s" .RedirectTo .TokenHash }}
+<!doctype html>
+<html lang="{{ if $sr }}sr{{ else }}en{{ end }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f0efec">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f0efec">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 480px; background-color: #ffffff; border-radius: 12px; font-family: Arial, Helvetica, sans-serif; color: #131a2c">
+            <tr>
+              <td style="padding: 0 32px">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding: 20px 18px 16px; background-color: #b34a16; font-size: 20px; color: #ffffff"><strong>Build</strong>Bookz</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 28px 32px 0">
+                <h1 style="margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; line-height: 1.2; font-weight: normal">
+                  {{ if $sr }}Izaberi novu lozinku{{ else }}Choose a new password{{ end }}
+                </h1>
+                <p style="margin: 14px 0 0; font-size: 16px; line-height: 1.5">
+                  {{ if $sr }}Stigao je zahtev za novu lozinku na BuildBookz-u. Klikni na dugme i izaberi je.{{ else }}We received a request for a new password on BuildBookz. Click the button to choose one.{{ end }}
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 32px 0">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="background-color: #131a2c; border-radius: 8px">
+                      <a href="{{ $link }}" style="display: inline-block; padding: 14px 24px; font-size: 16px; font-weight: bold; color: #ffffff; text-decoration: none">{{ if $sr }}Izaberi lozinku{{ else }}Choose a password{{ end }}</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 32px 0; font-size: 13px; line-height: 1.5; color: #57606f">
+                {{ if $sr }}Dugme ne radi? Otvori ovaj link:{{ else }}Button not working? Open this link:{{ end }}<br />
+                <a href="{{ $link }}" style="color: #57606f; word-break: break-all">{{ $link }}</a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 16px 32px 32px; font-size: 13px; line-height: 1.5; color: #57606f">
+                {{ if $sr }}Link radi jednom i važi ograničeno vreme. Ako ovo nije tvoj zahtev, samo zanemari poruku: stara lozinka i dalje važi.{{ else }}The link works once and for a limited time. If you did not ask for this, just ignore this email: your old password still works.{{ end }}
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

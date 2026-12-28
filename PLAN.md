@@ -24,6 +24,7 @@ Stack, conventions and the main decisions are in [CLAUDE.md](CLAUDE.md).
 | 12. Care for the catalogue | A fair share of `lookup-book` for every reader, the server next to the database, MIT licence | 2026-12-26 |
 | 13. Care for the readers | A profile that comes with the confirmed email, a fair share of messages and requests, security policy, monthly library updates | 2026-12-26 |
 | 14. Own address | `buildbookz.com`, English as the default language, emails in the reader's language, a database of their own for previews | 2026-12-26 |
+| 15. The account | A page to change the password and the address, choose the language of the emails or delete the account; a new password through the email, a check for bots and for leaked passwords | 2026-12-27 |
 
 ## Next
 

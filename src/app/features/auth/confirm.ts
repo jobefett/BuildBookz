@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { Auth } from '../../core/auth/auth';
+import { Account } from '../../core/auth/account';
+import { authProblem } from '../../shared/forms/auth-problem';
 import { Toasts } from '../../shared/ui/toast';
 import { Doorway } from './doorway';
 
@@ -20,17 +21,8 @@ import { Doorway } from './doorway';
       <p class="mt-3 text-[15px] text-muted" i18n="@@confirm.body">
         Potvrdi email adresu i tvoj nalog je spreman.
       </p>
-      @switch (error()) {
-        @case ('rate_limited') {
-          <p class="bb-notice" data-tone="error" role="alert" i18n="@@auth.error.rateLimited">
-            Previše pokušaja. Sačekaj malo pa probaj ponovo.
-          </p>
-        }
-        @case ('unknown') {
-          <p class="bb-notice" data-tone="error" role="alert" i18n="@@auth.error.unknown">
-            Nešto nije u redu. Probaj ponovo za koji trenutak.
-          </p>
-        }
+      @if (problem(); as message) {
+        <p class="bb-notice" data-tone="error" role="alert">{{ message }}</p>
       }
       <button
         type="button"
@@ -46,7 +38,7 @@ import { Doorway } from './doorway';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Confirm {
-  private readonly auth = inject(Auth);
+  private readonly account = inject(Account);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
 
@@ -54,15 +46,15 @@ export class Confirm {
   readonly token = input<string>();
 
   protected readonly busy = signal(false);
-  protected readonly error = signal<'rate_limited' | 'unknown' | null>(null);
+  protected readonly problem = signal('');
 
   protected async confirm(): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
-    this.error.set(null);
+    this.problem.set('');
     try {
       const token = this.token();
-      const result = token ? await this.auth.confirmEmail(token) : null;
+      const result = token ? await this.account.confirmEmail(token) : null;
       if (result?.ok) {
         this.toasts.show($localize`:@@confirm.done:Email adresa je potvrđena.`);
         await this.router.navigateByUrl('/', { replaceUrl: true });
@@ -73,7 +65,7 @@ export class Confirm {
           replaceUrl: true,
         });
       } else {
-        this.error.set(result.code === 'rate_limited' ? 'rate_limited' : 'unknown');
+        this.problem.set(authProblem(result.code));
       }
     } finally {
       this.busy.set(false);

@@ -20,6 +20,10 @@
       </button>
       <a class="bb-link text-sm" routerLink="/login" i18n="@@auth.toLogin">Na prijavu</a>
     </div>
+    <bb-human-check />
+    @if (problem(); as message) {
+      <p class="bb-notice" data-tone="error" role="alert">{{ message }}</p>
+    }
   } @else {
     <h1 class="text-[34px] leading-[1.12] tracking-[-0.022em]">{{ title() }}</h1>
 
@@ -99,70 +103,45 @@
         }
       </label>
 
-      <label class="bb-field">
-        <span i18n="@@auth.password">Lozinka</span>
-        <input
-          id="auth-password"
-          type="password"
-          formControlName="password"
-          [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
-          i18n-placeholder="@@auth.password.placeholder"
-          placeholder="najmanje 8 znakova"
-          [attr.aria-invalid]="!!passwordError()"
-          aria-describedby="auth-password-error"
-        />
-        @if (passwordError(); as message) {
-          <small id="auth-password-error" class="bb-error">{{ message }}</small>
+      <bb-password-field
+        fieldId="auth-password"
+        [control]="form.controls.password"
+        [isNew]="mode() === 'register'"
+        i18n-label="@@auth.password"
+        label="Lozinka"
+        [error]="passwordError()"
+      >
+        @if (mode() === 'login') {
+          <a class="bb-link" routerLink="/forgot-password" i18n="@@auth.forgot"
+            >Zaboravljena lozinka?</a
+          >
         }
-      </label>
+      </bb-password-field>
 
-      @if (error(); as code) {
+      <bb-human-check />
+
+      @if (error() === 'email_not_confirmed') {
         <div class="bb-notice" data-tone="error" role="alert">
-          @switch (code) {
-            @case ('invalid_credentials') {
-              <ng-container i18n="@@auth.error.credentials"
-                >Pogrešan email ili lozinka.</ng-container
-              >
-            }
-            @case ('email_not_confirmed') {
-              <ng-container i18n="@@auth.error.notConfirmed"
-                >Prvo potvrdi email adresu preko linka iz poruke.</ng-container
-              >
-              <button
-                type="button"
-                class="bb-link ml-1 underline"
-                [disabled]="busy() || resent()"
-                (click)="resend()"
-              >
-                @if (resent()) {
-                  <ng-container i18n="@@auth.resent">Link je poslat ponovo</ng-container>
-                } @else {
-                  <ng-container i18n="@@auth.resend">Pošalji link ponovo</ng-container>
-                }
-              </button>
-            }
-            @case ('weak_password') {
-              <ng-container i18n="@@auth.error.weak"
-                >Lozinka je preslaba. Izaberi dužu ili manje očiglednu.</ng-container
-              >
-            }
-            @case ('rate_limited') {
-              <ng-container i18n="@@auth.error.rateLimited"
-                >Previše pokušaja. Sačekaj malo pa probaj ponovo.</ng-container
-              >
-            }
-            @case ('taken') {
-              <ng-container i18n="@@auth.usernameTaken"
-                >Ovo korisničko ime je zauzeto.</ng-container
-              >
-            }
-            @default {
-              <ng-container i18n="@@auth.error.unknown"
-                >Nešto nije u redu. Probaj ponovo za koji trenutak.</ng-container
-              >
-            }
-          }
+          <ng-container i18n="@@auth.error.notConfirmed"
+            >Prvo potvrdi email adresu preko linka iz poruke.</ng-container
+          >
+          <button
+            type="button"
+            class="bb-link ml-1 underline"
+            [disabled]="busy()"
+            (click)="resend()"
+          >
+            <ng-container i18n="@@auth.resend">Pošalji link ponovo</ng-container>
+          </button>
         </div>
+      } @else if (error() === 'taken') {
+        <p class="bb-notice" data-tone="error" role="alert" i18n="@@auth.usernameTaken">
+          Ovo korisničko ime je zauzeto.
+        </p>
+      } @else if (problem(); as message) {
+        <p class="bb-notice" data-tone="error" role="alert">{{ message }}</p>
+      } @else if (resent()) {
+        <p class="bb-notice" role="status" i18n="@@auth.resent">Link je poslat ponovo</p>
       }
 
       <button class="bb-btn bb-btn-primary mt-6 w-full" type="submit" [disabled]="busy()">

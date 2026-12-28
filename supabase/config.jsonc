@@ -263,7 +263,7 @@
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
-      // "require_current_password": true,
+      "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
@@ -282,22 +282,30 @@
       //   "sender_name": "Admin"
       // },
 
-      // In the language of the sign-up. The hosted project has its own copy of both.
+      // In the language of the reader's emails (`lang` in the metadata: the sign-up's, then the choice
+      // on the page "Account"). The hosted project has its own copy of every subject and text.
       "template": {
         "confirmation": {
           "subject": "{{ if eq (printf \"%v\" .Data.lang) \"sr\" }}Potvrdi email adresu{{ else }}Confirm your email address{{ end }}",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"sr\" }}Nova lozinka{{ else }}New password{{ end }}",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"sr\" }}Potvrdi promenu adrese{{ else }}Confirm the new address{{ end }}",
+          "content_path": "./supabase/templates/email_change.html"
         }
       },
 
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "{{ if eq (printf \"%v\" .Data.lang) \"sr\" }}Lozinka je promenjena{{ else }}Your password was changed{{ end }}",
+          "content_path": "./supabase/templates/password_changed.html"
+        }
+      },
     },
 
     "sms": {

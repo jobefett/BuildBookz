@@ -10,6 +10,14 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4000',
     trace: 'on-first-retry',
+    // Tests do not depend on Cloudflare's check for bots and the list of leaked passwords: the
+    // browser does not find them, as behind a blocker. A test that needs an answer gives it with
+    // page.route() (which is not used for every page, because it turns the browser's cache off).
+    launchOptions: {
+      args: [
+        '--host-resolver-rules=MAP challenges.cloudflare.com ~NOTFOUND, MAP api.pwnedpasswords.com ~NOTFOUND',
+      ],
+    },
     // The guide invites every new guest on the home page; tests start as visitors who closed it
     // (e2e/guide.spec.ts starts without it).
     storageState: {
