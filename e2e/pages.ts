@@ -1,0 +1,52 @@
+/**
+ * Every page of the site, for the tests that go through all of them: accessibility (a11y.spec.ts)
+ * and clicks made before the page is ready (early-clicks.spec.ts).
+ */
+export const GUEST_PAGES = [
+  '/sr/',
+  '/sr/books',
+  '/sr/books/dune',
+  '/sr/people',
+  '/sr/stats',
+  '/sr/stats?tab=rated',
+  '/sr/stats?tab=wanted',
+  '/sr/stats?tab=genres',
+  '/sr/search?q=dina',
+  '/sr/trades',
+  '/sr/trades?tab=wanted',
+  '/sr/u/boban',
+  '/sr/login',
+  '/sr/register',
+  '/sr/confirm',
+  '/sr/forgot-password',
+  '/sr/new-password',
+  '/sr/new-password?token=any',
+  '/sr/confirm-email',
+  '/sr/confirm-email?token=any',
+  '/sr/goodbye',
+  '/sr/no-such-page',
+  '/sr/u/no-such-reader',
+  '/stats',
+];
+
+export const READER_PAGES = [
+  '/sr/',
+  '/sr/library',
+  '/sr/similar',
+  '/sr/similar?tab=books',
+  '/sr/people',
+  '/sr/friends',
+  '/sr/trades',
+  '/sr/trades?tab=wanted',
+  '/sr/trades/mine',
+  '/sr/trades/mine?tab=sent',
+  '/sr/messages',
+  '/sr/messages?tab=blocked',
+  '/sr/messages/jelena',
+  '/sr/u/marko_sf',
+  '/sr/books/add',
+  '/sr/books/add?q=andric',
+  '/sr/search?q=beograd',
+  '/sr/books/dune',
+  '/sr/account',
+];

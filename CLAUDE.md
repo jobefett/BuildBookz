@@ -52,11 +52,11 @@ scripts/            backup, images, removing HTML from the browser build
 - **Lists that can grow** are paged with `pagedResource` (`core/data/paged.ts`) and `bb-load-more`; the server renders the first page.
 - **A new list page** gets `data.keep: true` in its route and `onReturn()` for its other resources, so that the way back from a book shows it as it was (`core/layout/kept-pages.ts`).
 - **A new query for books** also selects the colours (`cover_c1`, `cover_c2`) and `drawn` (what a cover without a picture shows).
-- **A new page** goes into `GUEST_PAGES` or `READER_PAGES` of `e2e/a11y.spec.ts`; one with `requireAuth` also into the list in `e2e/auth.spec.ts`. Pages of one reader are `noindex`.
+- **A new page** goes into `GUEST_PAGES` or `READER_PAGES` of `e2e/pages.ts` (accessibility, early clicks); one with `requireAuth` also into the list in `e2e/auth.spec.ts`. Pages of one reader are `noindex`.
 - **The first load** has a budget of 820 kB. An `@lucide/angular` icon used anywhere lands in it (about 3 kB each), so icons of lazy pages are data (`core/layout/icons.ts`, `features/trades/trade-icons.ts`). Dialogs with forms are loaded when they open. Services in the first load (`Friends`, `Trades`, `Messages` through `Badges`) must not import `Readers` or `Books`.
 - **`Auth` only knows who is signed in**, because it is in the first load. Signing in and up, passwords, addresses and deleting are in `Account` (`core/auth/account.ts`), used by lazy pages; what it refuses is told through `authProblem()`.
 - **A form that signs in, signs up or sends an email** holds `bb-human-check` and hands its `token()` to `Account`: Supabase refuses the request without it. On any address but our own it uses Cloudflare's test key.
-- **Skeletons never show during hydration** (`core/data/settled.ts`), otherwise the server's page flashes and clicks are lost.
+- **Skeletons never show during hydration** (`core/data/settled.ts`), otherwise the server's page flashes and clicks are lost. For the same reason a branch that says "nothing here" (a bare `@else`, `@empty`) waits until the answer is known: `hasValue()`, `ready()`. `e2e/early-clicks.spec.ts` checks it on every page.
 - **Fields with a value from the server** use the `bbValue` directive, so that text typed before hydration is kept.
 - **Errors of `lookup-book`** are told through `lookupProblem()` (`core/books/lookup-problem.ts`).
 

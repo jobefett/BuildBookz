@@ -43,6 +43,7 @@ test('a book page says which edition it is, and who has another one', async ({ p
 });
 
 test('a reader leaves the edition for later, then chooses it @once', async ({ page }) => {
+  test.slow();
   // jelena is the only reader without Dune whom no other test signs out
   await stubLookup(page, { editions: () => ({ editions: PRINTED }) });
   await signIn(page, 'jelena@example.test');

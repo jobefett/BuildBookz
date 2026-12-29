@@ -196,6 +196,11 @@ export class BookPage {
     () => this.loaded.hasValue() && this.loaded.value() === null,
   );
   private readonly copies = linkedSignal<MyCopy[]>(() => this.mine.value() ?? []);
+  /**
+   * Whether it is known what the reader has. Before that the page must not say "Dodaj u
+   * biblioteku": it would replace the server's buttons and lose a click made on them early.
+   */
+  protected readonly copiesKnown = computed(() => this.mine.hasValue());
   /** The reader's copy of this edition, or their wish for the book. */
   protected readonly entry = computed<MyCopy | null>(() => {
     const id = this.page()?.book.id;

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
+import { GUEST_PAGES, READER_PAGES } from './pages';
 import { LOOKS, openHydrated, putOn, signIn } from './support';
 
 /**
@@ -8,54 +9,6 @@ import { LOOKS, openHydrated, putOn, signIn } from './support';
  * and theme) gets every rule, the others only the rules about colours, because a look changes
  * nothing else (all of them are variables under `data-tone` and `data-theme` on `<html>`).
  */
-const GUEST_PAGES = [
-  '/sr/',
-  '/sr/books',
-  '/sr/books/dune',
-  '/sr/people',
-  '/sr/stats',
-  '/sr/stats?tab=rated',
-  '/sr/stats?tab=wanted',
-  '/sr/stats?tab=genres',
-  '/sr/search?q=dina',
-  '/sr/trades',
-  '/sr/trades?tab=wanted',
-  '/sr/u/boban',
-  '/sr/login',
-  '/sr/register',
-  '/sr/confirm',
-  '/sr/forgot-password',
-  '/sr/new-password',
-  '/sr/new-password?token=any',
-  '/sr/confirm-email',
-  '/sr/confirm-email?token=any',
-  '/sr/goodbye',
-  '/sr/no-such-page',
-  '/sr/u/no-such-reader',
-  '/stats',
-];
-
-const READER_PAGES = [
-  '/sr/',
-  '/sr/library',
-  '/sr/similar',
-  '/sr/similar?tab=books',
-  '/sr/people',
-  '/sr/friends',
-  '/sr/trades',
-  '/sr/trades?tab=wanted',
-  '/sr/trades/mine',
-  '/sr/trades/mine?tab=sent',
-  '/sr/messages',
-  '/sr/messages?tab=blocked',
-  '/sr/messages/jelena',
-  '/sr/u/marko_sf',
-  '/sr/books/add',
-  '/sr/books/add?q=andric',
-  '/sr/search?q=beograd',
-  '/sr/books/dune',
-  '/sr/account',
-];
 
 type Violations = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'];
 
