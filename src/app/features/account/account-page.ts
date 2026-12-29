@@ -113,8 +113,9 @@ export class AccountPage {
     if (this.current.invalid) return this.focus('#account-current');
     if (this.fresh.invalid) return this.focus('#account-fresh');
     await this.run(async () => {
-      const human = await this.human()?.token();
-      const result = await this.account.changePassword(this.current.value, this.fresh.value, human);
+      const result = await this.account.changePassword(this.current.value, this.fresh.value, () =>
+        this.human()?.token(),
+      );
       if (!result.ok) {
         const wrong = result.code === 'wrong_password';
         return this.refuse(result.code, wrong ? '#account-current' : '#account-fresh');

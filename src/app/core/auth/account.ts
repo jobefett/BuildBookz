@@ -12,6 +12,8 @@ export type AuthErrorCode =
   | 'email_not_confirmed'
   | 'otp_expired'
   | 'rate_limited'
+  | 'email_too_soon'
+  | 'emails_paused'
   | 'weak_password'
   | 'leaked_password'
   | 'same_password'
@@ -19,6 +21,12 @@ export type AuthErrorCode =
   | 'not_human'
   | 'unavailable'
   | 'unknown';
+
+/**
+ * The token of `bb-human-check`. It is good for one request, so it is asked for when the request is
+ * about to leave, not for one that this service refuses itself.
+ */
+export type AskHuman = () => Promise<string | undefined> | undefined;
 
 export type AuthResult = { ok: true } | { ok: false; code: AuthErrorCode };
 
@@ -45,7 +53,7 @@ const refused = (code: AuthErrorCode): AuthResult => ({ ok: false, code });
 /**
  * Everything about the account that has a form: signing in and up, the links of the emails, a new
  * password or address, and deleting it. Only lazy pages use it, so it stays out of the first load
- * (who is signed in is in `Auth`). `human` is the token of `bb-human-check`.
+ * (who is signed in is in `Auth`).
  */
 @Injectable({ providedIn: 'root' })
 export class Account {
@@ -58,13 +66,13 @@ export class Account {
 
   // ---------- signing in and up ----------
 
-  async signIn(email: string, password: string, human?: string): Promise<AuthResult> {
+  async signIn(email: string, password: string, human?: AskHuman): Promise<AuthResult> {
     const client = this.supabase.client;
     if (!client) return refused('unavailable');
     const { data, error } = await client.auth.signInWithPassword({
       email,
       password,
-      options: { captchaToken: human },
+      options: { captchaToken: await human?.() },
     });
     if (error) return authError(error);
     await this.auth.signedInAs(data.user);
@@ -81,7 +89,7 @@ export class Account {
     password: string,
     username: string,
     typed: string,
-    human?: string,
+    human?: AskHuman,
   ): Promise<AuthResult> {
     const client = this.supabase.client;
     if (!client) return refused('unavailable');
@@ -92,19 +100,19 @@ export class Account {
       options: {
         data: signUpMetadata(username, typed, this.lang),
         emailRedirectTo: this.callbackUrl(),
-        captchaToken: human,
+        captchaToken: await human?.(),
       },
     });
     return error && error.code !== 'user_already_exists' ? authError(error) : OK;
   }
 
-  async resendConfirmation(email: string, human?: string): Promise<AuthResult> {
+  async resendConfirmation(email: string, human?: AskHuman): Promise<AuthResult> {
     const client = this.supabase.client;
     if (!client) return refused('unavailable');
     const { error } = await client.auth.resend({
       type: 'signup',
       email,
-      options: { emailRedirectTo: this.callbackUrl(), captchaToken: human },
+      options: { emailRedirectTo: this.callbackUrl(), captchaToken: await human?.() },
     });
     return error ? authError(error) : OK;
   }
@@ -122,12 +130,12 @@ export class Account {
   // ---------- the password ----------
 
   /** The answer is the same for an address without an account. */
-  async askForPassword(email: string, human?: string): Promise<AuthResult> {
+  async askForPassword(email: string, human?: AskHuman): Promise<AuthResult> {
     const client = this.supabase.client;
     if (!client) return refused('unavailable');
     const { error } = await client.auth.resetPasswordForEmail(email, {
       redirectTo: this.page('new-password'),
-      captchaToken: human,
+      captchaToken: await human?.(),
     });
     return error ? authError(error) : OK;
   }
@@ -155,7 +163,7 @@ export class Account {
   }
 
   /** Signs out every other device. */
-  async changePassword(current: string, password: string, human?: string): Promise<AuthResult> {
+  async changePassword(current: string, password: string, human?: AskHuman): Promise<AuthResult> {
     const client = this.supabase.client;
     if (!client) return refused('unavailable');
     if (await isLeaked(password)) return refused('leaked_password');
@@ -244,7 +252,7 @@ export class Account {
    * Deletes the account for good. The database asks for a sign-in of the last few minutes, so the
    * password signs in once more, and for the picture to be gone: only the Storage API removes it.
    */
-  async delete(password: string, human?: string): Promise<AuthResult> {
+  async delete(password: string, human?: AskHuman): Promise<AuthResult> {
     const client = this.supabase.client;
     const user = this.auth.user();
     if (!client || !user) return refused('unavailable');
@@ -264,7 +272,7 @@ export class Account {
   }
 
   /** Whether the reader at the keyboard knows the password. */
-  private async signInAgain(password: string, human?: string): Promise<AuthResult> {
+  private async signInAgain(password: string, human?: AskHuman): Promise<AuthResult> {
     // the address of this moment: it may have been changed on another device
     const user = (await this.supabase.client?.auth.getUser())?.data.user;
     if (!user?.email) return refused('unavailable');
@@ -286,7 +294,16 @@ export class Account {
 }
 
 /** What the pages can tell the reader about an answer of Supabase Auth. */
-export function authError(error: { code?: string }): { ok: false; code: AuthErrorCode } {
+export function authError(error: { code?: string; message?: string }): {
+  ok: false;
+  code: AuthErrorCode;
+} {
+  // one code for two things: this address had an email less than a minute ago (the message says
+  // how many seconds are left), or the site has sent as many as it may in an hour
+  if (error.code === 'over_email_send_rate_limit') {
+    const soon = /after \d+ second/.test(error.message ?? '');
+    return { ok: false, code: soon ? 'email_too_soon' : 'emails_paused' };
+  }
   return { ok: false, code: CODES[error.code ?? ''] ?? 'unknown' };
 }
 
@@ -301,7 +318,6 @@ const CODES: Record<string, AuthErrorCode> = {
   email_exists: 'address_refused',
   email_address_invalid: 'address_refused',
   captcha_failed: 'not_human',
-  over_email_send_rate_limit: 'rate_limited',
   over_request_rate_limit: 'rate_limited',
 };
 

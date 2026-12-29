@@ -2052,7 +2052,7 @@
         <source>Lozinka je promenjena.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/account-page.ts</context>
-          <context context-type="linenumber">123</context>
+          <context context-type="linenumber">124</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
@@ -2063,7 +2063,7 @@
         <source>Jezik mejlova je sačuvan.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/account/account-page.ts</context>
-          <context context-type="linenumber">133</context>
+          <context context-type="linenumber">134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="account.delete.title" datatype="html">
@@ -2388,21 +2388,21 @@
         <source>Tvoja polica te čeka</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.register.title" datatype="html">
         <source>Napravi nalog</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.signedIn" datatype="html">
         <source>Prijava je uspela.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
-          <context context-type="linenumber">128</context>
+          <context context-type="linenumber">125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="confirmEmail.title" datatype="html">
@@ -6641,11 +6641,39 @@
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="auth.error.emailTooSoon" datatype="html">
+        <source>Novi mejl možeš da zatražiš za minut.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.emailsPaused" datatype="html">
+        <source>Mejl trenutno ne može da se pošalje. Probaj ponovo malo kasnije.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="auth.error.unknown" datatype="html">
         <source>Nešto nije u redu. Probaj ponovo za koji trenutak.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="human.working" datatype="html">
+        <source> Proveravamo da nisi robot. Ovo ponekad potraje nekoliko sekundi. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/human-check.ts</context>
+          <context context-type="linenumber">73,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="human.click" datatype="html">
+        <source>Potvrdi iznad da nisi robot, pa nastavljamo.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/human-check.ts</context>
+          <context context-type="linenumber">77,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="password.hide" datatype="html">

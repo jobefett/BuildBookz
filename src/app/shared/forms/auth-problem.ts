@@ -21,6 +21,10 @@ export function authProblem(code: AuthErrorCode): string {
       return $localize`:@@auth.error.expired:Link više ne važi. Zatraži novi.`;
     case 'rate_limited':
       return $localize`:@@auth.error.rateLimited:Previše pokušaja. Sačekaj malo pa probaj ponovo.`;
+    case 'email_too_soon':
+      return $localize`:@@auth.error.emailTooSoon:Novi mejl možeš da zatražiš za minut.`;
+    case 'emails_paused':
+      return $localize`:@@auth.error.emailsPaused:Mejl trenutno ne može da se pošalje. Probaj ponovo malo kasnije.`;
     default:
       return $localize`:@@auth.error.unknown:Nešto nije u redu. Probaj ponovo za koji trenutak.`;
   }

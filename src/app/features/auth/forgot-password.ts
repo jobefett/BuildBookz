@@ -112,7 +112,7 @@ export class ForgotPassword {
     this.problem.set('');
     try {
       const address = emailSchema.parse(this.email.value);
-      const result = await this.account.askForPassword(address, await this.human().token());
+      const result = await this.account.askForPassword(address, () => this.human().token());
       if (!result.ok) this.problem.set(authProblem(result.code));
       else if (this.asked()) this.again.set(true);
       else this.asked.set(address);
