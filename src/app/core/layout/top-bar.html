@@ -128,6 +128,10 @@
             <svg [lucideIcon]="ticket" class="size-[18px]" aria-hidden="true"></svg>
             <span i18n="@@nav.myTrades">Moje razmene</span>
           </a>
+          <a class="item" routerLink="/account">
+            <svg [lucideIcon]="key" class="size-[18px]" aria-hidden="true"></svg>
+            <span i18n="@@nav.account">Nalog</span>
+          </a>
           <button type="button" class="item" (click)="signedOut.emit()">
             <svg lucideLogOut class="size-[18px]" aria-hidden="true"></svg>
             <span i18n="@@menu.signOut">Odjavi se</span>

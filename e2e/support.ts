@@ -22,26 +22,82 @@ export async function signIn(page: Page, email: string, password = SEED_PASSWORD
   await expect(page).toHaveURL(/\/sr\/?$/);
 }
 
-/** Waits for the newest email to `to` in the local Mailpit inbox and returns its subject and link. */
-export async function confirmationEmail(to: string): Promise<{ subject: string; link: string }> {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const list = (await (
-      await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)
-    ).json()) as {
-      messages: { ID: string }[];
-    };
-    const id = list.messages[0]?.ID;
-    if (id) {
-      const message = (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()) as {
-        Subject: string;
-        Text: string;
-      };
-      const link = /https?:\/\/\S+token_hash=\w+/.exec(message.Text)?.[0];
-      if (link) return { subject: message.Subject, link: link.replace(/&amp;/g, '&') };
+interface Email {
+  subject: string;
+  /** The address of the button. */
+  link: string;
+}
+
+/** Waits for the newest email to `to` with this subject in the local Mailpit inbox. */
+export async function emailTo(to: string, wanted: string): Promise<Email> {
+  const query = encodeURIComponent(`to:${to} subject:"${wanted}"`);
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const found = await fetch(`${MAILPIT}/api/v1/search?query=${query}`);
+    const { messages } = (await found.json()) as { messages: { ID: string }[] };
+    if (messages[0]) {
+      const message = await fetch(`${MAILPIT}/api/v1/message/${messages[0].ID}`);
+      const { Subject, Text } = (await message.json()) as { Subject: string; Text: string };
+      const link = /https?:\/\/[^\s)]+/.exec(Text)?.[0] ?? '';
+      return { subject: Subject, link: link.replace(/&amp;/g, '&') };
     }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`No confirmation email for ${to}`);
+  throw new Error(`No email "${wanted}" for ${to}`);
+}
+
+export interface NewReader {
+  id: string;
+  username: string;
+  email: string;
+  password: string;
+  /** The session of the sign-up, for asking Supabase directly. */
+  token: string;
+}
+
+/** Asks the local Supabase as a browser would; the key is the public one. */
+export async function supabase(path: string, init: RequestInit = {}, token?: string) {
+  if (!process.env['SUPABASE_URL']) process.loadEnvFile('.env.local');
+  const key = process.env['SUPABASE_PUBLISHABLE_KEY'] ?? '';
+  return fetch(`${process.env['SUPABASE_URL']}${path}`, {
+    ...init,
+    headers: {
+      apikey: key,
+      'content-type': 'application/json',
+      ...(token && { authorization: `Bearer ${token}` }),
+      ...init.headers,
+    },
+  });
+}
+
+/**
+ * A confirmed reader of this test alone, for tests that change or delete the account. The pages
+ * of the sign-up are walked through in journey.spec.ts.
+ */
+export async function newReader(name: string, lang: 'sr' | 'en' = 'sr'): Promise<NewReader> {
+  const username = `${name}.${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  const email = `${username.replace('.', '')}@example.test`;
+  const password = 'e2e-password-123';
+  const back = encodeURIComponent('http://localhost:4000/auth/callback?next=%2Fsr%2F');
+  await supabase(`/auth/v1/signup?redirect_to=${back}`, {
+    method: 'POST',
+    body: JSON.stringify({ email, password, data: { username, display_name: name, lang } }),
+  });
+  const { link } = await emailTo(
+    email,
+    lang === 'sr' ? 'Potvrdi email adresu' : 'Confirm your email address',
+  );
+  const answer = await supabase('/auth/v1/verify', {
+    method: 'POST',
+    body: JSON.stringify({
+      type: 'email',
+      token_hash: new URL(link).searchParams.get('token_hash'),
+    }),
+  });
+  const { access_token: token, user } = (await answer.json()) as {
+    access_token: string;
+    user: { id: string };
+  };
+  return { id: user.id, username, email, password, token };
 }
 
 /** "Dodaj u biblioteku" asks which edition the reader has; they leave that for later. */

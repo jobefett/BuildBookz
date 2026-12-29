@@ -1300,6 +1300,7 @@ export type Database = {
       can_message: { Args: { other: string }; Returns: boolean };
       change_edition: { Args: { from_book: string; to_book: string }; Returns: undefined };
       complete_trade: { Args: { trade: string }; Returns: string };
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       drawn_cover: {
         Args: {
           cover_url: string;

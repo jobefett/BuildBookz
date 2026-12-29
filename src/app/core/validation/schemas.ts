@@ -31,11 +31,12 @@ export const passwordSchema = z.string().min(PASSWORD_MIN, {
   error: $localize`:@@validation.password:Lozinka mora imati bar ${PASSWORD_MIN}:min: znakova.`,
 });
 
-/** Sign-in only checks that something was typed; the server decides whether it is right. */
-export const signInSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, { error: $localize`:@@validation.required:Obavezno polje.` }),
-});
+/** A password that exists already: the server decides whether it is right. */
+export const typedPasswordSchema = z
+  .string()
+  .min(1, { error: $localize`:@@validation.required:Obavezno polje.` });
+
+export const signInSchema = z.object({ email: emailSchema, password: typedPasswordSchema });
 
 export const signUpSchema = z.object({
   username: usernameSchema,

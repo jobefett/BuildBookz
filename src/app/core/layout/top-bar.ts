@@ -25,7 +25,7 @@ import { Auth } from '../auth/auth';
 import { Avatar } from '../../shared/ui/avatar';
 import { DROPDOWN, Dropdown } from '../../shared/ui/dropdown';
 import { Logo } from '../../shared/ui/logo';
-import { TICKET_ICON } from './icons';
+import { KEY_ICON, TICKET_ICON } from './icons';
 import { LookPanel } from './look-panel';
 import { NavBadge } from './nav-badge';
 import { NavMenu } from './nav-menu';
@@ -60,6 +60,7 @@ export class TopBar {
   protected readonly auth = inject(Auth);
   protected readonly menu = inject(NavMenu);
   protected readonly ticket = TICKET_ICON;
+  protected readonly key = KEY_ICON;
   private readonly look = viewChild.required<Dropdown>('look');
 
   readonly searchOpened = output();

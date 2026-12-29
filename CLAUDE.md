@@ -16,7 +16,7 @@ A public website where users keep a collection of their physical books, rate and
 
 ## Stack
 
-Angular 22: standalone components, signals, zoneless, SSR · strict TypeScript · Tailwind CSS v4 + our own UI components · Angular CDK (dialog, overlay, a11y) · `@lucide/angular` · typed Reactive Forms + Zod · `@angular/localize` (sr, en) · Supabase (Postgres, Auth, Storage, Realtime, RLS, Edge Functions) · Open Library (books and editions), Wikidata and Wikipedia (titles of translations) · Vitest, pgTAP, Playwright · angular-eslint, Prettier, Husky/lint-staged · GitHub Actions · Vercel.
+Angular 22: standalone components, signals, zoneless, SSR · strict TypeScript · Tailwind CSS v4 + our own UI components · Angular CDK (dialog, overlay, a11y) · `@lucide/angular` · typed Reactive Forms + Zod · `@angular/localize` (sr, en) · Supabase (Postgres, Auth, Storage, Realtime, RLS, Edge Functions) · Open Library (books and editions), Wikidata and Wikipedia (titles of translations) · Cloudflare Turnstile (bots), Have I Been Pwned (leaked passwords) · Vitest, pgTAP, Playwright · angular-eslint, Prettier, Husky/lint-staged · GitHub Actions · Vercel.
 
 Environment: Node 24, npm 12, Docker (local Supabase), `gh`. The Supabase CLI is not installed globally: use `npx supabase`.
 
@@ -25,7 +25,7 @@ Environment: Node 24, npm 12, Docker (local Supabase), `gh`. The Supabase CLI is
 ```
 src/app/core/       auth, Supabase client, data services, layout, search, SEO, security headers, theme, guide
 src/app/shared/     UI components (book, cover, dialogs, rating, …), pipes, form directives
-src/app/features/   home, auth, books, library, profile, readers, search, stats, friends, trades, messages
+src/app/features/   home, auth, account, books, library, profile, readers, search, stats, friends, trades, messages
 src/locale/         messages.sr.xlf, messages.en.xlf
 src/styles.css      Tailwind + design tokens (CSS variables)
 src/server.ts       Angular SSR (Express) + Supabase server client; api/ssr.mjs runs it on Vercel
@@ -43,7 +43,7 @@ scripts/            backup, images, removing HTML from the browser build
 - **Styles:** Tailwind classes and the tokens from `styles.css`; colours, spacing, radii and shadows only through CSS variables. Component CSS files are allowed where utility classes would be unreadable. Spacing on a 4 px grid. Three palettes (`data-tone`), each light and dark (`data-theme`).
 - **Letters:** Literata for book titles, headlines, reviews and bios; Onest for the interface; Figtree only for the wordmark.
 - **Accessibility:** everything works with the keyboard, visible focus, WCAG AA contrast. Animations stop when the reader or the device turns them off: styles ask for `[data-motion='off']` and code for `Look.moves()`, never for `prefers-reduced-motion`.
-- **Forms:** the Zod schema is the single source of validation. Import it as `import * as z from 'zod'`.
+- **Forms:** the Zod schema is the single source of validation. Import it as `import * as z from 'zod'`. `(ngSubmit)` works only with `[formGroup]`; a form with single controls uses `(submit)` and `preventDefault()`.
 - **Names:** files `kebab-case`, classes `PascalCase`, no `.component` suffix.
 - **Text in the UI:** gender neutral in Serbian; British spelling in English.
 
@@ -54,6 +54,8 @@ scripts/            backup, images, removing HTML from the browser build
 - **A new query for books** also selects the colours (`cover_c1`, `cover_c2`) and `drawn` (what a cover without a picture shows).
 - **A new page** goes into `GUEST_PAGES` or `READER_PAGES` of `e2e/a11y.spec.ts`; one with `requireAuth` also into the list in `e2e/auth.spec.ts`. Pages of one reader are `noindex`.
 - **The first load** has a budget of 820 kB. An `@lucide/angular` icon used anywhere lands in it (about 3 kB each), so icons of lazy pages are data (`core/layout/icons.ts`, `features/trades/trade-icons.ts`). Dialogs with forms are loaded when they open. Services in the first load (`Friends`, `Trades`, `Messages` through `Badges`) must not import `Readers` or `Books`.
+- **`Auth` only knows who is signed in**, because it is in the first load. Signing in and up, passwords, addresses and deleting are in `Account` (`core/auth/account.ts`), used by lazy pages; what it refuses is told through `authProblem()`.
+- **A form that signs in, signs up or sends an email** holds `bb-human-check` and hands its `token()` to `Account`: Supabase refuses the request without it. On any address but our own it uses Cloudflare's test key.
 - **Skeletons never show during hydration** (`core/data/settled.ts`), otherwise the server's page flashes and clicks are lost.
 - **Fields with a value from the server** use the `bbValue` directive, so that text typed before hydration is kept.
 - **Errors of `lookup-book`** are told through `lookupProblem()` (`core/books/lookup-problem.ts`).
@@ -74,7 +76,9 @@ scripts/            backup, images, removing HTML from the browser build
 - Functions for policies, triggers and jobs (`pg_cron`) live in the schema `private`, which the API does not expose.
 - **What a reader sends to others is counted** (trigger `private.limit_writes`, avatars by their policy). The answer past a limit is `PT429` with the seconds to wait: services pass it on with `throwTooMany()`, pages say it with `tooManyText()` (`core/data/`). A new table for writing to others gets the trigger too.
 - Every policy, grant or trigger change gets a pgTAP test in `supabase/tests/`.
-- **Emails** are `supabase/templates/` with the subject in `config.jsonc`, one file for both languages (`lang` from the sign-up). They never show what a reader typed. The hosted project has its own copy, changed together with the file.
+- **Emails** are `supabase/templates/` with the subject in `config.jsonc`, one file for both languages (`lang` in the metadata: of the sign-up, then the choice on the page "Account"). They never show what a reader typed. Their links open a page that waits for a click, because mail programs open links by themselves. The hosted project has its own copy, changed together with the file.
+- **A new password is asked for the old one by signing in with it** (`Account.changePassword()`), however the session began. The same sign-in is what `delete_account()` asks for, at most 5 minutes old.
+- **Everything of a reader hangs on `profiles` with `on delete cascade`**, so that deleting the account takes it along; files go through the Storage API before that. A new table or bucket follows this, with a line in `22_delete_account.test.sql`.
 - **Previews have their own database** with the mock data (`npm run db:preview`), never the production one.
 - The schema changes **only** through migrations, never by hand in the dashboard. Order of going live: migration, then the Edge Function, then the merge; a migration that takes away what the live code reads goes after the merge.
 - Secrets (`service_role`, any API key) never go into frontend code or git; every `.env*` file except `.env.example` is ignored.
@@ -110,7 +114,7 @@ Local accounts come from the seed: `<username without dot and _>@example.test`, 
 
 - A test with **`@once`** in its name runs on the desktop only. A new test gets it unless the size of the screen or touch matters.
 - E2E tests that type right after loading a page use `openHydrated()`; tests that sign in must not use `ana.cita` (`auth.spec` signs her out everywhere).
-- Browser tests answer for the Edge Function with `stubLookup()` (`e2e/support.ts`).
+- Browser tests answer for the Edge Function with `stubLookup()` (`e2e/support.ts`). `playwright.config.ts` keeps Turnstile and the list of leaked passwords out of them. A test that changes an account makes its own with `newReader()`.
 - After a merge CI does not check the same code again (job `tested`).
 - GitHub Actions are named by commit, with the version in a comment; Dependabot proposes updates once a month.
 - The rules for `main` ask for the jobs `tested`, `check` and `database`. Renaming one in `ci.yml` blocks every PR until the rules on GitHub name it too.
@@ -140,3 +144,5 @@ Local accounts come from the seed: `<username without dot and _>@example.test`, 
 | 2026-12-26 | The site lives at `buildbookz.com`. **English is the default language and has no prefix in the address**, whatever the browser prefers; Serbian is under `/sr` and stays the source of the texts. A picked language is remembered. |
 | 2026-12-26 | The link of the confirmation email opens a page with a button, on any device: mail programs open links by themselves, and the link works once. |
 | 2026-12-26 | Vercel previews use a second Supabase project with mock data, made again by one command on the developer's machine; GitHub holds no key to a database. |
+| 2026-12-27 | Page "Account": a reader changes the password and the address (confirmed on both), picks the language of the emails and deletes the account, at once and with everything in it, also in the conversations and trades of others. Books stay in the catalogue. An email tells of every new password. |
+| 2026-12-27 | Cloudflare Turnstile guards the forms for signing in, signing up and emails; it shows only when it wants a click. A new password is compared with Have I Been Pwned from the browser (5 characters of its hash), and let through when the service is silent. |

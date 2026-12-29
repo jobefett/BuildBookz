@@ -47,6 +47,9 @@ export type SheetAction = 'look' | 'sign-out';
         <ng-container i18n="@@look.short">Izgled</ng-container>
       </button>
       @if (auth.signedIn()) {
+        <a class="bb-btn bb-btn-sm" routerLink="/account" (click)="ref.close()" i18n="@@nav.account"
+          >Nalog</a
+        >
         <button type="button" class="bb-btn bb-btn-sm" (click)="ref.close('sign-out')">
           <span i18n="@@menu.signOut">Odjavi se</span>
         </button>

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { confirmationEmail, openHydrated, signIn } from './support';
+import { emailTo, openHydrated, signIn } from './support';
 
 test('pages for one reader send a guest to sign-in and back @once', async ({ request }) => {
   for (const path of [
@@ -10,6 +10,7 @@ test('pages for one reader send a guest to sign-in and back @once', async ({ req
     '/trades/mine?tab=sent',
     '/messages',
     '/messages/boban',
+    '/account',
   ]) {
     const response = await request.get(`/sr${path}`);
     const { pathname, searchParams } = new URL(response.url());
@@ -64,8 +65,7 @@ test('the email speaks the language of the sign-up @once', async ({ page }) => {
   await page.getByLabel('Password', { exact: true }).fill('e2e-password-123');
   await page.getByRole('button', { name: 'Create account' }).last().click();
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
-  const { subject, link } = await confirmationEmail(email);
-  expect(subject).toBe('Confirm your email address');
+  const { link } = await emailTo(email, 'Confirm your email address');
   await page.goto(link);
   await expect(page).toHaveURL(/:4000\/confirm\?token=/);
 });

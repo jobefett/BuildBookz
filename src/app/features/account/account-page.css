@@ -1,0 +1,82 @@
+.parts {
+  max-width: 860px;
+  margin-top: 34px;
+  border-top: 1px solid var(--bb-line);
+}
+section {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 8px 40px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--bb-line);
+}
+h2 {
+  padding-top: 8px;
+  font: 600 17px/1.35 var(--font-sans);
+  letter-spacing: 0;
+}
+form {
+  max-width: 440px;
+}
+bb-password-field {
+  display: block;
+}
+/* the first field stands level with the name of the part */
+section:has(form) h2 {
+  padding-top: 0;
+}
+form > :first-child {
+  margin-top: -16px;
+}
+form > label:first-child {
+  margin-top: 0;
+}
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  min-height: 40px;
+}
+.now > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.now > p {
+  flex: 1 1 240px;
+  max-width: 52ch;
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+.do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.wait {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--bb-accent);
+  border-radius: 0 var(--bb-radius) var(--bb-radius) 0;
+  background: var(--bb-surface-2);
+  font-size: 14.5px;
+}
+.wait b {
+  overflow-wrap: anywhere;
+}
+.danger {
+  border-color: var(--bb-danger);
+  color: var(--bb-danger);
+}
+@media (max-width: 700px) {
+  section {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 0;
+  }
+  h2 {
+    padding-top: 0;
+  }
+}

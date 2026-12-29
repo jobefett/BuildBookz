@@ -1,5 +1,4 @@
 import {
-  DOCUMENT,
   Injectable,
   PendingTasks,
   computed,
@@ -9,37 +8,22 @@ import {
   untracked,
 } from '@angular/core';
 
-import { type AppLang, injectLang } from '../i18n/locale';
 import type { Tables } from '../supabase/database.types';
 import type { SessionUser } from '../supabase/request-context';
 import { Supabase } from '../supabase/supabase';
 
 export type Profile = Tables<'profiles'>;
 
-export type AuthErrorCode =
-  | 'invalid_credentials'
-  | 'email_not_confirmed'
-  | 'otp_expired'
-  | 'rate_limited'
-  | 'weak_password'
-  | 'unavailable'
-  | 'unknown';
-
-export type AuthResult = { ok: true } | { ok: false; code: AuthErrorCode };
-
-const OK: AuthResult = { ok: true };
-
 /**
  * The signed-in reader and their profile.
  * The server decides the initial user (verified from the auth cookie); in the browser the
  * Supabase client keeps it current (sign-in, sign-out, token refresh, other tabs).
+ * Signing in and everything else that has a form is in `Account`, outside the first load.
  */
 @Injectable({ providedIn: 'root' })
 export class Auth {
   private readonly supabase = inject(Supabase);
   private readonly pendingTasks = inject(PendingTasks);
-  private readonly document = inject(DOCUMENT);
-  private readonly lang = injectLang();
 
   readonly user = signal<SessionUser | null>(this.supabase.initialUser);
   readonly profile = signal<Profile | null>(null);
@@ -103,100 +87,14 @@ export class Auth {
     this.profile.set(profile);
   }
 
-  async signIn(email: string, password: string): Promise<AuthResult> {
-    const client = this.supabase.client;
-    if (!client) return { ok: false, code: 'unavailable' };
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
-    if (error) return { ok: false, code: mapError(error.code) };
-    this.user.set({ id: data.user.id, email: data.user.email ?? null });
+  /** After a password or the link of an email started a session. */
+  async signedInAs(user: { id: string; email?: string }): Promise<void> {
+    this.user.set({ id: user.id, email: user.email ?? null });
     await this.loadProfile();
-    return OK;
-  }
-
-  /**
-   * Creates the account; the reader confirms the email address before the first sign-in.
-   * An address that already has an account gets the same answer (no account enumeration).
-   */
-  /** `typed` is the username as the reader typed it, which becomes their display name. */
-  async signUp(
-    email: string,
-    password: string,
-    username: string,
-    typed: string,
-  ): Promise<AuthResult> {
-    const client = this.supabase.client;
-    if (!client) return { ok: false, code: 'unavailable' };
-    const { error } = await client.auth.signUp({
-      email,
-      password,
-      options: {
-        data: signUpMetadata(username, typed, this.lang),
-        emailRedirectTo: this.callbackUrl(),
-      },
-    });
-    if (error && error.code !== 'user_already_exists')
-      return { ok: false, code: mapError(error.code) };
-    return OK;
-  }
-
-  async resendConfirmation(email: string): Promise<AuthResult> {
-    const client = this.supabase.client;
-    if (!client) return { ok: false, code: 'unavailable' };
-    const { error } = await client.auth.resend({
-      type: 'signup',
-      email,
-      options: { emailRedirectTo: this.callbackUrl() },
-    });
-    return error ? { ok: false, code: mapError(error.code) } : OK;
-  }
-
-  /** The link of the confirmation email, on whichever device it was opened; also signs in. */
-  async confirmEmail(tokenHash: string): Promise<AuthResult> {
-    const client = this.supabase.client;
-    if (!client) return { ok: false, code: 'unavailable' };
-    const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
-    if (error) return { ok: false, code: mapError(error.code) };
-    if (data.user) this.user.set({ id: data.user.id, email: data.user.email ?? null });
-    await this.loadProfile();
-    return OK;
   }
 
   async signOut(): Promise<void> {
     await this.supabase.client?.auth.signOut();
     this.user.set(null);
   }
-
-  /** After confirming the email, the reader lands on the home page of this language build. */
-  private callbackUrl(): string {
-    const home = new URL(this.document.baseURI);
-    return `${home.origin}/auth/callback?next=${encodeURIComponent(home.pathname)}`;
-  }
-}
-
-function mapError(code: string | undefined): AuthErrorCode {
-  switch (code) {
-    case 'invalid_credentials':
-    case 'email_not_confirmed':
-    case 'otp_expired':
-    case 'weak_password':
-      return code;
-    case 'over_email_send_rate_limit':
-    case 'over_request_rate_limit':
-      return 'rate_limited';
-    default:
-      return 'unknown';
-  }
-}
-
-/**
- * Sign-up metadata for handle_new_user(): the username stays lower case (it is the unique handle
- * and the profile address), the display name keeps the case the reader typed ("Boban"). `lang` is
- * the language of the emails (supabase/templates).
- */
-export function signUpMetadata(
-  username: string,
-  typed: string,
-  lang: AppLang,
-): { username: string; display_name: string; lang: AppLang } {
-  return { username, display_name: typed.trim() || username, lang };
 }

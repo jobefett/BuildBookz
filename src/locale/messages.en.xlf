@@ -7,7 +7,7 @@
         <target state="translated">Sign in · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.register" datatype="html">
@@ -15,7 +15,7 @@
         <target state="translated">Sign up · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.confirm" datatype="html">
@@ -23,7 +23,31 @@
         <target state="translated">Confirm address · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.forgot" datatype="html">
+        <source>Zaboravljena lozinka · BuildBookz</source>
+        <target state="translated">Forgot your password · BuildBookz</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.newPassword" datatype="html">
+        <source>Nova lozinka · BuildBookz</source>
+        <target state="translated">New password · BuildBookz</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.confirmEmail" datatype="html">
+        <source>Promena adrese · BuildBookz</source>
+        <target state="translated">Change of address · BuildBookz</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.welcome" datatype="html">
@@ -31,7 +55,7 @@
         <target state="translated">Username · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.profile" datatype="html">
@@ -39,7 +63,7 @@
         <target state="translated">Profile · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.myProfile" datatype="html">
@@ -47,7 +71,7 @@
         <target state="translated">My profile · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.books" datatype="html">
@@ -55,7 +79,7 @@
         <target state="translated">Books · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">107</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.books" datatype="html">
@@ -63,7 +87,7 @@
         <target state="translated">The catalogue of books BuildBookz readers keep on their shelves, by genre.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">110</context>
+          <context context-type="linenumber">135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.addBook" datatype="html">
@@ -71,7 +95,7 @@
         <target state="translated">Add a book · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">117</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.book" datatype="html">
@@ -79,7 +103,7 @@
         <target state="translated">Book · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">125</context>
+          <context context-type="linenumber">150</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.people" datatype="html">
@@ -87,7 +111,7 @@
         <target state="translated">Readers · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">156</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.people" datatype="html">
@@ -95,7 +119,7 @@
         <target state="translated">BuildBookz readers: who else reads, where they are from and what is on their shelves.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">134</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.similar" datatype="html">
@@ -103,7 +127,7 @@
         <target state="translated">Similar taste · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.stats" datatype="html">
@@ -111,7 +135,7 @@
         <target state="translated">Statistics · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="meta.stats" datatype="html">
@@ -119,7 +143,7 @@
         <target state="translated">The most owned, best rated and most wanted books on BuildBookz, and the most read genres.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.friends" datatype="html">
@@ -127,7 +151,7 @@
         <target state="translated">Friends · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">156</context>
+          <context context-type="linenumber">181</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.myTrades" datatype="html">
@@ -135,7 +159,7 @@
         <target state="translated">My trades · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.trades" datatype="html">
@@ -143,7 +167,7 @@
         <target state="translated">All trades · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">197</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.messages" datatype="html">
@@ -151,7 +175,15 @@
         <target state="translated">Messages · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">204</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="title.account" datatype="html">
+        <source>Nalog · BuildBookz</source>
+        <target state="translated">Account · BuildBookz</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.routes.ts</context>
+          <context context-type="linenumber">219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.library" datatype="html">
@@ -159,7 +191,7 @@
         <target state="translated">My library · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">194</context>
+          <context context-type="linenumber">226</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.search" datatype="html">
@@ -167,7 +199,7 @@
         <target state="translated">Search · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">200</context>
+          <context context-type="linenumber">232</context>
         </context-group>
       </trans-unit>
       <trans-unit id="title.notFound" datatype="html">
@@ -175,7 +207,7 @@
         <target state="translated">Page not found · BuildBookz</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">206</context>
+          <context context-type="linenumber">238</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/book-page.ts</context>
@@ -855,11 +887,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/menu-sheet.ts</context>
-          <context context-type="linenumber">62,65</context>
+          <context context-type="linenumber">65,68</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/top-bar.html</context>
-          <context context-type="linenumber">140,143</context>
+          <context context-type="linenumber">144,147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.s6.later" datatype="html">
@@ -1007,7 +1039,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/menu-sheet.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.groupWaiting" datatype="html">
@@ -1109,7 +1141,7 @@
         <target state="translated">Quick guide</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">153,154</context>
+          <context context-type="linenumber">154,155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="guide.start.text" datatype="html">
@@ -1117,7 +1149,7 @@
         <target state="translated">How to use BuildBookz, in 6 steps</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">154,156</context>
+          <context context-type="linenumber">155,157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.tone.lampa" datatype="html">
@@ -1125,7 +1157,7 @@
         <target state="translated">Lamp</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.tone.papir" datatype="html">
@@ -1133,7 +1165,7 @@
         <target state="translated">Paper</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">171</context>
+          <context context-type="linenumber">172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.tone.mahovina" datatype="html">
@@ -1141,7 +1173,7 @@
         <target state="translated">Moss</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.mode.light" datatype="html">
@@ -1149,7 +1181,7 @@
         <target state="translated">Light</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.mode.dark" datatype="html">
@@ -1157,7 +1189,7 @@
         <target state="translated">Dark</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">177</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.mode.auto" datatype="html">
@@ -1165,7 +1197,7 @@
         <target state="translated">Same as device</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">177</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="view.covers" datatype="html">
@@ -1173,7 +1205,7 @@
         <target state="translated">Covers</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">181</context>
+          <context context-type="linenumber">182</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/view-switch.ts</context>
@@ -1189,7 +1221,7 @@
         <target state="translated">List</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">182</context>
+          <context context-type="linenumber">183</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/view-switch.ts</context>
@@ -1205,7 +1237,7 @@
         <target state="translated">Shelf</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">183</context>
+          <context context-type="linenumber">184</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/view-switch.ts</context>
@@ -1221,7 +1253,7 @@
         <target state="translated">On</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">187</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.motion.off" datatype="html">
@@ -1229,7 +1261,7 @@
         <target state="translated">Off</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">188</context>
+          <context context-type="linenumber">189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.wall.moving" datatype="html">
@@ -1237,7 +1269,7 @@
         <target state="translated">Moving</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">192</context>
+          <context context-type="linenumber">193</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.wall.still" datatype="html">
@@ -1245,7 +1277,7 @@
         <target state="translated">Still</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">193</context>
+          <context context-type="linenumber">194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="look.wall.off" datatype="html">
@@ -1253,7 +1285,7 @@
         <target state="translated">None</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/look-panel.ts</context>
-          <context context-type="linenumber">194</context>
+          <context context-type="linenumber">195</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.main" datatype="html">
@@ -1276,16 +1308,28 @@
           <context context-type="linenumber">47,48</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.account" datatype="html">
+        <source>Nalog</source>
+        <target state="translated">Account</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/menu-sheet.ts</context>
+          <context context-type="linenumber">52,53</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/core/layout/top-bar.html</context>
+          <context context-type="linenumber">133,135</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="menu.signOut" datatype="html">
         <source>Odjavi se</source>
         <target state="translated">Sign out</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/menu-sheet.ts</context>
-          <context context-type="linenumber">51,53</context>
+          <context context-type="linenumber">54,56</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/top-bar.html</context>
-          <context context-type="linenumber">133,134</context>
+          <context context-type="linenumber">137,138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="menu.signIn" datatype="html">
@@ -1293,11 +1337,11 @@
         <target state="translated">Sign in</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/menu-sheet.ts</context>
-          <context context-type="linenumber">55,58</context>
+          <context context-type="linenumber">58,61</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/top-bar.html</context>
-          <context context-type="linenumber">138,139</context>
+          <context context-type="linenumber">142,143</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/profile/my-profile.ts</context>
@@ -1520,6 +1564,10 @@
           <context context-type="linenumber">129,131</context>
         </context-group>
         <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">86,89</context>
+        </context-group>
+        <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/messages/messages.html</context>
           <context context-type="linenumber">11,16</context>
         </context-group>
@@ -1666,7 +1714,7 @@
         <target state="translated">Book data: Open Library</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.html</context>
-          <context context-type="linenumber">33,34</context>
+          <context context-type="linenumber">33,35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.signedOut" datatype="html">
@@ -1674,7 +1722,7 @@
         <target state="translated">You are signed out.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/shell.ts</context>
-          <context context-type="linenumber">105</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.guestNote" datatype="html">
@@ -1730,7 +1778,7 @@
         <target state="translated">My account</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/layout/top-bar.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="palette.close" datatype="html">
@@ -1898,7 +1946,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.max60" datatype="html">
@@ -1906,11 +1954,11 @@
         <target state="translated">At most 60 characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">52</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.max500" datatype="html">
@@ -1918,11 +1966,11 @@
         <target state="translated">At most 500 characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">60</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">128</context>
+          <context context-type="linenumber">129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.rating" datatype="html">
@@ -1930,7 +1978,7 @@
         <target state="translated">Choose a rating from 1 to 5.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.reviewMax" datatype="html">
@@ -1938,7 +1986,7 @@
         <target state="translated">At most <x id="max" equiv-text="REVIEW_MAX"/> characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.isbn" datatype="html">
@@ -1946,7 +1994,7 @@
         <target state="translated">This is not a valid ISBN. Check the digits.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.editionTitle" datatype="html">
@@ -1954,7 +2002,7 @@
         <target state="translated">Enter the title as it is on the cover.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.max300" datatype="html">
@@ -1962,7 +2010,7 @@
         <target state="translated">At most 300 characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.max200" datatype="html">
@@ -1970,15 +2018,15 @@
         <target state="translated">At most 200 characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">103</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">138</context>
+          <context context-type="linenumber">139</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">143</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.editionYear" datatype="html">
@@ -1986,7 +2034,7 @@
         <target state="translated">Check the year of the edition.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">107</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.pages" datatype="html">
@@ -1994,7 +2042,7 @@
         <target state="translated">Check the number of pages.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">114</context>
+          <context context-type="linenumber">115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.failNote" datatype="html">
@@ -2002,7 +2050,7 @@
         <target state="translated">Say briefly what happened.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">137</context>
+          <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.messageEmpty" datatype="html">
@@ -2010,7 +2058,7 @@
         <target state="translated">Write a message.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="validation.messageMax" datatype="html">
@@ -2018,7 +2066,428 @@
         <target state="translated">At most <x id="max" equiv-text="MESSAGE_MAX"/> characters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/validation/schemas.ts</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">154</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.title" datatype="html">
+        <source>Nalog</source>
+        <target state="translated">Account</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">1,2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.sub" datatype="html">
+        <source> Ovu stranicu vidiš samo ti. Ime, sliku i grad menjaš na <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;bb-link&quot; routerLink=&quot;/profile&quot;&gt;"/>profilu<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.
+</source>
+        <target state="translated">Only you can see this page. Your name, picture and city are on your <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;bb-link&quot; routerLink=&quot;/profile&quot;&gt;"/>profile<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">3,7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email" datatype="html">
+        <source>Email adresa</source>
+        <target state="translated">Email address</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">9,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email.new" datatype="html">
+        <source>Nova email adresa</source>
+        <target state="translated">New email address</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">14,16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.email.placeholder" datatype="html">
+        <source>ime@primer.rs</source>
+        <target state="translated">name@example.com</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">20,21</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">97,98</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">47,48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email.hint" datatype="html">
+        <source>Poslaćemo link i na staru i na novu adresu. Promena važi kad potvrdiš obe.</source>
+        <target state="translated">We will send a link to both the old and the new address. The change is made once you confirm both.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">29,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email.send" datatype="html">
+        <source> Pošalji linkove </source>
+        <target state="translated">Send the links</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">40,41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dialog.cancel" datatype="html">
+        <source> Otkaži </source>
+        <target state="translated">Cancel</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">126,127</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/books/review-dialog.html</context>
+          <context context-type="linenumber">73,74</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
+          <context context-type="linenumber">133,135</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/trades/trade-failed-dialog.ts</context>
+          <context context-type="linenumber">109,110</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/condition-dialog.ts</context>
+          <context context-type="linenumber">74,76</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
+          <context context-type="linenumber">229,230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email.change" datatype="html">
+        <source> Promeni adresu </source>
+        <target state="translated">Change address</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">61,63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email.waiting" datatype="html">
+        <source>Nova adresa <x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b&gt;"/><x id="INTERPOLATION" equiv-text="{{ waiting }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> čeka potvrdu. Otvori linkove koje smo poslali na obe adrese. Do tada se prijavljuješ starom.</source>
+        <target state="translated">The new address <x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b&gt;"/><x id="INTERPOLATION" equiv-text="{{ waiting }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> is waiting to be confirmed. Open the links we sent to both addresses. Until then you sign in with the old one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">67,68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email.again" datatype="html">
+        <source> Pošalji ponovo </source>
+        <target state="translated">Send again</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">77,78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.password" datatype="html">
+        <source>Lozinka</source>
+        <target state="translated">Password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">86,88</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.password.current" datatype="html">
+        <source>Trenutna lozinka</source>
+        <target state="translated">Current password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">94,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.forgot" datatype="html">
+        <source>Zaboravljena lozinka?</source>
+        <target state="translated">Forgot your password?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">98,100</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
+          <context context-type="linenumber">116,119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.newPassword" datatype="html">
+        <source>Nova lozinka</source>
+        <target state="translated">New password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">106,107</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">51,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.password.hint" datatype="html">
+        <source>Ovaj uređaj ostaje prijavljen, a svi ostali se odjavljuju.</source>
+        <target state="translated">This device stays signed in and all the others are signed out.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">108,109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.newPassword.save" datatype="html">
+        <source> Sačuvaj lozinku </source>
+        <target state="translated">Save password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">118,120</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.password.change" datatype="html">
+        <source> Promeni lozinku </source>
+        <target state="translated">Change password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">139,141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.lang" datatype="html">
+        <source>Jezik mejlova</source>
+        <target state="translated">Language of emails</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">147,148</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.lang.about" datatype="html">
+        <source> Na ovom jeziku stižu mejlovi o nalogu. Jezik sajta biraš u podešavanjima izgleda. </source>
+        <target state="translated">Emails about your account come in this language. The language of the site is in the look settings.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">150,152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete" datatype="html">
+        <source>Brisanje naloga</source>
+        <target state="translated">Delete account</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">170,172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.about" datatype="html">
+        <source>Briše se sve što je tvoje, odmah i zauvek.</source>
+        <target state="translated">Everything that is yours is deleted, at once and for good.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">172,174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.open" datatype="html">
+        <source> Obriši nalog… </source>
+        <target state="translated">Delete account…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.html</context>
+          <context context-type="linenumber">179,181</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.email.sent" datatype="html">
+        <source>Linkovi su poslati na obe adrese.</source>
+        <target state="translated">The links are on their way to both addresses.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.newPassword.saved" datatype="html">
+        <source>Lozinka je promenjena.</source>
+        <target state="translated">Your password has been changed.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.ts</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.lang.saved" datatype="html">
+        <source>Jezik mejlova je sačuvan.</source>
+        <target state="translated">Language of emails saved.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/account-page.ts</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.title" datatype="html">
+        <source> Obriši nalog </source>
+        <target state="translated">Delete account</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">30,32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.lead" datatype="html">
+        <source>Ovo nestaje zauvek i ne može da se vrati:</source>
+        <target state="translated">This disappears for good and cannot be brought back:</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">32,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.profile" datatype="html">
+        <source>profil i slika</source>
+        <target state="translated">your profile and picture</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">34,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.books" datatype="html">
+        <source> <x id="ICU" equiv-text="{has.owned, plural,
+              one {{{ has.owned }} knjiga sa polica}
+              few {{{ has.owned }} knjige sa polica}
+              other {{{ has.owned }} knjiga sa polica}
+            }" xid="3435606974208312721"/> i <x id="ICU_1" equiv-text="{has.wished, plural,
+              one {{{ has.wished }} želja}
+              few {{{ has.wished }} želje}
+              other {{{ has.wished }} želja}
+            }" xid="9179281851988878865"/> </source>
+        <target state="translated"><x id="ICU" equiv-text="{has.owned, plural,
+              one {{{ has.owned }} knjiga sa polica}
+              few {{{ has.owned }} knjige sa polica}
+              other {{{ has.owned }} knjiga sa polica}
+            }" xid="3435606974208312721"/> and <x id="ICU_1" equiv-text="{has.wished, plural,
+              one {{{ has.wished }} želja}
+              few {{{ has.wished }} želje}
+              other {{{ has.wished }} želja}
+            }" xid="9179281851988878865"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">39,52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="8081999008146900309" datatype="html">
+        <source>{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> knjiga sa polica} few {<x id="INTERPOLATION"/> knjige sa polica} other {<x id="INTERPOLATION"/> knjiga sa polica}}</source>
+        <target state="translated">{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> book from your shelves} other {<x id="INTERPOLATION"/> books from your shelves}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">39,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="8936441039066788667" datatype="html">
+        <source>{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> želja} few {<x id="INTERPOLATION"/> želje} other {<x id="INTERPOLATION"/> želja}}</source>
+        <target state="translated">{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> wish} other {<x id="INTERPOLATION"/> wishes}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">45,48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.reviews" datatype="html">
+        <source> <x id="ICU" equiv-text="{has.reviews, plural,
+              one {{{ has.reviews }} ocena, zajedno sa recenzijom}
+              few {{{ has.reviews }} ocene, zajedno sa recenzijama}
+              other {{{ has.reviews }} ocena, zajedno sa recenzijama}
+            }" xid="5830364812063480284"/> </source>
+        <target state="translated"><x id="ICU" equiv-text="{has.reviews, plural,
+              one {{{ has.reviews }} ocena, zajedno sa recenzijom}
+              few {{{ has.reviews }} ocene, zajedno sa recenzijama}
+              other {{{ has.reviews }} ocena, zajedno sa recenzijama}
+            }" xid="5830364812063480284"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">54,61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="2858151661490150214" datatype="html">
+        <source>{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> ocena, zajedno sa recenzijom} few {<x id="INTERPOLATION"/> ocene, zajedno sa recenzijama} other {<x id="INTERPOLATION"/> ocena, zajedno sa recenzijama}}</source>
+        <target state="translated">{VAR_PLURAL, plural, one {<x id="INTERPOLATION"/> rating, together with its review} other {<x id="INTERPOLATION"/> ratings, together with their reviews}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">54,57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.shelves" datatype="html">
+        <source>sve sa polica, ocene i recenzije</source>
+        <target state="translated">everything on your shelves, your ratings and reviews</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">63,65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.messages" datatype="html">
+        <source>sve poruke i razmene, i kod drugih čitalaca</source>
+        <target state="translated">all messages and trades, for the other readers too</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">65,67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.catalogue" datatype="html">
+        <source> Same knjige ostaju u katalogu, bez tvog imena. </source>
+        <target state="translated">The books themselves stay in the catalogue, without your name.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">68,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.trades" datatype="html">
+        <source>{VAR_PLURAL, plural, one {Imaš <x id="INTERPOLATION"/> dogovorenu razmenu koja nije završena.} few {Imaš <x id="INTERPOLATION"/> dogovorene razmene koje nisu završene.} other {Imaš <x id="INTERPOLATION"/> dogovorenih razmena koje nisu završene.}}</source>
+        <target state="translated">{VAR_PLURAL, plural, one {You have <x id="INTERPOLATION"/> agreed trade that is not finished.} other {You have <x id="INTERPOLATION"/> agreed trades that are not finished.}}</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">73,78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.tradesHint" datatype="html">
+        <source>Javi se prvo drugoj strani, jer sa nalogom nestaju i poruke.</source>
+        <target state="translated">Tell the other side first, because the messages go together with the account.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">79,82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.password" datatype="html">
+        <source>Lozinka, za potvrdu</source>
+        <target state="translated">Password, to confirm</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">96,97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirm.cancel" datatype="html">
+        <source> Odustani </source>
+        <target state="translated"> Cancel </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">107,109</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/confirm-dialog.ts</context>
+          <context context-type="linenumber">25,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="account.delete.submit" datatype="html">
+        <source> Obriši zauvek </source>
+        <target state="translated">Delete for good</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/account/delete-account-dialog.ts</context>
+          <context context-type="linenumber">115,117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.checkEmail.title" datatype="html">
@@ -2027,6 +2496,10 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
           <context context-type="linenumber">4,6</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">20,22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.checkEmail.body" datatype="html">
@@ -2044,6 +2517,10 @@
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
           <context context-type="linenumber">11,13</context>
         </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">27,29</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="auth.resent" datatype="html">
         <source>Link je poslat ponovo</source>
@@ -2054,7 +2531,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">138,139</context>
+          <context context-type="linenumber">144,147</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">64,65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.resend" datatype="html">
@@ -2066,7 +2547,11 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">140,141</context>
+          <context context-type="linenumber">134,135</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">66,67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.toLogin" datatype="html">
@@ -2082,7 +2567,7 @@
         <target state="translated">Sign in or sign up</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">26,28</context>
+          <context context-type="linenumber">30,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.tab.login" datatype="html">
@@ -2090,7 +2575,7 @@
         <target state="translated">Sign in</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">32,35</context>
+          <context context-type="linenumber">36,39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.tab.register" datatype="html">
@@ -2098,7 +2583,7 @@
         <target state="translated">Sign up</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">39,43</context>
+          <context context-type="linenumber">43,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.confirmed.otherBrowser" datatype="html">
@@ -2106,7 +2591,7 @@
         <target state="translated">Your email address is confirmed. Sign in here.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">46,49</context>
+          <context context-type="linenumber">50,53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.confirmed.failed" datatype="html">
@@ -2114,7 +2599,7 @@
         <target state="translated">The confirmation link is invalid or has expired. Sign in or ask for a new link.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">51,54</context>
+          <context context-type="linenumber">55,58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.username" datatype="html">
@@ -2122,7 +2607,7 @@
         <target state="translated">Username</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">59,61</context>
+          <context context-type="linenumber">63,65</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
@@ -2134,7 +2619,7 @@
         <target state="translated">e.g. boban</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">67,68</context>
+          <context context-type="linenumber">71,72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.usernameTaken.field" datatype="html">
@@ -2142,7 +2627,7 @@
         <target state="translated">This username is taken.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">73,75</context>
+          <context context-type="linenumber">77,79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.username.hint" datatype="html">
@@ -2150,7 +2635,7 @@
         <target state="translated">Shown on your public profile; your profile address uses lower case.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">79,81</context>
+          <context context-type="linenumber">83,85</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/welcome.ts</context>
@@ -2162,39 +2647,11 @@
         <target state="translated">Email</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">86,88</context>
+          <context context-type="linenumber">90,92</context>
         </context-group>
-      </trans-unit>
-      <trans-unit id="auth.email.placeholder" datatype="html">
-        <source>ime@primer.rs</source>
-        <target state="translated">name@example.com</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">93,94</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="auth.password" datatype="html">
-        <source>Lozinka</source>
-        <target state="translated">Password</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">103,105</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="auth.password.placeholder" datatype="html">
-        <source>najmanje 8 znakova</source>
-        <target state="translated">at least 8 characters</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">110,111</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="auth.error.credentials" datatype="html">
-        <source>Pogrešan email ili lozinka.</source>
-        <target state="translated">Wrong email or password.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">124,126</context>
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">41,42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.error.notConfirmed" datatype="html">
@@ -2202,47 +2659,15 @@
         <target state="translated">Confirm your email address first, using the link in the message.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">129,131</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="auth.error.weak" datatype="html">
-        <source>Lozinka je preslaba. Izaberi dužu ili manje očiglednu.</source>
-        <target state="translated">The password is too weak. Choose a longer or less obvious one.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">146,147</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="auth.error.rateLimited" datatype="html">
-        <source>Previše pokušaja. Sačekaj malo pa probaj ponovo.</source>
-        <target state="translated">Too many attempts. Wait a little and try again.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">151,153</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/confirm.ts</context>
-          <context context-type="linenumber">26,29</context>
+          <context context-type="linenumber">126,128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.usernameTaken" datatype="html">
-        <source>Ovo korisničko ime je zauzeto.</source>
+        <source> Ovo korisničko ime je zauzeto. </source>
         <target state="translated">This username is taken.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">156,158</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="auth.error.unknown" datatype="html">
-        <source>Nešto nije u redu. Probaj ponovo za koji trenutak.</source>
-        <target state="translated">Something went wrong. Try again in a moment.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">161,163</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/auth/confirm.ts</context>
-          <context context-type="linenumber">31,33</context>
+          <context context-type="linenumber">139,141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.login.submit" datatype="html">
@@ -2250,7 +2675,7 @@
         <target state="translated">Sign in</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">170,171</context>
+          <context context-type="linenumber">149,150</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.register.submit" datatype="html">
@@ -2258,7 +2683,7 @@
         <target state="translated">Create account</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">172,174</context>
+          <context context-type="linenumber">151,153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.guestNote" datatype="html">
@@ -2266,7 +2691,7 @@
         <target state="translated">Without an account you can still browse everything.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">179,180</context>
+          <context context-type="linenumber">158,159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.continueAsGuest" datatype="html">
@@ -2274,7 +2699,7 @@
         <target state="translated">Continue as a guest</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.html</context>
-          <context context-type="linenumber">180,183</context>
+          <context context-type="linenumber">159,162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.login.title" datatype="html">
@@ -2282,7 +2707,7 @@
         <target state="translated">Your shelf is waiting</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.register.title" datatype="html">
@@ -2290,7 +2715,7 @@
         <target state="translated">Create an account</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="auth.signedIn" datatype="html">
@@ -2298,7 +2723,83 @@
         <target state="translated">You are signed in.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/auth-page.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.title" datatype="html">
+        <source> Promena email adrese </source>
+        <target state="translated">Change of email address</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">28,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.body" datatype="html">
+        <source> Potvrdi da želiš novu adresu za svoj nalog. </source>
+        <target state="translated">Confirm that you want a new address for your account.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.submit" datatype="html">
+        <source> Potvrdi promenu </source>
+        <target state="translated">Confirm the change</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">43,45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.other" datatype="html">
+        <source> Još jedna potvrda </source>
+        <target state="translated">One more confirmation</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">48,50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.other.body" datatype="html">
+        <source> Ova adresa je potvrđena. Otvori sada link koji smo poslali na drugu adresu i promena je gotova. </source>
+        <target state="translated">This address is confirmed. Now open the link we sent to the other address and the change is done.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">51,53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="link.expired.title" datatype="html">
+        <source> Link više ne važi </source>
+        <target state="translated">This link no longer works</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">57,59</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">24,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.expired" datatype="html">
+        <source> Link za novu adresu radi jednom i važi ograničeno vreme. Novi možeš da zatražiš na stranici Nalog. </source>
+        <target state="translated">The link for a new address works once and for a limited time. You can ask for a new one on the page Account.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">60,62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.toAccount" datatype="html">
+        <source>Otvori Nalog</source>
+        <target state="translated">Open Account</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">67,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="confirmEmail.done" datatype="html">
+        <source>Email adresa je promenjena.</source>
+        <target state="translated">Your email address has been changed.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/confirm-email.ts</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="confirm.title" datatype="html">
@@ -2306,7 +2807,7 @@
         <target state="translated">Just one more click</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/confirm.ts</context>
-          <context context-type="linenumber">18,20</context>
+          <context context-type="linenumber">19,21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="confirm.body" datatype="html">
@@ -2314,7 +2815,7 @@
         <target state="translated">Confirm your email address and your account is ready.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/confirm.ts</context>
-          <context context-type="linenumber">21,23</context>
+          <context context-type="linenumber">22,24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="confirm.submit" datatype="html">
@@ -2322,7 +2823,7 @@
         <target state="translated">Confirm address</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/confirm.ts</context>
-          <context context-type="linenumber">42,44</context>
+          <context context-type="linenumber">34,36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="confirm.done" datatype="html">
@@ -2330,7 +2831,107 @@
         <target state="translated">Email address confirmed.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/confirm.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.sent" datatype="html">
+        <source> Ako <x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;break-words text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ address }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> ima nalog na sajtu, link za novu lozinku je na putu. </source>
+        <target state="translated">If <x id="START_BOLD_TEXT" ctype="x-b" equiv-text="&lt;b class=&quot;break-words text-ink&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ address }}"/><x id="CLOSE_BOLD_TEXT" ctype="x-b" equiv-text="&lt;/b&gt;"/> has an account here, a link for a new password is on its way.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">23,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.title" datatype="html">
+        <source> Zaboravljena lozinka </source>
+        <target state="translated">Forgot your password?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.body" datatype="html">
+        <source> Upiši email adresu naloga i poslaćemo ti link za novu lozinku. </source>
+        <target state="translated">Enter the email address of your account and we will send you a link for a new password.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">34,36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="forgot.submit" datatype="html">
+        <source> Pošalji link </source>
+        <target state="translated">Send the link</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">76,77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.backToLogin" datatype="html">
+        <source>Nazad na prijavu</source>
+        <target state="translated">Back to sign-in</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/forgot-password.ts</context>
+          <context context-type="linenumber">82,84</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">36,38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="goodbye.title" datatype="html">
+        <source> Nalog je obrisan </source>
+        <target state="translated">Your account is deleted</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/goodbye.ts</context>
+          <context context-type="linenumber">13,15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="goodbye.body" datatype="html">
+        <source> Tvoj profil, police, recenzije i poruke više ne postoje. Knjige i dalje možeš da pregledaš kao gost. </source>
+        <target state="translated">Your profile, shelves, reviews and messages no longer exist. You can still browse the books as a guest.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/goodbye.ts</context>
+          <context context-type="linenumber">16,19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="goodbye.home" datatype="html">
+        <source>Na početnu</source>
+        <target state="translated">To the home page</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/goodbye.ts</context>
+          <context context-type="linenumber">20,22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="newPassword.expired" datatype="html">
+        <source> Link za novu lozinku radi jednom i važi ograničeno vreme. Zatraži novi. </source>
+        <target state="translated">The link for a new password works once and for a limited time. Ask for a new one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">27,30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="newPassword.again" datatype="html">
+        <source>Zatraži novi link</source>
+        <target state="translated">Ask for a new link</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">33,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="newPassword.title" datatype="html">
+        <source> Izaberi novu lozinku </source>
+        <target state="translated">Choose a new password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">40,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="newPassword.body" datatype="html">
+        <source> Posle toga prijava važi samo na ovom uređaju, a svi ostali se odjavljuju. </source>
+        <target state="translated">After that you are signed in only on this device, and all the others are signed out.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/new-password.ts</context>
+          <context context-type="linenumber">43,45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="welcome.title" datatype="html">
@@ -3955,34 +4556,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/books/review-dialog.html</context>
           <context context-type="linenumber">69,71</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="dialog.cancel" datatype="html">
-        <source>Otkaži</source>
-        <target state="translated">Cancel</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/books/review-dialog.html</context>
-          <context context-type="linenumber">73,74</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/profile/edit-profile-dialog.html</context>
-          <context context-type="linenumber">133,135</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/trades/trade-failed-dialog.ts</context>
-          <context context-type="linenumber">109,110</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/condition-dialog.ts</context>
-          <context context-type="linenumber">74,76</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/edition-dialog.html</context>
-          <context context-type="linenumber">63,65</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/trade-dialog.ts</context>
-          <context context-type="linenumber">229,230</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.save" datatype="html">
@@ -6871,6 +7444,126 @@
           <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="auth.error.credentials" datatype="html">
+        <source>Pogrešan email ili lozinka.</source>
+        <target state="translated">Wrong email or password.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.wrongPassword" datatype="html">
+        <source>Lozinka nije tačna.</source>
+        <target state="translated">That is not the right password.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.weak" datatype="html">
+        <source>Lozinka je preslaba. Izaberi dužu ili manje očiglednu.</source>
+        <target state="translated">The password is too weak. Choose a longer or less obvious one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.leaked" datatype="html">
+        <source>Ova lozinka je procurela na nekom drugom sajtu, pa nije bezbedna. Izaberi drugu.</source>
+        <target state="translated">This password has leaked from another site, so it is not safe. Choose a different one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.same" datatype="html">
+        <source>To je već tvoja lozinka. Izaberi drugu.</source>
+        <target state="translated">That is already your password. Choose a different one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.address" datatype="html">
+        <source>Ova adresa ne može da se koristi. Probaj drugu.</source>
+        <target state="translated">This address cannot be used. Try another one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.notHuman" datatype="html">
+        <source>Provera da nisi robot nije prošla. Osveži stranicu ili isključi blokator za ovaj sajt, pa probaj ponovo.</source>
+        <target state="translated">The check that you are not a robot did not pass. Reload the page or turn off your blocker for this site, then try again.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.expired" datatype="html">
+        <source>Link više ne važi. Zatraži novi.</source>
+        <target state="translated">This link no longer works. Ask for a new one.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.rateLimited" datatype="html">
+        <source>Previše pokušaja. Sačekaj malo pa probaj ponovo.</source>
+        <target state="translated">Too many attempts. Wait a little and try again.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.unknown" datatype="html">
+        <source>Nešto nije u redu. Probaj ponovo za koji trenutak.</source>
+        <target state="translated">Something went wrong. Try again in a moment.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="password.hide" datatype="html">
+        <source>Sakrij</source>
+        <target state="translated">Hide</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/password-field.ts</context>
+          <context context-type="linenumber">36,37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="password.show" datatype="html">
+        <source>Prikaži</source>
+        <target state="translated">Show</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/password-field.ts</context>
+          <context context-type="linenumber">38,40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.password.placeholder" datatype="html">
+        <source>najmanje 8 znakova</source>
+        <target state="translated">at least 8 characters</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/password-field.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="password.show.label" datatype="html">
+        <source>Prikaži lozinku</source>
+        <target state="translated">Show password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/password-field.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="password.hide.label" datatype="html">
+        <source>Sakrij lozinku</source>
+        <target state="translated">Hide password</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/password-field.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="book.tradeAsked" datatype="html">
         <source>Zahtev poslat</source>
         <target state="translated">Request sent</target>
@@ -7153,14 +7846,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/condition-tag.ts</context>
           <context context-type="linenumber">110</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="confirm.cancel" datatype="html">
-        <source> Odustani </source>
-        <target state="translated"> Cancel </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/confirm-dialog.ts</context>
-          <context context-type="linenumber">25,27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="edition.title.correct" datatype="html">

@@ -24,6 +24,12 @@ const GUEST_PAGES = [
   '/sr/login',
   '/sr/register',
   '/sr/confirm',
+  '/sr/forgot-password',
+  '/sr/new-password',
+  '/sr/new-password?token=any',
+  '/sr/confirm-email',
+  '/sr/confirm-email?token=any',
+  '/sr/goodbye',
   '/sr/no-such-page',
   '/sr/u/no-such-reader',
   '/stats',
@@ -48,6 +54,7 @@ const READER_PAGES = [
   '/sr/books/add?q=andric',
   '/sr/search?q=beograd',
   '/sr/books/dune',
+  '/sr/account',
 ];
 
 type Violations = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'];
@@ -145,6 +152,22 @@ test('the trade request dialog', async ({ page }) => {
   await page.getByRole('button', { name: /^Zatraži razmenu/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectAccessible(page, 'trade dialog');
+});
+
+test('the forms of the account and the dialog that deletes it', async ({ page }) => {
+  await signIn(page, 'boban@example.test');
+  await openHydrated(page, '/sr/account');
+  await page.getByRole('button', { name: 'Promeni adresu' }).click();
+  await page.getByRole('button', { name: 'Pošalji linkove' }).click();
+  await expect(page.getByText('Unesi ispravnu email adresu.')).toBeVisible();
+  await expectAccessible(page, 'form for the address');
+  await page.getByRole('button', { name: 'Promeni lozinku' }).click();
+  await page.getByRole('button', { name: 'Sačuvaj lozinku' }).click();
+  await expect(page.getByText('Obavezno polje.')).toBeVisible();
+  await expectAccessible(page, 'form for the password');
+  await page.getByRole('button', { name: 'Obriši nalog' }).click();
+  await expect(page.getByText(/dogovoren\S+ razmen/)).toBeVisible();
+  await expectAccessible(page, 'dialog that deletes the account');
 });
 
 test('the dialog that asks for the condition of a copy', async ({ page }) => {

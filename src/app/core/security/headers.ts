@@ -25,6 +25,11 @@ export const EVENT_CONTRACT_HASH = 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn
  */
 export const CSS_LOADER_HASH = 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM=';
 
+/** Cloudflare's check for bots: its script and the frame it works in (shared/forms/human-check). */
+const TURNSTILE = 'https://challenges.cloudflare.com';
+/** Asked whether a new password has leaked (core/auth/leaked.ts). */
+const LEAKED_PASSWORDS = 'https://api.pwnedpasswords.com';
+
 export interface CspOptions {
   /** A fresh random value for every response (base64). */
   nonce: string;
@@ -44,12 +49,18 @@ export function contentSecurityPolicy({ nonce, supabaseUrl }: CspOptions): strin
       `'${THEME_SCRIPT_HASH}'`,
       `'${EVENT_CONTRACT_HASH}'`,
       `'${CSS_LOADER_HASH}'`,
+      TURNSTILE,
     ],
+    'frame-src': [TURNSTILE],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com'],
     // covers are hotlinked from Open Library (https only); avatars come from Supabase Storage; the avatar editor previews the picked file as a blob/data URL
     'img-src': ["'self'", 'data:', 'blob:', 'https:', ...(supabase ? [supabase] : [])],
-    'connect-src': ["'self'", ...(supabase && realtime ? [supabase, realtime] : [])],
+    'connect-src': [
+      "'self'",
+      ...(supabase && realtime ? [supabase, realtime] : []),
+      LEAKED_PASSWORDS,
+    ],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],

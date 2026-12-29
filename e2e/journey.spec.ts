@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-import { chooseLater, confirmationEmail, openHydrated } from './support';
+import { chooseLater, emailTo, openHydrated } from './support';
 
 // A new visitor has not closed the quick guide yet (the other tests start with it closed).
 test.use({ storageState: { cookies: [], origins: [] } });
 
-// The whole path of a new reader in one run, and the only sign-up of all tests, because it sends
-// a real email to the local Mailpit inbox: sign up, look at the guide, edit the profile, put a
+// The whole path of a new reader in one run, with a real email in the local Mailpit inbox: sign up, look at the guide, edit the profile, put a
 // book on the shelf and rate it; then a guest finds the reader and the book on their profile.
 test('a new reader signs up, adds a book and rates it; a guest finds it all @once', async ({
   page,
@@ -28,8 +27,7 @@ test('a new reader signs up, adds a book and rates it; a guest finds it all @onc
     await expect(page.getByRole('heading', { name: 'Proveri email' })).toBeVisible();
     // a reader is there once the address is confirmed
     expect((await page.request.get(`/sr/u/${username}`)).status()).toBe(404);
-    const { subject, link } = await confirmationEmail(email);
-    expect(subject).toBe('Potvrdi email adresu');
+    const { link } = await emailTo(email, 'Potvrdi email adresu');
     // the email is read on another device: nothing there remembers the sign-up
     await page.context().clearCookies();
     await openHydrated(page, link);
