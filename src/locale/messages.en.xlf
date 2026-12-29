@@ -7516,12 +7516,44 @@
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="auth.error.emailTooSoon" datatype="html">
+        <source>Novi mejl možeš da zatražiš za minut.</source>
+        <target state="translated">You can ask for a new email in a minute.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.error.emailsPaused" datatype="html">
+        <source>Mejl trenutno ne može da se pošalje. Probaj ponovo malo kasnije.</source>
+        <target state="translated">The email cannot be sent right now. Try again a little later.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="auth.error.unknown" datatype="html">
         <source>Nešto nije u redu. Probaj ponovo za koji trenutak.</source>
         <target state="translated">Something went wrong. Try again in a moment.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/forms/auth-problem.ts</context>
           <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="human.working" datatype="html">
+        <source> Proveravamo da nisi robot. Ovo ponekad potraje nekoliko sekundi. </source>
+        <target state="translated"> Checking that you are not a robot. This sometimes takes a few seconds. </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/human-check.ts</context>
+          <context context-type="linenumber">73,75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="human.click" datatype="html">
+        <source>Potvrdi iznad da nisi robot, pa nastavljamo.</source>
+        <target state="translated">Confirm above that you are not a robot, and we will go on.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/forms/human-check.ts</context>
+          <context context-type="linenumber">77,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="password.hide" datatype="html">

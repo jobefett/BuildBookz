@@ -49,6 +49,7 @@ export class AuthPage {
 
   /** In the form, and on "Check your email" for sending the link again. */
   private readonly human = viewChild.required(HumanCheck);
+  private readonly askHuman = () => this.human().token();
 
   protected readonly errorOf = errorOf;
   protected readonly busy = signal(false);
@@ -104,7 +105,7 @@ export class AuthPage {
           data.password,
           data.username,
           values.username,
-          await this.human().token(),
+          this.askHuman,
         );
         if (!result.ok) {
           this.error.set(result.code);
@@ -115,11 +116,7 @@ export class AuthPage {
         this.pendingEmail.set(data.email);
       } else {
         const data = signInSchema.parse(values);
-        const result = await this.account.signIn(
-          data.email,
-          data.password,
-          await this.human().token(),
-        );
+        const result = await this.account.signIn(data.email, data.password, this.askHuman);
         if (!result.ok) {
           this.error.set(result.code);
           if (result.code === 'email_not_confirmed') this.pendingEmail.set(data.email);
@@ -138,7 +135,7 @@ export class AuthPage {
     if (!email || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    const result = await this.account.resendConfirmation(email, await this.human().token());
+    const result = await this.account.resendConfirmation(email, this.askHuman);
     this.busy.set(false);
     if (result.ok) this.resent.set(true);
     else this.error.set(result.code);

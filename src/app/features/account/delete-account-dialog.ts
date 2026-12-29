@@ -161,7 +161,7 @@ export class DeleteAccountDialog {
     this.ref.disableClose = true;
     this.problem.set('');
     try {
-      const result = await this.account.delete(this.password.value, await this.human().token());
+      const result = await this.account.delete(this.password.value, () => this.human().token());
       if (result.ok) {
         this.ref.close();
         // a full replacement: "Back" must not lead to a page of the account

@@ -183,6 +183,48 @@ test('deleting the account takes everything with it', async ({ page, isMobile })
   await expect(page.getByText('Pogrešan email ili lozinka.')).toBeVisible();
 });
 
+test('a form waits for a slow check for bots, and says so @once', async ({ page }) => {
+  // stands in for Cloudflare's script: an error, then a token some seconds later
+  await page.route('https://challenges.cloudflare.com/**', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.turnstile = {
+          render: (_, options) => {
+            setTimeout(() => options['error-callback']('300010'), 500);
+            window.answer = () => options.callback('late');
+            return 'w';
+          },
+          reset: () => {}, remove: () => {},
+        };`,
+    }),
+  );
+  const sent: unknown[] = [];
+  await page.route('**/auth/v1/recover?*', async (route) => {
+    const body = route.request().postDataJSON() as {
+      gotrue_meta_security: { captcha_token?: string };
+    };
+    sent.push(body.gotrue_meta_security.captcha_token);
+    await route.fulfill({
+      status: 429,
+      json: {
+        code: 429,
+        error_code: 'over_email_send_rate_limit',
+        msg: 'For security purposes, you can only request this after 17 seconds.',
+      },
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  });
+  await openHydrated(page, '/sr/forgot-password');
+  await field(page, 'Email').fill('boban@example.test');
+  await page.getByRole('button', { name: 'Pošalji link' }).click();
+  await expect(page.getByText('Proveravamo da nisi robot.')).toBeVisible();
+  expect(sent).toEqual([]);
+  await page.evaluate(() => (window as unknown as { answer: () => void }).answer());
+  await expect(page.getByText('Novi mejl možeš da zatražiš za minut.')).toBeVisible();
+  await expect(page.getByText('Proveravamo da nisi robot.')).toBeHidden();
+  expect(sent).toEqual(['late']);
+});
+
 test('the check for bots goes with the form, and its refusal is told @once', async ({ page }) => {
   // stands in for Cloudflare's script: a new token for every request
   await page.route('https://challenges.cloudflare.com/**', (route) =>
