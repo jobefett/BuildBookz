@@ -275,7 +275,7 @@
                   <ng-container i18n="@@book.thisIsMine">Ovo je moje izdanje</ng-container>
                 }
               </button>
-            } @else {
+            } @else if (copiesKnown()) {
               <button
                 type="button"
                 class="bb-btn book-btn"
@@ -287,6 +287,9 @@
               <button type="button" class="bb-btn" [disabled]="busy()" (click)="wish(book)">
                 <svg lucideHeart class="size-4.5" aria-hidden="true"></svg>{{ addWishLabel }}
               </button>
+            } @else if (settled()) {
+              <span class="bb-skel h-11 w-44" aria-hidden="true"></span>
+              <span class="bb-skel h-11 w-28" aria-hidden="true"></span>
             }
           </div>
 
