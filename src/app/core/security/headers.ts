@@ -52,8 +52,8 @@ export function contentSecurityPolicy({ nonce, supabaseUrl }: CspOptions): strin
       TURNSTILE,
     ],
     'frame-src': [TURNSTILE],
-    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-    'font-src': ["'self'", 'https://fonts.gstatic.com'],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'font-src': ["'self'"],
     // covers are hotlinked from Open Library (https only); avatars come from Supabase Storage; the avatar editor previews the picked file as a blob/data URL
     'img-src': ["'self'", 'data:', 'blob:', 'https:', ...(supabase ? [supabase] : [])],
     'connect-src': [
