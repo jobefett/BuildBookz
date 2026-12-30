@@ -1,4 +1,4 @@
-/* Typecheck for the Node-testable modules of the Edge Functions (index.ts needs Deno and is excluded). */
+/* Typecheck for the Node-testable modules of the Edge Functions (index.ts and _shared/server.ts need Deno and are excluded). */
 {
   "compilerOptions": {
     "strict": true,
@@ -14,5 +14,5 @@
     "paths": { "npm:zod@4": ["./node_modules/zod"] }
   },
   "include": ["supabase/functions/**/*.ts", "vitest.functions.config.mts"],
-  "exclude": ["supabase/functions/**/index.ts"]
+  "exclude": ["supabase/functions/**/index.ts", "supabase/functions/_shared/server.ts"]
 }
