@@ -28,12 +28,12 @@ import { Friends, type Relation } from '../../core/social/friends';
 import { Messages } from '../../core/social/messages';
 import { DEFAULT_DESCRIPTION, Seo } from '../../core/seo/seo';
 import { Avatar } from '../../shared/ui/avatar';
-import { BlockMenu } from '../../shared/ui/block-menu';
 import { BookReviews } from '../../shared/ui/book-reviews';
 import { FriendButton } from '../../shared/ui/friend-button';
 import { Lost } from '../../shared/ui/lost';
 import { PageHead, firstShown } from '../../shared/ui/page-head';
 import { GenreFilter } from '../../shared/ui/genre-filter';
+import { ReaderMenu } from '../../shared/ui/reader-menu';
 import { ShelfBooks } from '../../shared/ui/shelf-books';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { TabList } from '../../shared/ui/tab-list';
@@ -51,7 +51,7 @@ const PAGE = 30;
     RouterLink,
     LucidePencil,
     Avatar,
-    BlockMenu,
+    ReaderMenu,
     BookReviews,
     FriendButton,
     GenreFilter,

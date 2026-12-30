@@ -12,6 +12,7 @@ import {
   resource,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -32,8 +33,9 @@ import { type Message, Messages, mergeThread, seenMessageId } from '../../core/s
 import { MESSAGE_MAX, messageSchema } from '../../core/validation/schemas';
 import { errorOf, zodValidator } from '../../shared/forms/zod-validator';
 import { Avatar } from '../../shared/ui/avatar';
-import { BlockMenu } from '../../shared/ui/block-menu';
+import { BlockReader } from '../../shared/ui/block-reader';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
+import { ReaderMenu } from '../../shared/ui/reader-menu';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { Toasts } from '../../shared/ui/toast';
 
@@ -42,12 +44,12 @@ const PAGE = 30;
 /**
  * One conversation, the right side of "Messages": the messages, oldest first in a box that starts at the bottom ("Show
  * older" at the top), new ones arriving live, "Seen" under the reader's last message once the
- * other reader read it, Delete on the reader's own messages, and the box to write in, or a
+ * other reader read it, Delete on the reader's own messages, Report on the other's, and the box to write in, or a
  * note why writing is not possible (no friendship or trade request, or a block).
  */
 @Component({
   selector: 'app-conversation',
-  imports: [RouterLink, DatePipe, ReactiveFormsModule, Avatar, BlockMenu, Skeleton],
+  imports: [RouterLink, DatePipe, ReactiveFormsModule, Avatar, ReaderMenu, Skeleton],
   templateUrl: './conversation.html',
   styleUrl: './conversation.css',
   host: { '(document:visibilitychange)': 'markRead()' },
@@ -57,6 +59,7 @@ export class Conversation {
   private readonly profiles = inject(Profiles);
   private readonly messages = inject(Messages);
   private readonly blocks = inject(Blocks);
+  private readonly blocking = inject(BlockReader);
   private readonly badges = inject(Badges);
   private readonly toasts = inject(Toasts);
   private readonly dialog = inject(Dialog);
@@ -67,6 +70,9 @@ export class Conversation {
 
   /** Route parameter. */
   readonly username = input.required<string>();
+
+  /** The menu next to the name. */
+  private readonly menu = viewChild(ReaderMenu);
 
   protected readonly max = MESSAGE_MAX;
   /** The composer's error, only after an empty send. */
@@ -272,13 +278,19 @@ export class Conversation {
   protected async unblock(): Promise<void> {
     const id = this.otherId();
     if (!id) return;
-    if (await this.blocks.unblock(id).catch(() => false)) {
-      this.blockChanged(false);
-      this.toasts.show($localize`:@@block.toast.unblocked:Odblokirano: ${this.name()}:name:`);
-      this.badges.refresh();
-    } else {
-      this.toasts.show($localize`:@@book.toast.failed:Nije uspelo. Pokušaj ponovo.`);
-    }
+    if (await this.blocking.unblock(id, this.name())) this.blockChanged(false);
+  }
+
+  /** Through the menu next to the name, which also offers to block the other reader. */
+  protected async report(message: Message): Promise<void> {
+    const id = this.otherId();
+    if (!id) return;
+    await this.menu()?.report({
+      kind: 'message',
+      author: { id, name: this.name() },
+      message: message.id,
+      text: message.body ?? '',
+    });
   }
 
   protected blockChanged(blocked: boolean): void {

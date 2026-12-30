@@ -40,17 +40,16 @@
                 >
               </a>
             }
-            @if (auth.signedIn()) {
-              <bb-block-menu
-                [reader]="{
-                  id: profile.id,
-                  username: profile.username,
-                  display_name: profile.display_name,
-                }"
-                [blocked]="relation() === 'blocked'"
-                (changed)="relationChanged($event ? 'blocked' : 'none')"
-              />
-            }
+            <bb-reader-menu
+              [reader]="{
+                id: profile.id,
+                username: profile.username,
+                display_name: profile.display_name,
+                bio: profile.bio,
+              }"
+              [blocked]="relation() === 'blocked'"
+              (changed)="relationChanged($event ? 'blocked' : 'none')"
+            />
           }
         </div>
       </div>

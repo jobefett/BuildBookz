@@ -138,6 +138,15 @@ export const tradeFailNoteSchema = z
   .min(1, { error: $localize`:@@validation.failNote:Napiši ukratko šta se desilo.` })
   .max(TRADE_FAIL_NOTE_MAX, { error: $localize`:@@validation.max200:Najviše 200 znakova.` });
 
+/** Mirrors reports.note: needed only when the reason is "something else". */
+export const REPORT_NOTE_MAX = 500;
+export const reportNoteSchema = (needed: boolean) =>
+  z
+    .string()
+    .trim()
+    .min(needed ? 1 : 0, { error: $localize`:@@validation.reportNote:Napiši šta nije u redu.` })
+    .max(REPORT_NOTE_MAX, { error: $localize`:@@validation.max500:Najviše 500 znakova.` });
+
 export const tradeContactSchema = z
   .string()
   .trim()

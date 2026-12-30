@@ -9,7 +9,14 @@ export interface SitemapEntry {
 }
 
 /** Public pages that are not a book or a profile. */
-export const STATIC_PATHS: readonly string[] = ['/', '/books', '/people', '/stats'];
+export const STATIC_PATHS: readonly string[] = [
+  '/',
+  '/books',
+  '/people',
+  '/stats',
+  '/privacy',
+  '/terms',
+];
 
 /** A sitemap holds at most 50 000 addresses; each entry is listed once per language. */
 export const MAX_ENTRIES = 25_000;

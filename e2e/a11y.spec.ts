@@ -123,6 +123,17 @@ test('the forms of the account and the dialog that deletes it', async ({ page })
   await expectAccessible(page, 'dialog that deletes the account');
 });
 
+test('the dialog for a report', async ({ page }) => {
+  await signIn(page, 'boban@example.test');
+  await openHydrated(page, '/sr/books/hobbit');
+  await page.getByRole('button', { name: 'Prijavi izdanje' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Prijavi izdanje' });
+  await dialog.getByText('Nešto drugo').click();
+  await dialog.getByRole('button', { name: 'Pošalji prijavu' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expectAccessible(page, 'dialog for a report');
+});
+
 test('the dialog that asks for the condition of a copy', async ({ page }) => {
   await signIn(page, 'boban@example.test');
   await openHydrated(page, '/sr/books/1984');
