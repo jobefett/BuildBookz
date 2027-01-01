@@ -87,27 +87,33 @@
               <p i18n="@@book.series">Serijal: {{ book.series }}</p>
             }
           </div>
-          @if (auth.signedIn() || book.external_source === 'manual') {
-            <div class="quiet mt-2 flex flex-wrap gap-x-4.5 gap-y-1">
-              @if (auth.signedIn()) {
-                <button type="button" class="bb-link" (click)="withEditions(book, 'look')">
-                  <ng-container i18n="@@edition.title.look">Sva izdanja</ng-container>
-                </button>
-              }
-              @if (mayCorrect.value()) {
-                <button
-                  type="button"
-                  class="bb-link"
-                  (click)="withEditions(book, 'correct')"
-                  i18n="@@book.correctEdition"
-                >
-                  Ispravi podatke
-                </button>
-              } @else if (book.external_source === 'manual' && !mayCorrect.isLoading()) {
+          <div class="quiet mt-2 flex flex-wrap gap-x-4.5 gap-y-1">
+            @if (auth.signedIn()) {
+              <button type="button" class="bb-link" (click)="withEditions(book, 'look')">
+                <ng-container i18n="@@edition.title.look">Sva izdanja</ng-container>
+              </button>
+            }
+            @if (mayCorrect.value()) {
+              <button
+                type="button"
+                class="bb-link"
+                (click)="withEditions(book, 'correct')"
+                i18n="@@book.correctEdition"
+              >
+                Ispravi podatke
+              </button>
+            } @else if (!mayCorrect.isLoading()) {
+              @if (book.external_source === 'manual') {
                 <span i18n="@@book.editionByReader">Podatke o ovom izdanju uneo je čitalac.</span>
               }
-            </div>
-          }
+              <span>
+                <ng-container i18n="@@book.reportEdition">Nešto nije tačno?</ng-container>&ngsp;
+                <button type="button" class="bb-link" (click)="reportEdition(book)">
+                  <ng-container i18n="@@report.edition">Prijavi izdanje</ng-container>
+                </button>
+              </span>
+            }
+          </div>
 
           <div class="score">
             <div class="average">
@@ -466,7 +472,9 @@
             }
             @for (review of reviewList.items(); track review.reader.id) {
               @if (!isMine(review.reader.id)) {
-                <bb-review-quote [review]="review" />
+                <bb-review-quote [review]="review">
+                  <app-review-menu [review]="review" [book]="book" />
+                </bb-review-quote>
               }
             }
           </div>

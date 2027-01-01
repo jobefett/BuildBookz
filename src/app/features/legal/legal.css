@@ -1,0 +1,108 @@
+/* A page of text: privacy.html and terms.html. */
+.dated {
+  margin-top: 10px;
+  color: var(--bb-muted);
+  font-size: 14px;
+}
+.doc {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 720px);
+  gap: 0 64px;
+  margin-top: 40px;
+}
+.short {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  gap: 16px 40px;
+  margin-bottom: 44px;
+  padding: 26px 0;
+  border-block: 1px solid var(--bb-line);
+}
+.short b {
+  display: block;
+  margin-bottom: 4px;
+}
+.short span {
+  color: var(--bb-ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+b {
+  font-weight: 600;
+}
+section {
+  /* the bar floats over the top of the page */
+  scroll-margin-top: 104px;
+}
+section + section {
+  margin-top: 44px;
+}
+h2 {
+  margin-bottom: 12px;
+  font: 500 25px/1.25 var(--font-voice);
+  letter-spacing: -0.012em;
+}
+section :is(p, li) {
+  font-size: 16px;
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+section > :is(p, ul, table) + :is(p, ul, table) {
+  margin-top: 12px;
+}
+ul {
+  display: grid;
+  gap: 9px;
+}
+li {
+  position: relative;
+  padding-left: 20px;
+}
+li::before {
+  content: '';
+  position: absolute;
+  top: 0.72em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bb-line-2);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+th,
+td {
+  padding: 11px 20px 11px 0;
+  border-bottom: 1px solid var(--bb-line);
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  padding-top: 0;
+  color: var(--bb-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+tbody th {
+  width: 46%;
+  font-weight: 500;
+}
+td {
+  color: var(--bb-ink-2);
+}
+@media (max-width: 860px) {
+  .doc {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 28px;
+  }
+  .short {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 34px;
+    padding: 22px 0;
+  }
+}

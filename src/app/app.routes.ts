@@ -213,6 +213,22 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'privacy',
+        loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy),
+        title: $localize`:@@title.privacy:Privatnost · BuildBookz`,
+        data: {
+          description: $localize`:@@meta.privacy:Šta BuildBookz čuva o čitaocima, ko to vidi i kako se briše.`,
+        },
+      },
+      {
+        path: 'terms',
+        loadComponent: () => import('./features/legal/terms').then((m) => m.Terms),
+        title: $localize`:@@title.terms:Uslovi korišćenja · BuildBookz`,
+        data: {
+          description: $localize`:@@meta.terms:Pravila po kojima BuildBookz radi: nalog, šta se objavljuje, razmene i prijave.`,
+        },
+      },
+      {
         path: 'account',
         canActivate: [requireAuth],
         loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),

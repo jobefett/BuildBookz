@@ -21,7 +21,7 @@
       </h2>
       <p>&#64;{{ reader.username }}{{ reader.city ? ', ' + reader.city : '' }}</p>
     </div>
-    <bb-block-menu
+    <bb-reader-menu
       [reader]="{
         id: reader.id,
         username: reader.username ?? '',
@@ -96,9 +96,13 @@
                   <span i18n="@@messages.seen">Viđeno</span>
                 }
                 @if (mine(message) && !message.deleted_at) {
-                  <button type="button" class="delete" (click)="remove(message)">
+                  <button type="button" class="act delete" (click)="remove(message)">
                     <ng-container i18n="@@messages.delete">Obriši</ng-container>
                     &ngsp;<span class="sr-only" i18n="@@messages.deleteHint">ovu poruku</span>
+                  </button>
+                } @else if (!message.deleted_at) {
+                  <button type="button" class="act" (click)="report(message)">
+                    <ng-container i18n="@@report.message">Prijavi poruku</ng-container>
                   </button>
                 }
               </p>

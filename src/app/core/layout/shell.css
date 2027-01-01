@@ -73,11 +73,11 @@
   gap: 8px;
 }
 .foot nav a,
-.help button {
+.help > :is(a, button) {
   text-align: left;
 }
 .foot nav a:hover,
-.help button:hover {
+.help > :is(a, button):hover {
   color: var(--bb-ink);
   text-decoration: underline;
 }

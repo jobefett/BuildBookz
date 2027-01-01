@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { refusalOf } from '../data/refusal';
 import type { Database } from '../supabase/database.types';
 
 /**
@@ -45,12 +46,9 @@ export async function callLookup<T>(
   if (!client) return failed('unavailable');
   const { data, error } = await client.functions.invoke<T>('lookup-book', { body });
   if (!error && data) return { ok: true, value: data };
-  const response = (error as { context?: Response } | null)?.context;
-  if (response?.status === 502) return failed('unavailable');
-  const answer: { error?: string; edition?: NamedEdition | null; wait?: number } | null =
-    typeof response?.json === 'function' ? await response.json().catch(() => null) : null;
-  const code = answer?.error ?? '';
-  return NAMED.includes(code)
-    ? failed(code as LookupErrorCode, answer?.edition ?? null, answer?.wait)
+  const refusal = await refusalOf<{ edition: NamedEdition | null }>(error);
+  if (refusal.status === 502) return failed('unavailable');
+  return NAMED.includes(refusal.error)
+    ? failed(refusal.error as LookupErrorCode, refusal.edition ?? null, refusal.wait)
     : failed('failed');
 }

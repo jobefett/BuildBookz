@@ -58,6 +58,7 @@ import { ConditionTag } from '../../shared/ui/condition-tag';
 import { ConfirmDialog, type ConfirmData } from '../../shared/ui/confirm-dialog';
 import { OfferTrade } from '../../shared/ui/offer-trade';
 import { type EditionDialogData, openEditionDialog } from '../../shared/ui/open-edition-dialog';
+import { openReportDialog } from '../../shared/ui/open-report-dialog';
 import { Person } from '../../shared/ui/person';
 import { RatingInput } from '../../shared/ui/rating-input';
 import { ReviewQuote } from '../../shared/ui/review-quote';
@@ -65,6 +66,7 @@ import { Shines } from '../../shared/ui/shines';
 import { Stars } from '../../shared/ui/stars';
 import { Toasts } from '../../shared/ui/toast';
 import type { ReviewDialogData, ReviewDialogResult } from './review-dialog';
+import { ReviewMenu } from './review-menu';
 
 type Tab = 'reviews' | 'owners' | 'wishers';
 
@@ -102,6 +104,7 @@ const ARRIVED_MS = 1000;
     Person,
     RatingInput,
     ReviewQuote,
+    ReviewMenu,
     Shines,
     Stars,
     Skeleton,
@@ -489,6 +492,15 @@ export class BookPage {
       this.review.set(result);
       this.loaded.reload();
       this.reviewList.reload();
+    });
+  }
+
+  /** "Nešto nije tačno?": a wrong edition is told to the owner of the site. */
+  protected async reportEdition(book: Book): Promise<void> {
+    await openReportDialog(this.dialog, this.destroyRef, {
+      kind: 'edition',
+      book: { id: book.id },
+      text: [book.title, this.editionText(book)].filter(Boolean).join(', '),
     });
   }
 

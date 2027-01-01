@@ -468,15 +468,19 @@
     // The Deno major version to use.
     "deno_version": 2,
 
-    // "secrets": {
-    //   "secret_key": "env(SECRET_VALUE)"
-    // },
+    // Emails about reports go to the local mailbox; the hosted project has RESEND_API_KEY.
+    "secrets": {
+      "MAILPIT_URL": "http://supabase_inbucket_Bookz:8025"
+    }
   },
 
-  // lookup-book checks the reader's token itself (getClaims), so the gateway check is off:
+  // The functions check the reader's token themselves (getClaims), so the gateway check is off:
   // it does not understand the new publishable/secret API keys.
   "functions": {
     "lookup-book": {
+      "verify_jwt": false
+    },
+    "reports": {
       "verify_jwt": false
     }
   },

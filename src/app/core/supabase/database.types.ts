@@ -489,6 +489,166 @@ export type Database = {
         };
         Relationships: [];
       };
+      reports: {
+        Row: {
+          author: string;
+          author_id: string | null;
+          book_id: string | null;
+          content: string;
+          created_at: string;
+          decided_at: string | null;
+          decision: Database['public']['Enums']['report_decision'] | null;
+          explanation: string | null;
+          id: number;
+          kind: string;
+          mail: string | null;
+          mail_at: string;
+          mail_tries: number;
+          message_id: string | null;
+          note: string | null;
+          noticed_at: string | null;
+          page: string | null;
+          picture: string | null;
+          reason: string;
+          removed_before: number;
+          reporter: string;
+          reporter_id: string;
+          sender: string;
+          tell_author: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          author: string;
+          author_id?: string | null;
+          book_id?: string | null;
+          content: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decision?: Database['public']['Enums']['report_decision'] | null;
+          explanation?: string | null;
+          id?: never;
+          kind: string;
+          mail?: string | null;
+          mail_at?: string;
+          mail_tries?: number;
+          message_id?: string | null;
+          note?: string | null;
+          noticed_at?: string | null;
+          page?: string | null;
+          picture?: string | null;
+          reason: string;
+          removed_before?: number;
+          reporter: string;
+          reporter_id: string;
+          sender: string;
+          tell_author?: boolean;
+        };
+        Update: {
+          author?: string;
+          author_id?: string | null;
+          book_id?: string | null;
+          content?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decision?: Database['public']['Enums']['report_decision'] | null;
+          explanation?: string | null;
+          id?: never;
+          kind?: string;
+          mail?: string | null;
+          mail_at?: string;
+          mail_tries?: number;
+          message_id?: string | null;
+          note?: string | null;
+          noticed_at?: string | null;
+          page?: string | null;
+          picture?: string | null;
+          reason?: string;
+          removed_before?: number;
+          reporter?: string;
+          reporter_id?: string;
+          sender?: string;
+          tell_author?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reports_author_id_fkey';
+            columns: ['author_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reports_author_id_fkey';
+            columns: ['author_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reports_author_id_fkey';
+            columns: ['author_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+          {
+            foreignKeyName: 'reports_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reports_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'book_stats';
+            referencedColumns: ['book_id'];
+          },
+          {
+            foreignKeyName: 'reports_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'books';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reports_book_id_fkey';
+            columns: ['book_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_board';
+            referencedColumns: ['book_id'];
+          },
+          {
+            foreignKeyName: 'reports_message_id_fkey';
+            columns: ['message_id'];
+            isOneToOne: false;
+            referencedRelation: 'messages';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reports_reporter_id_fkey';
+            columns: ['reporter_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reports_reporter_id_fkey';
+            columns: ['reporter_id'];
+            isOneToOne: false;
+            referencedRelation: 'reader_cards';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reports_reporter_id_fkey';
+            columns: ['reporter_id'];
+            isOneToOne: false;
+            referencedRelation: 'trade_cards';
+            referencedColumns: ['other_id'];
+          },
+        ];
+      };
       reviews: {
         Row: {
           body: string | null;
@@ -806,8 +966,6 @@ export type Database = {
           condition: string | null;
           created_at: string;
           edition_chosen: boolean;
-          notes: string | null;
-          read: boolean;
           status: string;
           story_id: string;
           updated_at: string;
@@ -820,8 +978,6 @@ export type Database = {
           condition?: string | null;
           created_at?: string;
           edition_chosen?: boolean;
-          notes?: string | null;
-          read?: boolean;
           status: string;
           story_id: string;
           updated_at?: string;
@@ -833,8 +989,6 @@ export type Database = {
           condition?: string | null;
           created_at?: string;
           edition_chosen?: boolean;
-          notes?: string | null;
-          read?: boolean;
           status?: string;
           story_id?: string;
           updated_at?: string;
@@ -1294,6 +1448,19 @@ export type Database = {
       };
     };
     Functions: {
+      add_report: {
+        Args: {
+          author?: string;
+          book?: string;
+          kind: string;
+          message?: string;
+          note: string;
+          reader: string;
+          reason: string;
+          sender: string;
+        };
+        Returns: undefined;
+      };
       book_genres: { Args: Record<PropertyKey, never>; Returns: string[] };
       book_match_key: { Args: { author: string; title: string }; Returns: string };
       can_correct_edition: { Args: { book: string }; Returns: boolean };
@@ -1432,6 +1599,7 @@ export type Database = {
           title: string;
         }[];
       };
+      report_mails_sent: { Args: { ids: number[]; what: string }; Returns: undefined };
       shelf_previews: {
         Args: { readers: string[]; size?: number };
         Returns: {
@@ -1501,6 +1669,25 @@ export type Database = {
         }[];
       };
       take_lookup: { Args: { kind: string; reader: string; rules: Json }; Returns: number };
+      take_report_mails: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          author_email: string;
+          author_lang: string;
+          book_slug: string;
+          book_title: string;
+          decision: Database['public']['Enums']['report_decision'];
+          explanation: string;
+          id: number;
+          kind: string;
+          mail: string;
+          picture: string;
+          reason: string;
+          reporter_email: string;
+          reporter_lang: string;
+          sent_at: string;
+        }[];
+      };
       unread_message_count: { Args: Record<PropertyKey, never>; Returns: number };
       wished_offers: {
         Args: Record<PropertyKey, never>;
@@ -1527,7 +1714,8 @@ export type Database = {
       };
     };
     Enums: {
-      [_ in never]: never;
+      report_decision:
+        'keep' | 'remove' | 'remove_picture' | 'remove_about' | 'remove_name' | 'fixed';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1641,6 +1829,8 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      report_decision: ['keep', 'remove', 'remove_picture', 'remove_about', 'remove_name', 'fixed'],
+    },
   },
 } as const;

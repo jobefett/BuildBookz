@@ -24,6 +24,8 @@ export const GUEST_PAGES = [
   '/sr/confirm-email',
   '/sr/confirm-email?token=any',
   '/sr/goodbye',
+  '/sr/privacy',
+  '/sr/terms',
   '/sr/no-such-page',
   '/sr/u/no-such-reader',
   '/stats',

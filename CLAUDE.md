@@ -25,11 +25,12 @@ Environment: Node 24, npm 12, Docker (local Supabase), `gh`. The Supabase CLI is
 ```
 src/app/core/       auth, Supabase client, data services, layout, search, SEO, security headers, theme, guide
 src/app/shared/     UI components (book, cover, dialogs, rating, …), pipes, form directives
-src/app/features/   home, auth, account, books, library, profile, readers, search, stats, friends, trades, messages
+src/app/features/   home, auth, account, books, library, profile, readers, search, stats, friends, trades, messages, legal
 src/locale/         messages.sr.xlf, messages.en.xlf
 src/styles.css      Tailwind + design tokens (CSS variables)
 src/server.ts       Angular SSR (Express) + Supabase server client; api/ssr.mjs runs it on Vercel
-supabase/           migrations/, functions/lookup-book/, tests/ (pgTAP), seed.sql
+supabase/           migrations/, functions/ (lookup-book, reports, _shared), tests/ (pgTAP), seed.sql
+public/fonts/       the letters, served from our own site (@font-face in index.html)
 e2e/                Playwright
 scripts/            backup, images, removing HTML from the browser build
 ```
@@ -82,12 +83,14 @@ scripts/            backup, images, removing HTML from the browser build
 - **Previews have their own database** with the mock data (`npm run db:preview`), never the production one.
 - The schema changes **only** through migrations, never by hand in the dashboard. Order of going live: migration, then the Edge Function, then the merge; a migration that takes away what the live code reads goes after the merge.
 - Secrets (`service_role`, any API key) never go into frontend code or git; every `.env*` file except `.env.example` is ignored.
+- **Reports:** a reader reports a review, a profile, a message or an edition through the Edge Function `reports`, which stores it (`add_report()`) and sends the emails. The owner decides in the table `reports` in the dashboard (the only production data written by hand), and the triggers remove the content; no page of the site reads that table. The emails that wait are marked in the row (`mail`) and tried again every hour.
+- **What goes on the page "Privacy":** a new service, cookie or kind of data about a reader is written there in the same PR, in both languages.
 - **`lookup-book`** never trusts data about a book from the browser: it takes an ID and fetches the record itself. Every question to an outside source and every write is counted (`limits.ts`, `take_lookup()`); what the site already has is not.
 - **Content Security Policy:** nonce per response, hashes for the fixed inline scripts (`core/security/headers.ts`). After an Angular update the unit tests and `e2e/security.spec.ts` show the new hashes. Zod runs `jitless`, because it would otherwise need `eval`.
 
 ## Data model
 
-`profiles` · `books` (one row per **edition**; `story_id` joins the editions of a book) · `user_books` (`owned` | `wishlist`, condition, offered for trade) · `reviews` (1–5, one per reader and book, whichever the edition) · `friendships` · `trade_requests` · `trade_contacts` · `messages` · `conversation_reads` · `blocks` · `title_lookups` (which book a title in another language belongs to) and `lookup_usage` (how much a reader asked of `lookup-book` and sent to others), both service role only. Views and functions for reading (`book_cards`, `shelf_entries`, `reader_cards`, `trade_board`, `trade_cards`, `friends_feed()`, `similar_readers()`, …) are described in the migrations.
+`profiles` · `books` (one row per **edition**; `story_id` joins the editions of a book) · `user_books` (`owned` | `wishlist`, condition, offered for trade) · `reviews` (1–5, one per reader and book, whichever the edition) · `friendships` · `trade_requests` · `trade_contacts` · `messages` · `conversation_reads` · `blocks` · `reports` (service role only) · `title_lookups` (which book a title in another language belongs to) and `lookup_usage` (how much a reader asked of `lookup-book` and sent to others), both service role only. Views and functions for reading (`book_cards`, `shelf_entries`, `reader_cards`, `trade_board`, `trade_cards`, `friends_feed()`, `similar_readers()`, …) are described in the migrations.
 
 ## Commands
 
@@ -103,8 +106,8 @@ scripts/            backup, images, removing HTML from the browser build
 | Local Supabase | `npx supabase start` / `status` / `db reset` (migrations + seed) / `stop`; Studio http://127.0.0.1:54323, emails (Mailpit) http://127.0.0.1:54324 |
 | Database tests | `npx supabase test db` · `npx supabase db lint` (not at the same time) |
 | Types from the schema | `npm run gen:types` after every migration |
-| Cloud Supabase | The CLI targets the **local** stack; cloud needs `--remote`, e.g. `npx supabase db push --remote`. Function: `npx supabase functions deploy lookup-book`; its logs: `npx supabase logs --remote --service functions` |
-| Database of the previews | `npm run db:preview` when a PR opens: makes `buildbookz-preview` again from the migrations and the seed, and deploys its `lookup-book`. The password of its readers is in `.env.preview.local` |
+| Cloud Supabase | The CLI targets the **local** stack; cloud needs `--remote`, e.g. `npx supabase db push --remote`. Functions: `npx supabase functions deploy <name> --remote`; their logs: `npx supabase logs --remote --service functions` |
+| Database of the previews | `npm run db:preview` when a PR opens: makes `buildbookz-preview` again from the migrations and the seed, and deploys its Edge Functions. The password of its readers is in `.env.preview.local` |
 | Database backup | `npm run backup:db` (cloud) or `-- --local`; the restore order is in `scripts/backup-db.mjs` |
 | Images | `node scripts/make-images.mjs` (link preview, icons) |
 
@@ -114,7 +117,7 @@ Local accounts come from the seed: `<username without dot and _>@example.test`, 
 
 - A test with **`@once`** in its name runs on the desktop only. A new test gets it unless the size of the screen or touch matters.
 - E2E tests that type right after loading a page use `openHydrated()`; tests that sign in must not use `ana.cita` (`auth.spec` signs her out everywhere).
-- Browser tests answer for the Edge Function with `stubLookup()` (`e2e/support.ts`). `playwright.config.ts` keeps Turnstile and the list of leaked passwords out of them. A test that changes an account makes its own with `newReader()`.
+- Browser tests answer for the Edge Functions themselves (`stubLookup()` in `e2e/support.ts`, `stubReports()` in `reports.spec.ts`). `playwright.config.ts` keeps Turnstile and the list of leaked passwords out of them. A test that changes an account makes its own with `newReader()`.
 - After a merge CI does not check the same code again (job `tested`).
 - GitHub Actions are named by commit, with the version in a comment; Dependabot proposes updates once a month.
 - The rules for `main` ask for the jobs `tested`, `check` and `database`. Renaming one in `ci.yml` blocks every PR until the rules on GitHub name it too.
@@ -146,3 +149,4 @@ Local accounts come from the seed: `<username without dot and _>@example.test`, 
 | 2026-12-26 | Vercel previews use a second Supabase project with mock data, made again by one command on the developer's machine; GitHub holds no key to a database. |
 | 2026-12-27 | Page "Account": a reader changes the password and the address (confirmed on both), picks the language of the emails and deletes the account, at once and with everything in it, also in the conversations and trades of others. Books stay in the catalogue. An email tells of every new password. |
 | 2026-12-27 | Cloudflare Turnstile guards the forms for signing in, signing up and emails; it shows only when it wants a click. A new password is compared with Have I Been Pwned from the browser (5 characters of its hash), and let through when the service is silent. |
+| 2026-12-30 | Pages "Privacy" and "Terms of use"; the Serbian text is the valid one. The letters come from our own site, not from Google. Reports of content are decided by the owner in the Supabase dashboard, nothing is hidden before that, and closed ones are deleted after 6 months. |

@@ -121,8 +121,8 @@ header p {
   color: var(--bb-muted);
 }
 
-/* Delete shows on hover or keyboard focus (always on touch screens) */
-.delete {
+/* Delete and Report show on hover or keyboard focus (always on touch screens) */
+.act {
   margin-left: 4px;
   color: var(--bb-muted);
   text-decoration: underline;
@@ -130,15 +130,18 @@ header p {
   opacity: 0;
   transition: opacity 0.2s;
 }
-.messages > li:hover .delete,
-.delete:focus-visible {
+.messages > li:hover .act,
+.act:focus-visible {
   opacity: 1;
+}
+.act:hover {
+  color: var(--bb-ink);
 }
 .delete:hover {
   color: var(--bb-danger);
 }
 @media (hover: none) {
-  .delete {
+  .act {
     opacity: 1;
   }
 }

@@ -12,9 +12,9 @@
  * POST { action: 'edit_edition', book, title, … }  → { book: { id, slug } }
  * An error answers { error: code, edition?, wait? }; `too_many` says how many seconds to wait.
  */
-import { createClient } from 'npm:@supabase/supabase-js@2';
 import jpeg from 'npm:jpeg-js@0.4.4';
 
+import { CORS, SITE_URL, admin, json, readerOf } from '../_shared/server.ts';
 import { secondsToWait } from './limits.ts';
 import {
   type BookStore,
@@ -38,26 +38,10 @@ import type { Edition } from './sources.ts';
 import { wikimedia } from './titles.ts';
 
 /**
- * The site's address, told to Wikidata and Wikipedia as their rules ask. After a move to another
- * domain: change it here and deploy, or set the function's secret SITE_URL.
+ * Told the site's address, as the rules of Wikidata and Wikipedia ask. One for the worker, so that
+ * a "wait" holds for every request.
  */
-const SITE_URL = Deno.env.get('SITE_URL') || 'https://buildbookz.com';
-/** One for the worker, so that a "wait" holds for every request. */
 const askWikimedia = wikimedia(fetch, SITE_URL);
-
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
-const SECRET_KEY = secretKey();
-
-/** The browser calls this function from the app's own origin (local dev, Vercel). */
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-const admin = createClient(SUPABASE_URL, SECRET_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
 
 const STORED_COLUMNS =
   'id, slug, isbn13, external_source, external_id, work_id, match_key, story_id';
@@ -265,14 +249,6 @@ Deno.serve(async (request) => {
   }
 });
 
-/** The caller's id, when their access token is valid (signature and expiry, Supabase Auth). */
-async function readerOf(request: Request): Promise<string | null> {
-  const token = request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
-  if (!token) return null;
-  const { data, error } = await admin.auth.getClaims(token);
-  return !error && data?.claims?.role === 'authenticated' ? (data.claims.sub ?? null) : null;
-}
-
 /** Cached results: books stored since then (by anyone) get their slug. */
 async function refreshStored(results: SearchPage['results']): Promise<SearchPage['results']> {
   const open = results.filter((hit) => !hit.slug);
@@ -306,26 +282,4 @@ function remember<T>(
   cache.delete(key);
   cache.set(key, { at, found });
   while (cache.size > size) cache.delete(cache.keys().next().value as string);
-}
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-  });
-}
-
-/** New projects expose `SUPABASE_SECRET_KEYS` (JSON); older ones the service role JWT. */
-function secretKey(): string {
-  const keys = Deno.env.get('SUPABASE_SECRET_KEYS');
-  if (keys) {
-    try {
-      const parsed = JSON.parse(keys) as Record<string, string>;
-      const first = parsed['default'] ?? Object.values(parsed)[0];
-      if (first) return first;
-    } catch {
-      // fall through to the legacy key
-    }
-  }
-  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 }

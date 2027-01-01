@@ -1,6 +1,6 @@
 // The database of the Vercel previews: made again from the migrations and the mock data.
 //
-//   npm run db:preview            the hosted project "buildbookz-preview", then its lookup-book
+//   npm run db:preview            the hosted project "buildbookz-preview", then its Edge Functions
 //   npm run db:preview -- --local the local database over the same path, to try the script
 //
 // Run it when a pull request opens, so that its preview has the schema the code expects.
@@ -69,7 +69,8 @@ try {
   mkdirSync(folder, { recursive: true });
   writeFileSync(seed, own);
   supabase(['db', 'reset', target, '--sql-paths', '.temp/preview-seed.sql', '--yes']);
-  if (!local) supabase(['functions', 'deploy', 'lookup-book', target, '--yes']);
+  // all of them; `reports` sends no emails there, because it has no key of Resend
+  if (!local) supabase(['functions', 'deploy', target, '--yes']);
 } catch (error) {
   console.error(`\n${error.message}`);
   process.exitCode = 1;

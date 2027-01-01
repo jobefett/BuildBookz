@@ -1,6 +1,6 @@
 -- Which columns of books and user_books the API answers with.
 begin;
-select plan(8);
+select plan(6);
 
 select is(
   (select array_agg(c.column_name::text) from information_schema.columns c
@@ -12,15 +12,6 @@ select is(
    where c.table_schema = 'public' and c.table_name = 'books'
      and not has_column_privilege('authenticated', 'public.books', c.column_name, 'select')),
   array['added_by'], 'and so do signed-in readers');
-select set_eq(
-  $$ select c.column_name::text from information_schema.columns c, (values ('anon'), ('authenticated')) r(name)
-     where c.table_schema = 'public' and c.table_name = 'user_books'
-       and not has_column_privilege(r.name, 'public.user_books', c.column_name, 'select') $$,
-  array['read', 'notes'], 'the unused columns of a shelf are not read');
-select ok(
-  not has_column_privilege('authenticated', 'public.user_books', 'read', 'insert, update')
-  and not has_column_privilege('authenticated', 'public.user_books', 'notes', 'insert, update'),
-  'nor written');
 select ok(
   has_column_privilege('authenticated', 'public.user_books', 'condition', 'insert')
   and has_column_privilege('authenticated', 'public.user_books', 'condition', 'update')
