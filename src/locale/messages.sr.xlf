@@ -4774,7 +4774,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="legal.from" datatype="html">
-        <source>Važi od 31. decembra 2026.</source>
+        <source>Važi od 1. januara 2027.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/legal/privacy.html</context>
           <context context-type="linenumber">3,5</context>
